@@ -10814,7 +10814,7 @@ var XE={xedit:function(d){var v=X.sv;if(!v)return;
   var body,fn;if(d.k==='b'){if(!b.sup){ST.err='اختار المورد';return render()}fn='edit_purchase';body={id:b.eid,supplier_id:Number(b.sup),items:b.items.map(function(l){var o=pcsFix(l);if(l.exp)o.exp=l.exp;return o}),disc:Number(b.disc)||0,pay:b.pay,paid:Number(b.paid)||0,d:b.d,note:b.note||''}}
   else{if(b.pay==='credit'&&!b.cust){ST.err='الآجل لازم له عميل';return render()}fn='edit_sale';body={id:b.eid,customer_id:b.cust?b.cust.id:'',items:b.items.map(pcsFix),disc:Number(b.disc)||0,pay:b.pay,paid:Number(b.paid)||0,d:b.d,note:b.note||''};if(b.due)body.due=b.due;if(over===true)body.override_limit=true}
   if(!confirm('حفظ التعديلات على الفاتورة '+b.eno+'؟'))return;ST.busy=true;ST.err='';render();
-  rpc(fn,body).then(function(r){ST.busy=false;var kind=d.k;X.sub='list';X.bsub='list';X.nv=null;X.nb=null;X.sv=null;render();toast('تم تعديل الفاتورة '+(r&&r.no||'')+((r&&r.upd)?' • اتحدّث سعر البيع لـ '+r.upd+' صنف':''));return loadAll().then(function(){render()})}).catch(function(e){ST.busy=false;if(/credit_limit_exceeded/.test(e.message)&&d.k==='s'&&confirm('العميل هيتخطى حد الائتمان. تكمل برضو؟'))return XE.xsaveedit(d,true);ST.err=eErr(e.message);render()})}};
+  rpc(fn,body).then(function(r){ST.busy=false;var kind=d.k;X.sub='list';X.bsub='list';X.nv=null;X.nb=null;X.sv=null;render();toast('تم تعديل الفاتورة '+(r&&r.no||'')+((r&&r.upd)?' • اتحدّث سعر البيع لـ '+r.upd+' صنف':''));return loadAll().then(function(){render()})}).catch(function(e){ST.busy=false;if(/credit_limit_exceeded/.test(e.message)&&d.k==='s'&&ST.role==='admin'&&confirm('العميل هيتخطى حد الائتمان. تكمل برضو؟'))return XE.xsaveedit(d,true);ST.err=eErr(e.message);render()})}};
 Object.keys(XE).forEach(function(k){A[k]=XE[k]});
 (function(){var v=A.xview,vb=A.xviewb;A.xview=function(d,ev){v(d,ev);if(d.t!=='r'){var s=X.sv;X.ied=[];if(s)loadEdits('s',s.id)}};A.xviewb=function(d,ev){vb(d,ev);var s=X.sv;X.ied=[];if(s)loadEdits('b',s.id)}})();
 
@@ -11751,9 +11751,45 @@ sname=function(id){var c=lookup78('sups',X.sups,id);return c?c.name:'-'};
 /* Existing date logic is pure within the same local day; bounded cache keeps dashboard loops cheap. */
 var periodBase78=inPer,periodCache78=new Map(),periodDay78='';inPer=function(d,p){var day=dsr(new Date());if(day!==periodDay78){periodDay78=day;periodCache78.clear()}var k=String(d)+'|'+p;if(periodCache78.has(k))return periodCache78.get(k);var v=periodBase78(d,p);if(periodCache78.size>10000)periodCache78.clear();periodCache78.set(k,v);return v};
 
+/* Patch79: server-projected cashier catalog, protected returns, and public stock setting. */
+var api79=api;api=function(path,o){if(/^\/rest\/v1\/products\?select=\*/.test(path)&&(!o||!o.method||o.method==='GET'))return api79('/rest/v1/rpc/catalog_staff79',{method:'POST',body:{}});return api79(path,o)};
+var stock79=saleStock64;saleStock64=function(items){if(ST.role==='cashier')return [];return stock79(items)};
+var tr79=tr;tr=function(m){var s=String(m||''),map={admin_override_required:'تجاوز حد الآجل للإدارة فقط',bad_discount:'الخصم لازم يكون من صفر لقيمة الفاتورة',bad_paid:'المدفوع لازم يكون من صفر لصافي الفاتورة',return_quantity_exceeded:'كمية المرتجع أكبر من المتبقي في الفاتورة بعد المرتجعات السابقة',return_line_mismatch:'الصنف أو الوحدة أو السعر لا يطابق الفاتورة الأصلية',return_line_ambiguous:'افتح المرتجع من الفاتورة لاختيار السطر الصحيح',return_party_mismatch:'العميل أو المورد لا يطابق الفاتورة الأصلية',return_cash_exceeds_paid:'المرتجع النقدي أكبر من المدفوع المتبقي للفاتورة. راجع طريقة رد المبلغ مع الإدارة',return_credit_party_required:'المرتجع على الحساب يحتاج عميل أو مورد. اختار نقدي للفاتورة بدون طرف',return_value_exceeded:'قيمة المرتجعات تتجاوز صافي الفاتورة. راجع المرتجعات السابقة',legacy_purchase_returns_review:'يوجد مرتجع شراء قديم لهذا المورد غير مربوط بفاتورة. يلزم مراجعته قبل مرتجع مرتبط جديد',source_needs_review:'بيانات الفاتورة القديمة تحتاج مراجعة الإدارة قبل المرتجع',has_returns:'الفاتورة عليها مرتجع. لا يمكن تغيير حساباتها أو إلغاؤها',return_request_required:'حدّث التطبيق قبل حفظ المرتجع',request_payload_changed:'تغيرت بيانات عملية إعادة التحقق. لا تكرر الحفظ؛ راجع العملية السابقة',return_missing_after_save:'المرتجع المحفوظ سابقا غير موجود الآن. راجع الإدارة ولا تحفظه مرة أخرى تلقائيا'};for(var k in map)if(s.indexOf(k)>=0)return map[k];if(ST.role==='cashier'&&/insufficient stock/.test(s))return 'الكمية غير متاحة';return tr79(m)};
+var cf79=pcsFix;pcsFix=function(l){var r=cf79(l);if(l.source_line!=null)r.source_line=l.source_line;return r};
+function returnKey79(p){return JSON.stringify(p)}
+var rpc79=rpc;rpc=function(f,b){
+ if(f==='post_return'){
+  b=Object.assign({},b);
+  if(X.sub==='ret'&&X.rt&&X.rt.sale&&b.kind==='s'){
+   b.source_invoice_id=X.rt.sale.id;
+   // Existing sale form has original line positions, including duplicate product lines.
+   var selected=[];X.rt.sale.items.forEach(function(l,i){if(Number(X.rt.q[i])>0)selected.push(i)});
+   b.items=(b.items||[]).map(function(l,i){return Object.assign({},l,{source_line:selected[i]})});
+  }
+  var key='mk_return_pending79_'+(ST.prof&&ST.prof.id||'unknown'),old=null;try{old=JSON.parse(localStorage.getItem(key)||'null')}catch(e){}
+  var sig=returnKey79(b);
+  if(old&&old.signature!==sig)return Promise.reject(Error('request_payload_changed'));
+  var req=old||{signature:sig,id:crypto.randomUUID()};b.request_id=req.id;
+  try{localStorage.setItem(key,JSON.stringify(req))}catch(e){return Promise.reject(Error('تعذر حفظ رقم العملية على الجهاز. اسمح بالتخزين قبل حفظ المرتجع'))}
+  return rpc79(f,b).then(function(r){localStorage.removeItem(key);return r}).catch(function(e){
+   // Definite database validation/permission errors roll back the transaction. Network/5xx stays uncertain.
+   if(e.status&&e.status>=400&&e.status<500){try{localStorage.removeItem(key)}catch(x){}}
+   throw e;
+  });
+ }
+ return rpc79(f,b);
+};
+var retSave79=A.xsaveret;A.xsaveret=function(){if(ST.busy)return;ST.busy=true;var result=retSave79.apply(this,arguments);setTimeout(function(){ST.busy=false},1500);return result};
+A.buyret53=function(){if(!can53('purchases.return_invoice')||!X.sv)return;var d=X.sv;RET53={kind:'b',source:d.id,sourceDoc:d,party:d.supplier_id,items:[],refund:'credit',q:''};ST.tab='return53';render()};
+var rf79=returnForm53;returnForm53=function(){if(!RET53||!RET53.sourceDoc)return rf79();var r=RET53,d=r.sourceDoc;return '<div class="page"><button class="btn ghost" data-a="adminback53">رجوع</button><h2>مرتجع مشتريات من '+esc(d.no)+'</h2><div class="box"><b>'+esc(sname(d.supplier_id))+'</b><div class="mut">السعر والوحدة من الفاتورة. القاعدة تخصم المرتجعات السابقة والخصم عند الحفظ.</div></div>'+d.items.map(function(l,i){return '<div class="box"><b>'+esc(l.name)+'</b><div>'+n(l.q)+' '+(l.u==='c'?'كرتونة':'قطعة')+' × '+n(l.price)+'</div><label>كمية المرتجع<input type="number" min="0" max="'+l.q+'" data-retline79="'+i+'" value="'+((r.qty79||{})[i]||0)+'"></label></div>'}).join('')+'<div class="box"><label>رد القيمة</label><select id="retrefund53"><option value="credit">خصم من الحساب</option><option value="cash">نقدا</option></select><button class="btn am" data-a="retsave53">حفظ المرتجع</button>'+(ST.err?'<div class="err">'+esc(ST.err)+'</div>':'')+'</div></div>'};
+document.addEventListener('input',function(e){var i=e.target.getAttribute&&e.target.getAttribute('data-retline79');if(i!=null&&RET53){RET53.qty79=RET53.qty79||{};RET53.qty79[i]=e.target.value}});
+var rs79=A.retsave53;A.retsave53=function(){var r=RET53;if(!r||!r.sourceDoc)return rs79.apply(this,arguments);if(ST.busy)return;var d=r.sourceDoc,items=[];d.items.forEach(function(l,i){var q=Number((r.qty79||{})[i]||0);if(q>0)items.push({pid:l.pid,u:l.u,q:q,price:Number(l.price),source_line:i})});if(!items.length){ST.err='اكتب كمية مرتجعة';render();return}ST.busy=true;rpc('post_return',{kind:'b',party_id:d.supplier_id,source_invoice_id:d.id,items:items,refund:val('retrefund53')}).then(function(res){toast('تم حفظ المرتجع '+res.no+' بقيمة '+n(res.total)+' ج');r.qty79={};return loadAll()}).then(function(){ST.busy=false;render()}).catch(function(e){ST.busy=false;ST.err=tr(e.message);render()})};
+var ctl79=vCtl;vCtl=function(){var h=ctl79();if(ST.role!=='admin'||!X.set)return h;var on=X.set.show_exact_stock79===true;return h.replace('<b>تطبيق العملاء</b>','<b>تطبيق العملاء</b><div class="hr"></div>'+swt('stocktoggle79',on,'إظهار كمية المخزون للعملاء',on?'شغال: الرقم الدقيق ظاهر لأي شخص يفتح الكتالوج، ومنهم الموظفون':'مقفول: متاح / غير متاح فقط. الكمية تتراجع على السيرفر عند إرسال الطلب')+'<div class="mut">هذا الزر يحفظ اختياره مباشرة. البيانات التي سبق عرضها لا يمكن سحبها من أجهزة شاهدتها.</div>')};
+A.stocktoggle79=function(){if(ST.role!=='admin'||ST.busy)return;var on=!(X.set&&X.set.show_exact_stock79===true);if(on&&!confirm('الرقم الدقيق هيظهر لكل من يفتح كتالوج العملاء، ومنهم الكاشير. تشغيل؟'))return;ST.busy=true;rpc('admin_stock_visibility79',{p_show:on}).then(function(v){X.set.show_exact_stock79=v;ST.busy=false;toast('تم حفظ عرض المخزون');render()}).catch(function(e){ST.busy=false;ST.err=tr(e.message);render()})};
+
 render();boot().then(function(){return lcBoot()}).then(render);window.__MKREADY=1;
 })();
-</script><script>(function(){var APP='rep';var APP_VER=57;
+</script><script>(function(){var APP='rep';var APP_VER=58;
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?app='+APP,{scope:'./rep.html'}).then(function(reg){var force=true;function ask(w){if(!w||!navigator.serviceWorker.controller)return;if(force){w.postMessage('skip');return}bar('فيه نسخة جديدة من التطبيق','تحديث',function(){w.postMessage('skip')})}ask(reg.waiting);reg.addEventListener('updatefound',function(){var w=reg.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed')ask(w)})});setInterval(function(){reg.update().catch(function(){})},3600000);function vc(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){fetch('https://zoexikmlibhtibyngwcy.supabase.co/rest/v1/settings_public?select=allow_old',{headers:{apikey:'sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6'},cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(s){force=true/*auto-update*/;if(j&&j.v>APP_VER){reg.update().catch(function(){});if(force&&reg.waiting)reg.waiting.postMessage('skip')}})})};vc();setInterval(vc,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)vc()})}).catch(function(){});var rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(rl)return;rl=true;location.reload()})})}
 /* patch73: immediate role-specific install invitation. Native install needs a tap. */
 var IP73={event:null,busy:false,closed:false,installed:false};
