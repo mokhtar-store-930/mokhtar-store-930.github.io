@@ -165,7 +165,7 @@ function open(cb){close();
  '<div style="position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden"><video id="mks_v" playsinline muted style="width:100%;height:100%;object-fit:cover"></video>'+
  '<div style="position:absolute;width:78%;height:34%;border:3px solid #f5a623;border-radius:18px;box-shadow:0 0 0 999px #0009"></div></div>'+
  '<div id="mks_m" style="padding:10px 16px;text-align:center;font-size:14px;color:#ffd98a;min-height:22px">وجّه الكاميرا نحو الباركود</div>'+
- '<div style="display:flex;gap:8px;padding:0 16px 18px"><input id="mks_i" inputmode="numeric" placeholder="أو اكتب رقم الباركود" style="flex:1;padding:12px;border-radius:12px;border:0;font:inherit;color:#111"><button type="button" id="mks_ok" style="background:#f5a623;color:#222;border:0;border-radius:12px;padding:0 18px;font:inherit;font-weight:700">بحث</button></div>';
+ '<input type="file" id="mks_f" accept="image/*" capture="environment" style="display:none"><div style="display:flex;gap:8px;padding:0 16px 18px"><input id="mks_i" inputmode="numeric" placeholder="أو اكتب رقم الباركود" style="flex:1;padding:12px;border-radius:12px;border:0;font:inherit;color:#111"><button type="button" id="mks_ok" style="background:#f5a623;color:#222;border:0;border-radius:12px;padding:0 18px;font:inherit;font-weight:700">بحث</button></div>';
  document.body.appendChild(el);
  var S=cur={el:el,stop:false,stream:null};
  var msg=function(t){var m=el.querySelector('#mks_m');if(m)m.textContent=t};
@@ -173,8 +173,9 @@ function open(cb){close();
  el.querySelector('#mks_x').onclick=close;
  el.querySelector('#mks_ok').onclick=function(){done(el.querySelector('#mks_i').value)};
  el.querySelector('#mks_i').onkeydown=function(e){if(e.key==='Enter')done(this.value)};
+ el.querySelector('#mks_f').onchange=function(){var f=this.files&&this.files[0];if(f)decodeBlob(f)};
  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg(window.isSecureContext===false?'الكاميرا تحتاج اتصال آمن (https). اكتب الباركود يدويًا.':'المتصفح لا يدعم الكاميرا. اكتب الباركود يدويًا.');return}
- navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false}).then(function(st){
+ var start=function(){if(S.stream)return;msg('جاري تشغيل الكاميرا…');navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false}).then(function(st){
   if(S.stop){st.getTracks().forEach(function(t){t.stop()});return}
   S.stream=st;var v=el.querySelector('#mks_v');v.srcObject=st;v.play&&v.play().catch(function(){});
   var det=null;
@@ -193,7 +194,29 @@ function open(cb){close();
       busy=false}}
     setTimeout(tick,det?120:200)})();
   });
- }).catch(function(e){var n=e&&e.name;msg(n==='NotAllowedError'||n==='SecurityError'?'تم رفض إذن الكاميرا. فعّله من إعدادات المتصفح أو اكتب الباركود يدويًا.':n==='NotFoundError'?'لا توجد كاميرا في هذا الجهاز. اكتب الباركود يدويًا.':'تعذر تشغيل الكاميرا. اكتب الباركود يدويًا.')});
+ }).catch(function(e){var n=e&&e.name;if(n==='NotAllowedError'||n==='SecurityError')blocked();else msg(n==='NotFoundError'?'لا توجد كاميرا في هذا الجهاز. اكتب الباركود يدويًا.':'تعذر تشغيل الكاميرا. اكتب الباركود يدويًا.')})};
+ var gate=function(t,btns){var m=el.querySelector('#mks_m');if(!m)return;m.textContent='';var d=document.createElement('div');d.style.cssText='display:flex;flex-direction:column;gap:8px;align-items:center;padding:4px 8px';var s=document.createElement('div');s.textContent=t;s.style.cssText='line-height:1.9;max-width:340px;color:#fff';d.appendChild(s);(btns||[]).forEach(function(o){var b=document.createElement('button');b.type='button';b.textContent=o.t;b.style.cssText=o.p?'background:#f5a623;color:#222;border:0;border-radius:12px;padding:10px 22px;font:inherit;font-weight:700':'background:#ffffff22;color:#fff;border:0;border-radius:12px;padding:9px 18px;font:inherit';b.onclick=o.fn;d.appendChild(b)});m.appendChild(d)};
+ var pickPhoto=function(){var fi=el.querySelector('#mks_f');if(fi){fi.value='';fi.click()}};
+ var photoFail=function(){gate('مش قادر أقرا الباركود من الصورة دي. قرّب الموبايل من الباركود وخليه واضح في الكادر، وجرب تاني. أو اكتب الرقم يدويًا تحت.',[{t:'📸 تصوير تاني',fn:pickPhoto,p:1}])};
+ var decodeBlob=function(file){msg('جاري قراءة الباركود من الصورة…');
+  var url=URL.createObjectURL(file),img=new Image();
+  img.onload=function(){var finish=function(code){URL.revokeObjectURL(url);if(code)done(code);else photoFail()};
+   if('BarcodeDetector' in window){var det=null;try{det=new BarcodeDetector({formats:FM})}catch(e){try{det=new BarcodeDetector()}catch(e2){det=null}}
+    if(det){det.detect(img).then(function(r){finish(r&&r.length&&r[0].rawValue)}).catch(function(){finish(null)});return}}
+   loadZX().then(function(){try{
+    var cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+    var w=img.naturalWidth,h=img.naturalHeight,sc=Math.min(1,1600/Math.max(w,h));cv.width=Math.max(1,Math.round(w*sc));cv.height=Math.max(1,Math.round(h*sc));cx.drawImage(img,0,0,cv.width,cv.height);
+    var Z=window.ZXing,hints=new Map();hints.set(Z.DecodeHintType.POSSIBLE_FORMATS,[Z.BarcodeFormat.EAN_13,Z.BarcodeFormat.EAN_8,Z.BarcodeFormat.UPC_A,Z.BarcodeFormat.UPC_E,Z.BarcodeFormat.CODE_128,Z.BarcodeFormat.CODE_39,Z.BarcodeFormat.ITF,Z.BarcodeFormat.QR_CODE]);hints.set(Z.DecodeHintType.TRY_HARDER,true);
+    var zx=new Z.MultiFormatReader();zx.setHints(hints);
+    var ls=new Z.HTMLCanvasElementLuminanceSource(cv),bm=new Z.BinaryBitmap(new Z.HybridBinarizer(ls));
+    var res=zx.decode(bm);finish(res&&res.getText())
+   }catch(e){finish(null)}}).catch(function(){finish(null)})};
+  img.onerror=function(){URL.revokeObjectURL(url);msg('الصورة مش واضحة. جرب تاني أو اكتب الباركود يدويًا.')};
+  img.src=url};
+ var blocked=function(){gate('المتصفح حاظر إذن الكاميرا للموقع ده. تقدر تصوّر الباركود بكاميرا الموبايل العادية مباشرة، من غير أي إذن:',[{t:'📸 تصوير الباركود (بدون إذن)',fn:pickPhoto,p:1},{t:'إعادة المحاولة بعد تفعيل الإذن',fn:start}])};
+ var ask=function(){gate('مسح الباركود يحتاج إذن الكاميرا. اضغط الزر ووافق على طلب الإذن — أو صوّر الباركود مباشرة من غير إذن.',[{t:'📷 السماح بالكاميرا',fn:start,p:1},{t:'📸 تصوير الباركود (بدون إذن)',fn:pickPhoto}])};
+ if(navigator.permissions&&navigator.permissions.query){try{navigator.permissions.query({name:'camera'}).then(function(p){if(p&&p.state==='granted')start();else if(p&&p.state==='denied')blocked();else ask()}).catch(function(){ask()})}catch(e){ask()}}
+ else ask();
 }
 window.MKScan={open:open,close:close};
 })();
@@ -769,7 +792,7 @@ var vOrdersP2=vOrders;vOrders=function(){var h=vOrdersP2();if(!h||!ST.orders)ret
  return h};
 window.__MKREADY=1;
 })();
-</script><script>(function(){var APP='customer';var APP_VER=60;
+</script><script>(function(){var APP='customer';var APP_VER=61;
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?app='+APP,{scope:'./'}).then(function(reg){var force=true;function ask(w){if(!w||!navigator.serviceWorker.controller)return;if(force){w.postMessage('skip');return}bar('فيه نسخة جديدة من التطبيق','تحديث',function(){w.postMessage('skip')})}ask(reg.waiting);reg.addEventListener('updatefound',function(){var w=reg.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed')ask(w)})});setInterval(function(){reg.update().catch(function(){})},3600000);function vc(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){fetch('https://zoexikmlibhtibyngwcy.supabase.co/rest/v1/settings_public?select=allow_old',{headers:{apikey:'sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6'},cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(s){force=true/*auto-update*/;if(j&&j.v>APP_VER){reg.update().catch(function(){});if(force&&reg.waiting)reg.waiting.postMessage('skip')}})})};vc();setInterval(vc,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)vc()})}).catch(function(){});var rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(rl)return;rl=true;if(window.mkSafeReload80)window.mkSafeReload80();else location.reload()})})}
 })();
 </script></body></html>
