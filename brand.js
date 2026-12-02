@@ -5,8 +5,8 @@ window.MK_BRAND={
   "primary": "#1e2380",
   "accent": "#22d3ee",
   "letter": "O",
-  "logo": "logo.png",
-  "logoSm": "logo_sm.png"
+  "logo": "logo.png?v=64",
+  "logoSm": "logo_sm.png?v=64"
 };
 
 (function(){var s=document.createElement('style');s.id='orvix-theme';s.textContent=':root{--cream:#f4f6fc;--ink:#12142b;--mut:#666c8c;--line:#e2e5f2}body{background-color:#f4f6fc}';var a=function(){(document.head||document.documentElement).appendChild(s)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',a);else a()})();
@@ -26,3 +26,5 @@ var a=function(){(document.head||document.documentElement).appendChild(s)};if(do
 var t=0;function sch(){if(t)return;t=setTimeout(function(){t=0;wrap()},30)}
 function go(){wrap();new MutationObserver(sch).observe(document.documentElement,{childList:true,subtree:true})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',go);else go()})();
+
+window.ovHead=function(name,sub,e){e=e||function(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')};var m=/^(اورفكس)\s+(?!Orvix$)(.+)$/.exec(String(name||'').trim());if(!m)return '<b>'+e(name||'اورفكس Orvix')+'</b><small>'+sub+'</small>';return '<b>اورفكس Orvix</b><small style="display:block;font-size:11px;line-height:1.5">'+e(m[2])+'</small><small style="display:block;font-size:11px;opacity:.8">'+sub+'</small>'};
