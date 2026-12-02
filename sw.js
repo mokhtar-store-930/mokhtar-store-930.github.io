@@ -1,9 +1,20 @@
-var V=5,CACHE='orvix3-v'+V,FILES=["boot.js", "brand.js", "icons/i192.png", "icons/i512.png", "icons/m512.png", "index.html", "logo.png", "logo_sm.png", "manifest.json", "pglite/chunk-5PTOP5DE.js", "pglite/chunk-AU4IILKL.js", "pglite/chunk-BMPCZ74R.js", "pglite/chunk-DFZEZSL3.js", "pglite/chunk-E2W3BUCC.js", "pglite/chunk-GE4YWJAD.js", "pglite/chunk-HBCPSGEM.js", "pglite/chunk-OANWZUZO.js", "pglite/chunk-TJQEADO5.js", "pglite/contrib/pgcrypto.js", "pglite/index.js", "pglite/initdb.js", "pglite/initdb.wasm", "pglite/pgcrypto.tar.gz", "pglite/pglite.data", "pglite/pglite.js", "pglite/pglite.wasm", "pglite/templating.js", "schema.json", "shim.js", "zxing.min.js"];
-self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(CACHE).then(function(c){return Promise.all(FILES.concat(['./']).map(function(u){return c.add(new Request(u,{cache:'reload'})).catch(function(){})}))}))});
-self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return /^orvix(3)?-(off-)?v/.test(k)&&k!==CACHE}).map(function(k){return caches.delete(k)}))}).then(function(){return self.clients.claim()}))});
-function media(k){return new Promise(function(res){var r=indexedDB.open('orvix3-media',1);r.onupgradeneeded=function(){r.result.createObjectStore('f')};r.onsuccess=function(){try{var q=r.result.transaction('f').objectStore('f').get(k);q.onsuccess=function(){res(q.result||null)};q.onerror=function(){res(null)}}catch(e){res(null)}};r.onerror=function(){res(null)}})}
-self.addEventListener('fetch',function(e){var r=e.request;if(r.method!=='GET')return;var u=new URL(r.url);
- var m=/\/storage\/v1\/object\/(?:public\/)?media\/(.+)$/.exec(u.pathname);
- if(u.hostname==='zoexikmlibhtibyngwcy.supabase.co'&&m){e.respondWith(media(decodeURIComponent(m[1])).then(function(b){return b?new Response(b,{headers:{'Content-Type':b.type||'image/jpeg'}}):new Response('',{status:404})}));return}
- if(u.origin!==location.origin)return;
- e.respondWith(caches.match(r,{ignoreSearch:true}).then(function(c){if(c)return c;return fetch(r).then(function(res){if(res&&res.ok){var cp=res.clone();caches.open(CACHE).then(function(x){x.put(r,cp)})}return res})}))});
+/* Al-Mokhtar PWA service worker. One file, registered once per app: sw.js?app=customer|admin|rep */
+var APP=(new URL(self.location.href).searchParams.get('app')||'customer');
+var V='v70';var CACHE='mk-'+APP+'-'+V;
+var PAGE={customer:'./index.html',admin:'./admin.html',rep:'./rep.html'}[APP]||'./index.html';
+var SHELL=[PAGE,'./manifest-'+APP+'.json','./icons/'+({customer:'cust',admin:'admin',rep:'rep'}[APP])+'-192.png'];
+self.addEventListener('install',function(e){self.skipWaiting();e.waitUntil(caches.open(CACHE).then(function(c){return Promise.all(SHELL.map(function(u){return c.add(new Request(u,{cache:'reload'})).catch(function(){})}))}))});
+self.addEventListener('activate',function(e){e.waitUntil(caches.keys().then(function(ks){return Promise.all(ks.filter(function(k){return k.indexOf('mk-'+APP+'-')===0&&k!==CACHE}).map(function(k){return caches.delete(k)}))}).then(function(){return self.clients.claim()}))});
+self.addEventListener('message',function(e){if(e.data==='skip')self.skipWaiting()});
+self.addEventListener('fetch',function(e){var r=e.request;
+ if(r.method!=='GET')return;
+ var u=new URL(r.url);
+ if(u.origin!==self.location.origin)return;            /* never touch Supabase or any other origin */
+ if(/\/(rest|auth|storage|functions|realtime)\//.test(u.pathname))return;
+ if(r.mode==='navigate'){
+  var home=new URL('./',self.location.href),pg=new URL(PAGE,home).pathname;if(APP==='customer'&&u.pathname!==pg&&u.pathname!==home.pathname)return;if(APP!=='customer'&&u.pathname!==pg)return;  /* customer scope is the folder: ignore admin.html and rep.html */
+                                /* pages: network first so updates arrive, cache only as offline fallback */
+  e.respondWith(fetch(new Request(r.url,{cache:'no-cache'})).then(function(res){if(res&&res.ok&&res.type==='basic'){var cp=res.clone();caches.open(CACHE).then(function(c){c.put(PAGE,cp)})}return res}).catch(function(){return caches.match(PAGE).then(function(m){return m||new Response('<meta charset=utf-8><body dir=rtl style="font-family:sans-serif;text-align:center;padding:40px"><h2>مفيش اتصال بالإنترنت</h2><p>افتح التطبيق تاني لما النت يرجع.</p>',{headers:{'Content-Type':'text/html; charset=utf-8'},status:503})})}));return}
+ if(/\/icons\/|manifest-|brand\.js|logo(_sm)?\.png|zxing\.min\.js|leaflet\.(js|css)/.test(u.pathname)){            /* static assets: cache first, refresh in background */
+  e.respondWith(caches.match(r).then(function(m){var f=fetch(r).then(function(res){if(res&&res.ok){var cp=res.clone();caches.open(CACHE).then(function(c){c.put(r,cp)})}return res}).catch(function(){return m});return m||f}))}
+});
