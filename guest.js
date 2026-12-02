@@ -7,7 +7,8 @@ var P=location.pathname,role='manager';
 if(/\/rep\.html$/.test(P))role='rep';
 else if(/\/accountant\//.test(P))role='accountant';else if(/\/storekeeper\//.test(P))role='storekeeper';
 else if(/\/cashier\//.test(P))role='cashier';else if(/\/orderclerk\//.test(P))role='orderclerk';
-else if(!/\/(admin|manager)\//.test(P)&&!/\/(admin)\.html$/.test(P))return; /* customer store and unknown pages: nothing */
+else if(/\/(admin)\//.test(P)||/\/admin\.html$/.test(P))role='admin';
+else if(!/\/manager\//.test(P))return; /* customer store and unknown pages: nothing */
 var EMAIL='guest-'+role+'@example.com',PASS='Guest@Orvix2026',tries=0,last=0;
 function setv(el,v){var d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');d.set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}
 function btn(from){var c=from;for(var i=0;i<7&&c;i++){var b=c.querySelector&&c.querySelector('button[data-a="login"]');if(b)return b;c=c.parentElement}return null}

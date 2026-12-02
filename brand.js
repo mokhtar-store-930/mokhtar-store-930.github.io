@@ -5,8 +5,8 @@ window.MK_BRAND={
   "primary": "#1e2380",
   "accent": "#22d3ee",
   "letter": "O",
-  "logo": "logo.png?v=66",
-  "logoSm": "logo_sm.png?v=66"
+  "logo": "logo.png?v=68",
+  "logoSm": "logo_sm.png?v=68"
 };
 
 (function(){var s=document.createElement('style');s.id='orvix-theme';s.textContent=':root{--cream:#f4f6fc;--ink:#12142b;--mut:#666c8c;--line:#e2e5f2}body{background-color:#f4f6fc}';var a=function(){(document.head||document.documentElement).appendChild(s)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',a);else a()})();
