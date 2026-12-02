@@ -1,0 +1,40 @@
+/* Orvix 3 boot: local fetch shim + lock screen. Classic script, runs before the dashboard. */
+(function(){
+var HOST='zoexikmlibhtibyngwcy.supabase.co',modP=null;
+function mod(){return modP||(modP=import('./shim.js').then(function(m){m.setProgress(prog);return m}))}
+function prog(t){var d=document.getElementById('o3prog');if(!t){if(d)d.remove();return}if(!d){d=document.createElement('div');d.id='o3prog';d.style.cssText='position:fixed;inset:0;z-index:2147483000;background:#0a0c26;color:#fff;display:grid;place-items:center;text-align:center;font:17px/1.9 Tahoma;direction:rtl;padding:24px';document.body.appendChild(d)}d.innerHTML='<div><img src="logo_sm.png" style="width:72px;height:72px;border-radius:20px"><div style="font-size:22px;font-weight:700;margin:10px 0">اورفيكس 3</div><div>'+t+'</div></div>'}
+var real=window.fetch.bind(window);
+window.fetch=function(input,opt){var url=typeof input==='string'?input:(input&&input.url)||'';
+ if(url.indexOf(HOST)<0)return real(input,opt);
+ return mod().then(function(m){return m.handle(url,opt)}).then(function(r){var h=new Headers({'Content-Type':'application/json'});for(var k in (r.headers||{}))h.set(k,r.headers[k]);return new Response(r.body==null?'':JSON.stringify(r.body),{status:r.status,headers:h})})};
+window.__o3mod=mod;
+/* fake local admin session so the real dashboard skips Supabase sign-in */
+try{if(!localStorage.getItem('mk_asess'))localStorage.setItem('mk_asess',JSON.stringify({access_token:'local-admin',token_type:'bearer',refresh_token:'local',user:{id:'00000000-0000-0000-0000-000000000001',email:'admin@orvix3.local'}}))}catch(e){}
+try{if(localStorage.getItem('mk_autofull')===null)localStorage.setItem('mk_autofull','0')}catch(e){}
+/* ---- local lock (device only; casual protection) ---- */
+var DU='admin',DP='Orvix3@2026',IT=150000,KEY='o3_auth';
+function b64(b){var a=new Uint8Array(b),s='';for(var i=0;i<a.length;i++)s+=String.fromCharCode(a[i]);return btoa(s)}
+function unb64(s){var b=atob(s),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
+async function hp(pw,salt,it){var k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);return b64(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:unb64(salt),iterations:it},k,256))}
+async function mk(u,p,def){var s=b64(crypto.getRandomValues(new Uint8Array(16)));return{user:u,salt:s,it:IT,hash:await hp(p,s,IT),def:!!def,fails:0,until:0}}
+function get(){try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}}
+function put(a){localStorage.setItem(KEY,JSON.stringify(a))}
+async function ensure(){var a=get();if(!a){a=await mk(DU,DP,true);put(a)}return a}
+function unlocked(){try{return sessionStorage.getItem('o3_unlock')==='1'}catch(e){return false}}
+var ov=null;
+function css(){return 'position:fixed;inset:0;z-index:2147482000;background:#f4f6fc;display:grid;place-items:center;direction:rtl;font:16px Tahoma;padding:16px'}
+function showLock(){if(ov)return;ov=document.createElement('div');ov.id='o3lock';ov.style.cssText=css();
+ ov.innerHTML='<div style="background:#fff;border-radius:18px;padding:22px;max-width:380px;width:100%;box-shadow:0 8px 30px #1e238033"><div style="text-align:center"><img src="logo_sm.png" style="width:64px;height:64px;border-radius:18px"><h3 style="margin:10px 0 2px;color:#1e2380">اورفيكس 3</h3><div style="color:#667;font-size:14px">سجّل دخول عشان تفتح لوحة الإدارة</div></div><form id="o3f"><label style="display:block;margin-top:12px;font-size:14px">اسم المستخدم</label><input id="o3u" autocapitalize="off" autocomplete="username" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid #ccd;border-radius:10px;font-size:16px"><label style="display:block;margin-top:10px;font-size:14px">كلمة السر</label><input id="o3p" type="password" autocomplete="current-password" style="width:100%;box-sizing:border-box;padding:11px;border:1px solid #ccd;border-radius:10px;font-size:16px"><div id="o3e" style="color:#c0392b;min-height:20px;margin-top:8px;font-size:13.5px"></div><button type="submit" style="width:100%;margin-top:4px;padding:12px;border:0;border-radius:10px;background:#1e2380;color:#fff;font-size:16px">دخول</button></form></div>';
+ document.body.appendChild(ov);
+ document.getElementById('o3f').onsubmit=async function(e){e.preventDefault();var er=document.getElementById('o3e');try{var a=await ensure(),now=Date.now();if(a.until&&a.until>now)throw new Error('جرّب تاني بعد '+Math.ceil((a.until-now)/1000)+' ثانية');var h=await hp(document.getElementById('o3p').value,a.salt,a.it);if(document.getElementById('o3u').value.trim()===a.user&&h===a.hash){a.fails=0;a.until=0;put(a);sessionStorage.setItem('o3_unlock','1');ov.remove();ov=null;lockBtn()}else{a.fails=(a.fails||0)+1;if(a.fails>=5)a.until=now+30000*Math.min(a.fails-4,10);put(a);throw new Error('اسم المستخدم أو كلمة السر غلط')}}catch(x){er.textContent=x.message}}}
+function lockBtn(){if(document.getElementById('o3lb'))return;var b=document.createElement('button');b.id='o3lb';b.textContent='🔒';b.title='الأمان';b.style.cssText='position:fixed;left:8px;bottom:8px;z-index:2147481000;width:38px;height:38px;border-radius:50%;border:0;background:#1e2380;color:#fff;font-size:17px;opacity:.85';b.onclick=secForm;document.body.appendChild(b)}
+function secForm(){var a=get();var d=document.createElement('div');d.style.cssText=css().replace('2147482000','2147482500').replace('#f4f6fc','#0008');
+ d.innerHTML='<div style="background:#fff;border-radius:18px;padding:20px;max-width:400px;width:100%;max-height:90vh;overflow:auto"><h3 style="margin:0 0 6px;color:#1e2380">🔒 الأمان وبيانات الدخول</h3>'+(a.def?'<div style="background:#fff4d6;padding:8px;border-radius:8px;font-size:13px">بيانات الدخول لسه الافتراضية. غيّرها دلوقتي.</div>':'')+'<div style="color:#667;font-size:13px;margin:8px 0">القفل محلي على الجهاز ده، بيمنع الفضول العادي. النسخة الاحتياطية مش بتشمل كلمة السر.</div><label>اسم المستخدم</label><input id="s_u" value="'+a.user+'" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccd;border-radius:10px"><label>كلمة السر الحالية</label><input id="s_o" type="password" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccd;border-radius:10px"><label>كلمة السر الجديدة (6 حروف على الأقل)</label><input id="s_n" type="password" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #ccd;border-radius:10px"><div id="s_e" style="color:#c0392b;min-height:20px;font-size:13px"></div><div style="display:flex;gap:8px"><button id="s_ok" style="flex:1;padding:11px;border:0;border-radius:10px;background:#1e2380;color:#fff">حفظ</button><button id="s_lk" style="flex:1;padding:11px;border:0;border-radius:10px;background:#e8eaf8">🔒 قفل دلوقتي</button><button id="s_x" style="padding:11px;border:0;border-radius:10px;background:#eee">إغلاق</button></div></div>';
+ document.body.appendChild(d);d.querySelector('#s_x').onclick=function(){d.remove()};
+ d.querySelector('#s_lk').onclick=function(){sessionStorage.removeItem('o3_unlock');location.reload()};
+ d.querySelector('#s_ok').onclick=async function(){var er=d.querySelector('#s_e');try{var u=d.querySelector('#s_u').value.trim(),o=d.querySelector('#s_o').value,n=d.querySelector('#s_n').value;if(!u)throw new Error('اكتب اسم المستخدم');var cur=get();if(await hp(o,cur.salt,cur.it)!==cur.hash)throw new Error('كلمة السر الحالية غلط');if(n&&n.length<6)throw new Error('كلمة السر الجديدة 6 حروف على الأقل');var na=await mk(u,n||o,false);put(na);d.remove();alert('اتحفظت بيانات الدخول')}catch(x){er.textContent=x.message}}}
+function start(){ensure().then(function(){if(!unlocked())showLock();else lockBtn()})}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+/* warm the engine while the lock screen is shown */
+document.addEventListener('DOMContentLoaded',function(){mod().then(function(m){return m.init()}).catch(function(e){prog('تعذر تشغيل قاعدة البيانات المحلية: '+e.message)})});
+})();
