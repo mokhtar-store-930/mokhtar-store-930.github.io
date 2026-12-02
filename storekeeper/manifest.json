@@ -1,7 +1,7 @@
 {
   "id": "/storekeeper/",
-  "name": "المختار - أمين المخزن",
-  "short_name": "أمين المخزن المختار",
+  "name": "اورفكس - أمين المخزن",
+  "short_name": "أمين المخزن اورفكس",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/storekeeper/",
@@ -9,7 +9,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "theme_color": "#8b4530",
-  "background_color": "#faf6ee",
+  "background_color": "#f4f6fc",
   "icons": [
     {
       "src": "../icons/role-storekeeper-192.png",

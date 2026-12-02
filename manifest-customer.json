@@ -1,8 +1,8 @@
 {
  "id": "./?app=customer",
- "name": "المختار للتجارة",
- "short_name": "المختار",
- "description": "متجر المختار للتجارة للجملة: اطلب بالكرتونة أو القطعة وتابع طلباتك",
+ "name": "اورفكس Orvix",
+ "short_name": "اورفكس",
+ "description": "متجر اورفكس Orvix للجملة: اطلب بالكرتونة أو القطعة وتابع طلباتك",
  "lang": "ar",
  "dir": "rtl",
  "start_url": "./index.html?source=pwa",
@@ -13,8 +13,8 @@
   "minimal-ui"
  ],
  "orientation": "portrait",
- "theme_color": "#0f6b4f",
- "background_color": "#faf6ee",
+ "theme_color": "#1e2380",
+ "background_color": "#f4f6fc",
  "categories": [
   "shopping",
   "business"

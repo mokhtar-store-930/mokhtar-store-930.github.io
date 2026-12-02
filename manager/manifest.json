@@ -1,7 +1,7 @@
 {
   "id": "/manager/",
-  "name": "المختار - المدير",
-  "short_name": "المدير المختار",
+  "name": "اورفكس - المدير",
+  "short_name": "المدير اورفكس",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/manager/",
@@ -9,7 +9,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "theme_color": "#245785",
-  "background_color": "#faf6ee",
+  "background_color": "#f4f6fc",
   "icons": [
     {
       "src": "../icons/role-manager-192.png",

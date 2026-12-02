@@ -1,7 +1,7 @@
 {
   "id": "/cashier/",
-  "name": "المختار - الكاشير",
-  "short_name": "الكاشير المختار",
+  "name": "اورفكس - الكاشير",
+  "short_name": "الكاشير اورفكس",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/cashier/",
@@ -9,7 +9,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "theme_color": "#846012",
-  "background_color": "#faf6ee",
+  "background_color": "#f4f6fc",
   "icons": [
     {
       "src": "../icons/role-cashier-192.png",

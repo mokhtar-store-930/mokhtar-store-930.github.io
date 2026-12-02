@@ -1,8 +1,8 @@
 {
   "id": "/rep.html",
-  "name": "المختار - المندوب",
-  "short_name": "مندوب المختار",
-  "description": "تطبيق مندوب المختار للتجارة: طلبات التوصيل والتسليم",
+  "name": "اورفكس - المندوب",
+  "short_name": "مندوب اورفكس",
+  "description": "تطبيق مندوب اورفكس Orvix: طلبات التوصيل والتسليم",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/rep.html",
@@ -14,7 +14,7 @@
   ],
   "orientation": "portrait",
   "theme_color": "#b45309",
-  "background_color": "#faf6ee",
+  "background_color": "#f4f6fc",
   "categories": [
     "business",
     "productivity"

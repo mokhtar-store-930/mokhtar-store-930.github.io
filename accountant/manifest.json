@@ -1,7 +1,7 @@
 {
   "id": "/accountant/",
-  "name": "المختار - المحاسب",
-  "short_name": "المحاسب المختار",
+  "name": "اورفكس - المحاسب",
+  "short_name": "المحاسب اورفكس",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/accountant/",
@@ -9,7 +9,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "theme_color": "#604488",
-  "background_color": "#faf6ee",
+  "background_color": "#f4f6fc",
   "icons": [
     {
       "src": "../icons/role-accountant-192.png",

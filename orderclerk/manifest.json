@@ -1,7 +1,7 @@
 {
   "id": "/orderclerk/",
-  "name": "المختار - مسؤول الطلبات",
-  "short_name": "مسؤول الطلبات المختار",
+  "name": "اورفكس - مسؤول الطلبات",
+  "short_name": "مسؤول الطلبات اورفكس",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/orderclerk/",
@@ -9,7 +9,7 @@
   "display": "standalone",
   "orientation": "portrait",
   "theme_color": "#246b69",
-  "background_color": "#faf6ee",
+  "background_color": "#f4f6fc",
   "icons": [
     {
       "src": "../icons/role-orderclerk-192.png",
