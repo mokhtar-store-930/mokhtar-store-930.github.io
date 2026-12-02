@@ -4400,9 +4400,36 @@ var OVI=(function(){
 }catch(e){}}})();
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ovdark]');if(!b)return;e.stopPropagation();var on=!document.documentElement.classList.contains('ovdark');try{localStorage.setItem('ov_dark',on?'1':'0')}catch(x){}OVI.dark(on);b.innerHTML=OVI.ic(on?'sun':'moon',18)},true);
 
+/* patch83: additions only. Dashboard stats tappable + storage usage box in settings. */
+A.xdash=function(d){X.menu=false;X.sub='list';X.bsub=d.sup?'sup':'list';ST.tab=d.v;ST.err='';if(d.f)ST.filt=d.f;if(d.v==='prod')ST.pf=d.pf||'';render()};
+(function(){var oh=vHome;vHome=function(){var s=oh();try{
+ var M={'صافي مبيعات اليوم':'v="sale"','مبيعات الشهر':'v="sale"','ربح الشهر':'v="rpt"','ديون العملاء':'v="cust"','مستحق للموردين':'v="buy" data-sup="1"','قيمة المخزون بالتكلفة':'v="prod"'};
+ s=s.replace(/<div class="c([^"]*)"( style="[^"]*")?>(<div class="t"><i>(?:(?!<\/i>).)*<\/i>)([^<]+)/g,function(m,c,st,pre,t){var k=M[t.trim()];if(!k)return m;return '<div class="c'+c+'"'+(st||'')+' data-a="xdash" data-'+k+'>'+pre+t});
+ var S={'طلبات جديدة':'v="ord" data-f="new"','لم تسلم':'v="ord" data-f="all"','أصناف ناقصة':'v="prod" data-pf="low"'};
+ s=s.replace(/<span( class="w")?>(<b>[^<]*<\/b>)([^<]+)<\/span>/g,function(m,c,b,t){var k=S[t.trim()];if(!k)return m;return '<span'+(c||'')+' data-a="xdash" data-'+k+'>'+b+t+'</span>'});
+ s=s.replace('<div class="box"><h2 style="margin:0 0 6px">مبيعات آخر 7 أيام</h2>','<div class="box" data-a="xdash" data-v="rpt"><h2 style="margin:0 0 6px">مبيعات آخر 7 أيام</h2>');
+ return s}catch(e){return s}}})();
+/* storage usage */
+function ovBytes(b){b=Number(b)||0;if(b>=1073741824)return (b/1073741824).toFixed(2)+' GB';return (b/1048576).toFixed(1)+' MB'}
+function ovUsageLoad(){if(X.usageBusy)return;X.usageBusy=true;rpc('admin_db_usage',{}).then(function(r){X.usage=r||{};X.usageErr='';X.usageBusy=false;render()}).catch(function(e){X.usage=null;X.usageErr=/admin_db_usage|schema cache|function/i.test(e.message||'')?'need':String(e.message||'error');X.usageBusy=false;X.usageTried=true;render()})}
+A.xusage=function(){X.usageTried=false;X.usage=undefined;ovUsageLoad()};
+(function(){var oc=vCtl;vCtl=function(){var s=oc();try{
+ if(X.usage===undefined&&!X.usageBusy&&!X.usageTried){X.usageTried=true;setTimeout(ovUsageLoad,0)}
+ var u=X.usage,h='<div class="box"><div class="row"><b class="sp">المساحة المستخدمة</b><button class="pill" data-a="xusage" style="border:0;background:#1e2380">تحديث</button></div>';
+ if(u){var QD=Number(u.db_quota)||524288000,QS=Number(u.storage_quota)||1073741824,pd=Math.min(100,Math.round(u.db_bytes/QD*1000)/10),ps=Math.min(100,Math.round(u.storage_bytes/QS*1000)/10);
+  var bar=function(p){return '<div style="height:10px;border-radius:6px;background:#e2e5f2;margin-top:6px;overflow:hidden"><div style="height:100%;width:'+p+'%;background:'+(p>=80?'#c0262d':'#1e2380')+'"></div></div>'};
+  h+='<div style="margin-top:10px"><div class="row"><span class="sp">قاعدة البيانات</span><b dir="ltr">'+ovBytes(u.db_bytes)+' / '+ovBytes(QD)+'</b></div>'+bar(pd)+'<div class="mut" style="font-size:12px">'+pd+'% مستخدم</div></div>'
+   +'<div style="margin-top:12px"><div class="row"><span class="sp">تخزين الملفات (صور)</span><b dir="ltr">'+ovBytes(u.storage_bytes)+' / '+ovBytes(QS)+'</b></div>'+bar(ps)+'<div class="mut" style="font-size:12px">'+ps+'% مستخدم'+(u.files!=null?' • '+n(u.files)+' ملف':'')+'</div></div>';
+  var tb=(u.tables||[]);if(tb.length)h+='<div class="hr"></div><div class="mut" style="font-size:12px">أكبر الجداول</div>'+tb.map(function(t){return '<div class="row" style="margin-top:6px"><span class="sp">'+esc(t.name)+'</span><b dir="ltr">'+ovBytes(t.bytes)+'</b></div>'}).join('');
+  h+='<div class="mut" style="font-size:11px;margin-top:8px">نفس رقم Supabase للقاعدة. الحصة المجانية: 500 MB قاعدة و1 GB ملفات.</div>'}
+ else if(X.usageErr==='need')h+='<div class="mut" style="margin-top:8px">شغّل patch83 الأول علشان تظهر المساحة.</div>';
+ else if(X.usageErr)h+='<div class="err">'+esc(X.usageErr)+'</div>';
+ else h+='<div class="mut" style="margin-top:8px">جاري التحميل…</div>';
+ h+='</div>';
+ var k='<div class="box"><b>حسابي</b>';var i=s.indexOf(k);return i<0?s:s.slice(0,i)+h+s.slice(i)}catch(e){return s}}})();
 render();boot().then(function(){return lcBoot()}).then(render);window.__MKREADY=1;
 })();
-</script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=64;
+</script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=65;
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register(PWA?PWA.sw:'admin/sw.js',{scope:PWA?PWA.scope:'./admin/'}).then(function(reg){var force=true;function ask(w){if(!w||!navigator.serviceWorker.controller)return;if(force){w.postMessage('skip');return}bar('فيه نسخة جديدة من التطبيق','تحديث',function(){w.postMessage('skip')})}ask(reg.waiting);reg.addEventListener('updatefound',function(){var w=reg.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed')ask(w)})});setInterval(function(){reg.update().catch(function(){})},3600000);function vc(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){fetch('https://zoexikmlibhtibyngwcy.supabase.co/rest/v1/settings_public?select=allow_old',{headers:{apikey:'sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6'},cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(s){force=true/*auto-update*/;if(j&&j.v>APP_VER){reg.update().catch(function(){});if(force&&reg.waiting)reg.waiting.postMessage('skip')}})})};vc();setInterval(vc,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)vc()})}).catch(function(){});var rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(rl)return;rl=true;if(window.mkSafeReload80)window.mkSafeReload80();else location.reload()})})}
 /* patch73: immediate role-specific install invitation. Native install needs a tap. */
 var IP73={event:null,busy:false,closed:false,installed:false};
