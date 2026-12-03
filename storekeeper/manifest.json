@@ -1,27 +1,27 @@
 {
-  "id": "/storekeeper/",
-  "name": "اورفكس - أمين المخزن",
-  "short_name": "أمين المخزن اورفكس",
-  "lang": "ar",
-  "dir": "rtl",
-  "start_url": "/storekeeper/",
-  "scope": "/storekeeper/",
-  "display": "standalone",
-  "orientation": "portrait",
-  "theme_color": "#1e2380",
-  "background_color": "#f4f6fc",
-  "icons": [
-    {
-      "src": "../icons/role-storekeeper-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "../icons/role-storekeeper-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    }
-  ]
+ "id": "/storekeeper/",
+ "name": "مخزن 1",
+ "short_name": "مخزن 1",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "/storekeeper/",
+ "scope": "/storekeeper/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "theme_color": "#1e2380",
+ "background_color": "#f4f6fc",
+ "icons": [
+  {
+   "src": "../icons/role-storekeeper-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../icons/role-storekeeper-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
 }

@@ -1,27 +1,27 @@
 {
-  "id": "/manager/",
-  "name": "اورفكس - المدير",
-  "short_name": "المدير اورفكس",
-  "lang": "ar",
-  "dir": "rtl",
-  "start_url": "/manager/",
-  "scope": "/manager/",
-  "display": "standalone",
-  "orientation": "portrait",
-  "theme_color": "#1e2380",
-  "background_color": "#f4f6fc",
-  "icons": [
-    {
-      "src": "../icons/role-manager-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "../icons/role-manager-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    }
-  ]
+ "id": "/manager/",
+ "name": "مدير 1",
+ "short_name": "مدير 1",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "/manager/",
+ "scope": "/manager/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "theme_color": "#1e2380",
+ "background_color": "#f4f6fc",
+ "icons": [
+  {
+   "src": "../icons/role-manager-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../icons/role-manager-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
 }

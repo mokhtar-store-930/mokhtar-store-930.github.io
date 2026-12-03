@@ -1,27 +1,27 @@
 {
-  "id": "/orderclerk/",
-  "name": "اورفكس - مسؤول الطلبات",
-  "short_name": "مسؤول الطلبات اورفكس",
-  "lang": "ar",
-  "dir": "rtl",
-  "start_url": "/orderclerk/",
-  "scope": "/orderclerk/",
-  "display": "standalone",
-  "orientation": "portrait",
-  "theme_color": "#1e2380",
-  "background_color": "#f4f6fc",
-  "icons": [
-    {
-      "src": "../icons/role-orderclerk-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "../icons/role-orderclerk-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    }
-  ]
+ "id": "/orderclerk/",
+ "name": "طلبات 1",
+ "short_name": "طلبات 1",
+ "lang": "ar",
+ "dir": "rtl",
+ "start_url": "/orderclerk/",
+ "scope": "/orderclerk/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "theme_color": "#1e2380",
+ "background_color": "#f4f6fc",
+ "icons": [
+  {
+   "src": "../icons/role-orderclerk-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "../icons/role-orderclerk-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  }
+ ]
 }
