@@ -11867,4 +11867,47 @@ window.mkInstall=async function(){if(hide73()){quietInstall75();return}if(IP73.b
 help73=function(){quietInstall75()};
 update73();
 
-})();</script></body></html>
+})();</script><script id="mk-voice-search">
+(function(){
+if(window.__mkVoice)return;window.__mkVoice=1;
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR)return;
+var IDS={pq:1,is:1,cnq:1,pos_search:1,pos_scan:1,bp_search62:1,bp_scan62:1,rcq:1,retquery53:1,q:1};
+var rec=null,active=null,tt=null;
+function say(m){var d=document.getElementById('mkv-toast');if(!d){d=document.createElement('div');d.id='mkv-toast';d.style.cssText='position:fixed;left:50%;bottom:84px;transform:translateX(-50%);max-width:86%;background:#12142b;color:#fff;padding:10px 16px;border-radius:12px;font:14px/1.6 Tahoma,sans-serif;z-index:2147483600;direction:rtl;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.3)';document.body.appendChild(d)}d.textContent=m;d.style.display='block';clearTimeout(tt);tt=setTimeout(function(){d.style.display='none'},3200)}
+function mark(b,on){b.style.background=on?'#ef4444':'';b.style.color=on?'#fff':'';b.textContent=on?'⏹':'🎤'}
+function stop(){try{rec&&rec.abort()}catch(e){}rec=null;if(active){mark(active.btn,false);active=null}}
+function norm(t){return String(t||'').replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)}).replace(/[.،。!؟?]+$/,'').trim()}
+function start(id,btn){
+ if(active){var same=active.id===id;stop();if(same)return}
+ if(navigator.onLine===false){say('التعرف على الصوت محتاج إنترنت');return}
+ var r;try{r=new SR();r.lang='ar-EG';r.interimResults=false;r.maxAlternatives=1;r.continuous=false}catch(e){say('البحث الصوتي مش شغال على المتصفح ده');return}
+ var got=false;
+ r.onresult=function(ev){try{var t=norm(ev.results[0][0].transcript);if(!t)return;got=true;var el=document.getElementById(id);if(!el)return;el.value=t;el.dispatchEvent(new Event('input',{bubbles:true}));var e2=document.getElementById(id);if(e2){try{e2.focus()}catch(x){}}}catch(e){}};
+ r.onerror=function(ev){var c=ev&&ev.error;if(c==='aborted')return;say(c==='not-allowed'||c==='service-not-allowed'?'اسمح للمتصفح باستخدام المايك':c==='no-speech'?'مسمعتش صوت، جرّب تاني':c==='network'?'التعرف على الصوت محتاج إنترنت':c==='audio-capture'?'المايك مش شغال':'البحث الصوتي مش متاح دلوقتي')};
+ r.onend=function(){if(active&&active.rec===r){mark(active.btn,false);active=null}rec=null};
+ rec=r;active={id:id,btn:btn,rec:r};mark(btn,true);
+ try{r.start()}catch(e){stop();say('البحث الصوتي مش متاح دلوقتي')}
+}
+function add(inp){
+ if(inp.getAttribute('data-mkvi'))return;var id=inp.id,p=inp.parentNode;if(!p)return;
+ inp.setAttribute('data-mkvi','1');
+ var cam=inp.nextElementSibling;if(cam&&!(cam.getAttribute&&cam.getAttribute('data-a')==='scan'))cam=null;
+ var b=document.createElement('button');b.type='button';b.setAttribute('data-mkv','1');b.setAttribute('aria-label','بحث صوتي');b.title='بحث صوتي';b.textContent='🎤';
+ var flex=false;try{flex=getComputedStyle(p).display==='flex'}catch(e){}
+ if(cam&&flex){b.className=cam.className;b.style.cssText=cam.style.cssText}
+ else if(flex){b.style.cssText='flex:0 0 auto;width:48px;min-height:44px;padding:0;border-radius:12px;border:1px solid #d6d9ec;background:#fff;font-size:18px;cursor:pointer'}
+ else{try{if(getComputedStyle(p).position==='static')p.style.position='relative'}catch(e){}
+  b.style.cssText='position:absolute;left:'+(inp.offsetLeft+8)+'px;top:'+(inp.offsetTop+Math.max(0,(inp.offsetHeight-38)/2))+'px;width:38px;height:38px;padding:0;border-radius:50%;border:0;background:#eef0fb;font-size:18px;cursor:pointer;z-index:3';
+  inp.style.paddingLeft='52px'}
+ b.addEventListener('mousedown',function(e){e.preventDefault()});
+ b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();start(id,b)});
+ if(cam&&flex)p.insertBefore(b,cam);else p.insertBefore(b,inp.nextSibling);
+}
+var q=0;function scan(){q=0;try{var l=document.querySelectorAll('input');for(var i=0;i<l.length;i++){var e=l[i];if(e.id&&IDS[e.id]===1&&!e.disabled&&!(e.nextElementSibling&&e.nextElementSibling.getAttribute('data-mkv')==='1')&&!(e.previousElementSibling&&e.previousElementSibling.getAttribute&&e.previousElementSibling.getAttribute('data-mkv')==='1')){add(e)}}}catch(e){}}
+function sched(){if(q)return;q=requestAnimationFrame?requestAnimationFrame(scan):setTimeout(scan,50)}
+function boot(){scan();try{new MutationObserver(sched).observe(document.body,{childList:true,subtree:true})}catch(e){}}
+if(document.body)boot();else document.addEventListener('DOMContentLoaded',boot);
+document.addEventListener('visibilitychange',function(){if(document.hidden)stop()});
+})();
+</script></body></html>
