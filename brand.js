@@ -109,7 +109,7 @@ function toWav16(f,rate){var r=16000,len=Math.floor(f.length*r/rate),pcm=new Int
  for(i=0;i<len;i++){a=Math.floor(i*k);b=Math.min(f.length,Math.floor((i+1)*k));v=0;for(j=a;j<b;j++)v+=f[j];v=b>a?v/(b-a):f[a]||0;v=Math.max(-1,Math.min(1,v));pcm[i]=v<0?v*32768:v*32767}
  var buf=new ArrayBuffer(44+pcm.length*2),dv=new DataView(buf);function w(p,t){for(var q=0;q<t.length;q++)dv.setUint8(p+q,t.charCodeAt(q))}
  w(0,'RIFF');dv.setUint32(4,36+pcm.length*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,r,true);dv.setUint32(28,r*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,pcm.length*2,true);
- var u8=new Uint8Array(buf),s='',x;for(x=0;x<u8.length;x+=8192)s+=String.fromCharCode.apply(null,u8.subarray(x,x+8192));return btoa(s)}
+ new Int16Array(buf,44).set(pcm);var u8=new Uint8Array(buf),s='',x;for(x=0;x<u8.length;x+=8192)s+=String.fromCharCode.apply(null,u8.subarray(x,x+8192));return btoa(s)}
 function deliver(t){if(E.active&&E.active._on)E.active._emit(t);else{E.pending={text:t,t:Date.now()};setTimeout(function(){if(E.pending&&Date.now()-E.pending.t>=5900)E.pending=null},6000)}}
 function Rec(){this.lang='ar-EG';this.continuous=false;this.interimResults=false;this.maxAlternatives=1;this.onresult=null;this.onerror=null;this.onend=null;this.onstart=null;this._on=false}
 Rec.prototype.start=function(){var me=this;if(me._on)return;me._on=true;E.active=me;
