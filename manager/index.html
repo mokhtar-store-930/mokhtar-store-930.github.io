@@ -4703,6 +4703,25 @@ var KB=[
  [/(مساعدة|مساعده|الاوامر|الأوامر|اوامر)$/,'HELP']
 ];
 function kbAnswer(qn){for(var i=0;i<KB.length;i++){if(KB[i][0].test(qn))return KB[i][1]}return ''}
+/* ===== Worker الذكاء (اختياري): بيتبعتله السؤال بس لما المساعد المحلي ميفهمش ===== */
+var AIW='https://orvix-1-ai.mokhterkhaled930.workers.dev/api/ai';
+var SCRN={home:'الرئيسية',sale:'فاتورة البيع',buy:'فاتورة الشراء',cust:'العملاء',sup:'الموردين',prod:'المنتجات',rep:'التقارير',rpt:'التقارير',money:'الخزينة',ord:'الطلبات',return53:'المرتجعات',shifts54:'الورديات',bak:'النسخ الاحتياطي',ban:'البانرات',count:'الجرد',coup:'الكوبونات',ofr:'العروض',ctl:'التقفيل',day:'تقفيل اليوم',print68:'مركز الطباعة',set:'الإعدادات',users:'المستخدمين',sum:'الملخص',faq:'المساعدة'};
+function aiCtx(){var sc=SCRN[String(ST.tab||'home')]||'الرئيسية';var rl=String(ST.role||'admin');
+ if(rl!=='admin'&&rl!=='manager'&&rl!=='cashier'&&rl!=='accountant'&&rl!=='storekeeper'&&rl!=='orderclerk')rl='admin';
+ return 'الشاشة: '+sc+'\nالزرار: مساعد أورفكس\nالدور: '+rl}
+function aiClean(s){var t=String(s==null?'':s);
+ t=t.replace(/https?:\/\/\S+|www\.\S+/gi,' ').replace(/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}/g,' ');
+ t=t.replace(/[0-9\u0660-\u0669\u06F0-\u06F9]{3,}/g,' ').replace(/\s+/g,' ').trim();
+ return t.slice(0,300)}
+function aiAsk(raw){var q=aiClean(raw);if(!q||q.length<2)return Promise.resolve('');
+ st('بفكر...');
+ return new Promise(function(res){var fin=false,ctl=null;
+  function end(v){if(fin)return;fin=true;try{clearTimeout(tm)}catch(e){}st('');res(v)}
+  var tm=setTimeout(function(){try{ctl&&ctl.abort()}catch(e){}end('')},30000);
+  try{ctl=new AbortController()}catch(e){}
+  try{fetch(AIW,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q:q,ctx:aiCtx()}),signal:ctl?ctl.signal:undefined}).then(function(r){return r.json()}).then(function(j){var a=j&&j.answer?String(j.answer).trim():'';end(a.slice(0,600))}).catch(function(){end('')})}
+  catch(e){end('')}
+ })}
 function smallTalk(qn){
  if(/(سامعني|سامعني كده|انت سامعني|تسمعني|انت معايا|سامع)/.test(qn)&&!/مخزون|صنف/.test(qn))return 'أيوه سامعك. اتكلم.';
  if(/(انت مين|مين معايا|مين انت|اسمك ايه|انت ايه)/.test(qn))return 'أنا مساعد أورفكس: بساعدك في المبيعات والمخزون والحسابات والأصناف بالكلام.';
@@ -4804,7 +4823,7 @@ function understand(raw){
  if(/(ازاي|إزاي|كيف|فين|امتى|امتي|ليه|لماذا|هل |ايه معنى|ايه يعني|بتعمل ايه)/.test(qn)){var kb=kbAnswer(qn);if(kb&&kb!=='HELP')return Promise.resolve(kb)}
  var stk=smallTalk(qn);if(stk)return Promise.resolve(stk);
  var sc=openScreen(qn,raw);if(sc)return Promise.resolve(sc);
- return Promise.resolve('مش فاهم قصدك بالظبط، تقصد إيه؟ لو عايز قايمة الأوامر قول «مساعدة».')}
+ return aiAsk(raw).then(function(a){return a?esc3(a).replace(/\n/g,'<br>'):'مش فاهم قصدك بالظبط، تقصد إيه؟ لو عايز قايمة الأوامر قول «مساعدة».'})}
 /* ===== الواجهة ===== */
 function addH(q,a){S.hist.push({q:q,a:a});if(S.hist.length>12)S.hist.shift();paintLog();try{say(a)}catch(e){}}
 function submit(txt){txt=String(txt||'').trim();if(!txt)return;var inp=document.getElementById('mkas-in');if(inp)inp.value='';var hq=esc3(txt);S.heardNow=txt;
