@@ -4501,7 +4501,8 @@ function matchSized(name,sz){var qt=nw(name);if(!qt.length)return {none:1};
  L.sort(function(a,b){return b.s-a.s});if(!L.length)return {none:1};
  var top=L[0].s,G={},order=[];
  L.forEach(function(o){if(o.s>=top-.12){var g=groupKey(o.p.name);if(!G[g]){G[g]=[];order.push(g)}G[g].push(o.p)}});
- if(order.length>1)return {amb:order.slice(0,3).map(function(g){return G[g][0].name})};
+ if(order.length>1)return {amb:order.slice(0,4).map(function(g){return G[g][0].name})};
+ if(top<.7)return {amb:L.slice(0,4).map(function(o){return o.p.name})};
  var V=G[order[0]];
  if(V.length===1){var one=sizeParse(V[0].name);if(sz&&sz.kind==='lit'&&one&&one.v!==sz.v)return {none2:1,sizes:[one.lab]};return {p:V[0],snote:sz?'مقاس واحد':''}}
  var sv=V.map(function(p){return {p:p,sz:sizeParse(p.name)}}),sized=sv.filter(function(x){return x.sz});
@@ -4509,6 +4510,7 @@ function matchSized(name,sz){var qt=nw(name);if(!qt.length)return {none:1};
  sized.sort(function(a,b){return a.sz.v-b.sz.v});
  var labs=sized.map(function(x){return x.sz.lab}),pick=null,lab='';
  if(sz&&sz.kind==='lit'){var hit=sized.filter(function(x){return x.sz.v===sz.v&&(!sz.u||!x.sz.u||x.sz.u===sz.u)});if(hit.length!==1)return {none2:1,sizes:labs};pick=hit[0].p;lab=hit[0].sz.lab}
+ else if(sz&&sz.kind==='num'){var hit2=sized.filter(function(x){return x.sz.v===sz.v});if(hit2.length!==1)return {none2:1,sizes:labs};pick=hit2[0].p;lab=hit2[0].sz.lab}
  else if(sz&&sz.kind==='big'){pick=sized[sized.length-1].p;lab=sized[sized.length-1].sz.lab}
  else if(sz&&sz.kind==='small'){pick=sized[0].p;lab=sized[0].sz.lab}
  else if(sz&&sz.kind==='mid'){if(sized.length%2===0||sized.length<3)return {twoEnds:labs};var mi=(sized.length-1)/2;pick=sized[mi].p;lab=sized[mi].sz.lab}
@@ -4546,7 +4548,7 @@ function handle0(raw){ai.heard=raw;var k=sync();if(!k){stopMode('خرجت من �
  var P=parse(tk),price=P.price,qty=P.qty,armP=P.armP,armQ=P.armQ,unit=P.unit,name=P.rest.join(' ');
  if(!name){
   if(qty!==null&&price===null&&ai.pend==='p'){price=qty;qty=null}
-  if(price===null&&qty===null){if(armP){ai.pend='p';say(true,'قول السعر الجديد للسطر الحالي');return}if(armQ){ai.pend='q';say(true,'قول الكمية الجديدة للسطر الحالي');return}say(false,'ما فهمتش. جرّب: «ضيف سكر» أو «سكر في كرتونة ٥ بـ ٣٠٠» أو «السعر ٢٠»');return}
+  if(price===null&&qty===null){if(armP){ai.pend='p';say(true,'قول السعر الجديد للسطر الحالي');return}if(armQ){ai.pend='q';say(true,'قول الكمية الجديدة للسطر الحالي');return}say(false,'تقصد إيه؟ جرّب: «ضيف سكر» أو «سكر في كرتونة ٥ بـ ٣٠٠» أو «السعر ٢٠»');return}
   var c=curLine();if(c<0){say(false,'مفيش سطر حالي. قول اسم صنف الأول');return}
   if(unit&&items()[c].u!==unit){say(false,'✗ الوحدة اتحددت وقت الإضافة ('+ulbl(items()[c].u)+'). قول اسم الصنف مع الوحدة لو عايز وحدة تانية');return}
   ai.pend='';var nm=items()[c].name,msg='',out=[];
@@ -4556,7 +4558,7 @@ function handle0(raw){ai.heard=raw;var k=sync();if(!k){stopMode('خرجت من �
  ai.pend='';
  var m=matchSized(name,sz);
  if((m.none||m.amb)&&unit){var m2=matchSized(P.restU.join(' '),null);if(m2.p){m=m2;unit=''}}
- if(m.none||m.amb){for(var k=0;k<tk.length;k++){if(tk[k].n===undefined)continue;var P2=parse(tk,k);if(!P2.rest.length)continue;var m3=matchSized(P2.rest.join(' '),null);if(m3.p){m=m3;P=P2;price=P.price;qty=P.qty;unit=P.unit;break}}}
+ if(m.none||m.amb||m.sizes||m.twoEnds){for(var k=0;k<tk.length;k++){if(tk[k].n===undefined)continue;var P2=parse(tk,k);if(!P2.rest.length)continue;var rw=P2.rest.filter(function(w){return !/^\d+$/.test(w)});var m3=rw.length?matchSized(rw.join(' '),{kind:'num',v:tk[k].n,lab:fmt(tk[k].n)}):{none:1};if(m3.p){m=m3;P=P2;price=P.price;qty=P.qty;unit=P.unit;break}}}
 if(m.p){var nn=nw(m.p.name);for(var z=0;z<P.lo.length;z++){var kk=P.lo[z];if(nn.indexOf(String(tk[kk].n))<0)continue;var P3=parse(tk,kk),m4=matchSized(P3.rest.join(' '),null);if(m4.p===m.p){P=P3;price=P.price;qty=P.qty;if(P.unit)unit=P.unit;break}}}
  if(m.none2){say(false,'✗ مفيش مقاس «'+(sz?sz.lab:'')+'» للصنف ده. المتاح: '+m.sizes.join(' / ')+'. مفيش حاجة اتضافت');return}
  if(m.sizes){say(false,'✗ «'+name+'» فيه أكتر من مقاس: '+m.sizes.join(' / ')+'. قول كبير أو صغير أو المقاس نفسه. مفيش حاجة اتضافت');return}
@@ -4647,7 +4649,7 @@ function partyPick(L){if(!L.length)return {none:1};if(L.length===1||L[0].s-L[1].
 function prodMatch(name){var r=partyPick(partyHits(ST.prods||[],name));if(r.list)return {amb:r.list.map(function(p){return p.name})};if(r.x)return {x:r.x};return {none:1}}
 function custMatch(name){return best(name,ST.custs||[],function(c){return c.name})}
 var COMMANDS=['مبيعات النهارده / مبيعات الشهر','رصيد العميل أحمد / مديونيات العملاء','مخزون سكر / الأصناف الناقصة','افتح كشف حساب أحمد / اطبع آخر فاتورة','ضيف صنف للفاتورة / فاتورة مبيعات جديدة','اشتغل في الخلفية (لايف بالصوت) / وقف اللايف','افتح العملاء / المخزون / التقارير / الخزنة / النسخ الاحتياطي','احذف الفاتورة بمبلغ ٥٠٠ على عميل أحمد / صنف جديد اسمه شاي سعر ٣٠'];
-function help(){return '<div>مفهمتش الطلب. جرّب واحد من دول:</div><ul style="margin:4px 0;padding-right:18px">'+COMMANDS.slice(0,6).map(function(c){return '<li>'+esc3(c)+'</li>'}).join('')+'</ul>'}
+function help(){return '<div>أنا بفهم الكلام العادي. جرّب مثلاً:</div><ul style="margin:4px 0;padding-right:18px">'+COMMANDS.slice(0,6).map(function(c){return '<li>'+esc3(c)+'</li>'}).join('')+'</ul>'}
 function closeTo(qn){var ks=[['مبيعات','مبيعات النهارده'],['فواتير','آخر ٥ فواتير'],['مخزون','مخزون سكر'],['رصيد','رصيد العميل أحمد'],['حذف','احذف الفاتورة بمبلغ ٥٠٠ على أحمد']];return ks}
 /* ===== الإجابات ===== */
 function ansSalesToday(){return get('sales?select=total&cancelled=eq.false&d=eq.'+today()+'&limit=5000').then(function(r){return '<b>مبيعات النهارده:</b> '+fm(sumTot(r))+' ج ('+fm(r.length)+' فاتورة)'})}
@@ -4677,11 +4679,45 @@ function stmtFlow(raw,qn,print){var kind=/مورد|موردين/.test(qn)?'s':'c
 function pickParty(id){var p=S.pend;if(!p||p.k!=='st')return;var x=p.list.filter(function(c){return String(c.id)===String(id)})[0];if(!x)return;S.pend=null;addH('اخترت '+esc3(x.name),openStatement(p.kind,x,p.print))}
 function openInvPrint(x,isB){return api('/rest/v1/'+(isB?'buys':'sales')+'?select=*&id=eq.'+x.id).then(function(r){var row=r&&r[0];if(!row)return 'مقدرتش أفتح الفاتورة '+esc3(x.no);X.menu=false;X.sv=Object.assign({t:isB?'b':'s'},row);if(isB){ST.tab='buy';X.bsub='view'}else{ST.tab='sale';X.sub='view'}render();close();setTimeout(function(){try{A.xprint({k:isB?'b':'s'})}catch(e){}},400);return 'فتحت الفاتورة '+esc3(x.no)+' وجاري فتح الطباعة'})}
 function addPoll(fn,n){n=n||0;try{if(fn())return}catch(e){}if(n<14)setTimeout(function(){addPoll(fn,n+1)},200)}
+var KB=[
+ [/(ازاي|إزاي|كيف).*(الغي|ألغي|امسح|أمسح).*(فاتور)/,'قول «احذف الفاتورة اللي بمبلغ ٥٠٠ على أحمد» وأنا أسألك تأكيد قبل أي حاجة. الإلغاء مش مسح: الفاتورة تبقى «ملغية» والمخزون يرجع.'],
+ [/(ازاي|إزاي|كيف).*(فاتور|بيع)/,'من القائمة: المبيعات ← زرار «+ فاتورة». زوّد الأصناف وبعدها احفظ. ولو قلت لي «فاتورة مبيعات جديدة» أنا أفتحها لك.'],
+ [/(ازاي|إزاي|كيف).*(اضيف|أضيف|ضيف).*(صنف|منتج)/,'وأنت في الفاتورة: زرار + أو ابحث بالاسم. أو قول لي «ضيف صنف» وأنا أفتح فورم الإضافة جوه الفاتورة.'],
+ [/(ازاي|إزاي|كيف).*(اضيف|أضيف|ضيف).*(عميل|زبون)/,'من القائمة: العملاء ← «عميل +». أو من جوه الفاتورة: «عميل جديد».'],
+ [/(ازاي|إزاي|كيف).*(اضيف|أضيف|ضيف).*(مورد)/,'المشتريات ← الموردين ← إضافة مورد.'],
+ [/(ازاي|إزاي|كيف).*(اطبع|طباعه|طباعة)/,'كل شاشة فيها زرار طباعة. إعدادات الطباعة من القائمة. وأنا أطبع لك كشف حساب أو آخر فاتورة لو قلت «اطبع…».'],
+ [/(ازاي|إزاي|كيف).*(نسخه|نسخة|باك اب|احتياطي)/,'القائمة ← النسخ الاحتياطي، وفيه حفظ واسترجاع. قول «افتح النسخ الاحتياطي» وأنا أفتحها.'],
+ [/(ازاي|إزاي|كيف).*(تقفيل|اقفل اليوم)/,'القائمة ← التقفيل، أو من الخزينة.'],
+ [/(ازاي|إزاي|كيف).*(تقرير|تقارير)/,'القائمة ← التقارير: مبيعات وأرباح وأصناف.'],
+ [/(ازاي|إزاي|كيف).*(مخزون|كميه|كمية|ناقص)/,'القائمة ← المنتجات، أو قول «الأصناف الناقصة» وأنا أجبلك اللي تحت الحد.'],
+ [/(ازاي|إزاي|كيف).*(سعر|اغير سعر|أغير سعر)/,'المنتجات ← اختار الصنف ← تعديل ← غيّر السعر ← حفظ.'],
+ [/(ازاي|إزاي|كيف).*(كشف حساب|حساب عميل)/,'قول «كشف حساب أحمد» أو «كشف حساب المورد النور» وأنا أفتحه، وأقدر أطبعه.'],
+ [/(ازاي|إزاي|كيف).*(خصم)/,'في الفاتورة فيه خانة الخصم قبل الحفظ.'],
+ [/(ازاي|إزاي|كيف).*(مستخدم|صلاحيات|موظف)/,'القائمة ← المستخدمين/الإعدادات، وبتحدد دور كل مستخدم وصلاحياته.'],
+ [/(ازاي|إزاي|كيف).*(باركود)/,'المنتجات ← الصنف ← خانة الباركود، أو امسحه من شاشة الفاتورة.'],
+ [/(ازاي|إزاي|كيف).*(باسورد|كلمه السر|كلمة السر)/,'من الإعدادات ← حسابك.'],
+ [/(ازاي|إزاي|كيف).*(جرد)/,'القائمة ← الجرد، بتسجل الكميات الفعلية.'],
+ [/(ازاي|إزاي|كيف).*(خزنه|خزينة)/,'القائمة ← الخزينة: الوارد والصادر ورصيد اليوم.'],
+ [/(فين|مكان).*(شاشه|شاشة|تقارير|خزنه|خزينة|جرد|منتجات|عملاء|موردين)/,'كل الشاشات في القائمة اللي فوق شمال. قول «افتح …» وأنا أوديك.'],
+ [/(انت|أنت) (بتعمل|تعمل|تقدر تعمل) (ايه|إيه)/,'بساعدك في المبيعات والمخزون والحسابات: أسئلة وأرقام، فتح شاشات، كشف حساب، طباعة، وإلغاء فاتورة بتأكيد.'],
+ [/(مساعدة|مساعده|الاوامر|الأوامر|اوامر)$/,'HELP']
+];
+function kbAnswer(qn){for(var i=0;i<KB.length;i++){if(KB[i][0].test(qn))return KB[i][1]}return ''}
+function smallTalk(qn){
+ if(/(سامعني|سامعني كده|انت سامعني|تسمعني|انت معايا|سامع)/.test(qn)&&!/مخزون|صنف/.test(qn))return 'أيوه سامعك. اتكلم.';
+ if(/(انت مين|مين معايا|مين انت|اسمك ايه|انت ايه)/.test(qn))return 'أنا مساعد أورفكس: بساعدك في المبيعات والمخزون والحسابات والأصناف بالكلام.';
+ if(/(شكرا|تسلم|ربنا يخليك|مشكور|الله يبارك)/.test(qn))return 'العفو. تحت أمرك.';
+ if(/^(تمام|ماشي|اوك|اوكيه|طيب|حاضر)$/.test(qn))return 'تمام. قول عايز إيه.';
+ if(/(انت فاهم|فهمت|فاهمني|وصلت)/.test(qn)&&qn.length<25)return 'أيوه فهمت.';
+ if(/(ازيك|عامل ايه|صباح الخير|مساء الخير|اهلا|هاي|السلام عليكم)/.test(qn))return 'أهلاً بيك. أنا جاهز، قول عايز إيه.';
+ if(/^(سلام|باي|مع السلامه|سلام عليكم)$/.test(qn))return 'سلام. تحت أمرك في أي وقت.';
+ if(/^(وقف|خلاص|كفايه|كفايه|بس كده)$/.test(qn))return 'تمام، وقفت.';
+ return ''}
 function openAdd(kind){var isB=kind==='b';
  if(isB){if(!(typeof bpActive62==='function'&&bpActive62())){if(typeof A.xnewb!=='function')return 'مقدرتش أفتح فاتورة مشتريات. افتحها من الشاشة.';X.menu=false;ST.tab='buy';A.xnewb()}
-  addPoll(function(){if(BP62.modal)return true;if(typeof bpActive62!=='function'||!bpActive62())return false;A.bpsearch62();return !!BP62.modal});close();return 'فتحت فاتورة مشتريات جديدة. قول أو اكتب اسم الصنف، أو استخدم زرار AI في الفاتورة.'}
+  var hadBuy=(typeof bpActive62==='function'&&bpActive62());addPoll(function(){if(BP62.modal)return true;if(typeof bpActive62!=='function'||!bpActive62())return false;A.bpsearch62();return !!BP62.modal});close();return hadBuy?'فتحت فورم إضافة صنف في فاتورة المشتريات. اكتب أو قول اسم الصنف.':'فتحت فاتورة مشتريات جديدة وفورم إضافة الصنف. اكتب أو قول اسم الصنف.'}
  if(!(typeof posActive==='function'&&posActive())){if(typeof A.xnew!=='function')return 'مقدرتش أفتح فاتورة مبيعات. افتحها من الشاشة.';X.menu=false;ST.tab='sale';A.xnew()}
- addPoll(function(){if(POS.modal)return true;if(typeof posActive!=='function'||!posActive())return false;A.possearch();return !!POS.modal});close();return 'فتحت فاتورة مبيعات جديدة. قول أو اكتب اسم الصنف، أو استخدم زرار AI في الفاتورة.'}
+ var hadSale=(typeof posActive==='function'&&posActive());addPoll(function(){if(POS.modal)return true;if(typeof posActive!=='function'||!posActive())return false;A.possearch();return !!POS.modal});close();return hadSale?'فتحت فورم إضافة صنف في الفاتورة. اكتب أو قول اسم الصنف.':'فتحت فاتورة مبيعات جديدة وفورم إضافة الصنف. اكتب أو قول اسم الصنف.'}
 function newInv(qn){
  if(/اخر|كام|عدد|احذف|امسح|الغي/.test(qn))return null;
  var sing=/(^| )(ال)?فاتوره( |$)/.test(qn),b=/شراء|مشتريات|مشتري|شرا/.test(qn),sl=/بيع|مبيعات/.test(qn),nw0=/جديد/.test(qn);
@@ -4735,6 +4771,7 @@ function understand(raw){
  if(S.pend&&S.pend.list&&!S.pend.chosen){var oi=ord3(qn);if(oi){var it=S.pend.list[oi-1];if(!it)return Promise.resolve('مفيش رقم '+fm(oi)+' في الليستة. قول الأول أو التاني.');if(S.pend.k==='st'){pickParty(it.id);return Promise.resolve(null)}pickInv(it.id);return Promise.resolve(null)}}
  if(S.pend&&S.pend.chosen&&/^(ايوه|ايوا|اه|تمام|اكد|تاكيد|نعم|موافق)/.test(qn)){confirmDel();return Promise.resolve(null)}
  if(S.pend&&S.pend.chosen&&/^(لا|لأ|الغي|رجوع|بلاش|وقف)/.test(qn)){S.pend=null;return Promise.resolve('تمام، ما اتلغاش حاجة.')}
+ if(/^(ازاي|ازاى|إزاي|كيف|هو ازاي|هي ازاي|علمني|علمنى|اشرحلي|فين|مكان|هل )/.test(qn)&&!/[0-9٠-٩]/.test(qn)&&qn.length<48){var kb0=kbAnswer(qn);if(kb0==='HELP')return Promise.resolve(help());if(kb0)return Promise.resolve(kb0)}
  if(/(احذف|امسح|الغي|الغاء|شيل|الغيلي)/.test(qn)&&/فاتور/.test(qn))return delFlow(raw,qn,'del');
  var openV=qn.split(' ').some(function(t){return OPENV.some(function(v){return t===v||(v.length>=4&&lev(t,v)<=1)})});
  if(/اطبع|طباعه|اطبعلي|برنت/.test(qn)){
@@ -4747,6 +4784,8 @@ function understand(raw){
   var nmI=raw.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}),mn=nmI.match(/(?:اسمه|اسمها|باسم|اسم|صنف جديد|منتج جديد|صنف|منتج)\s+(.+?)(?=\s+(?:سعر|بسعر|بـسعر|بمبلغ)|\s*\d|$)/);
   var pname=mn?mn[1].replace(/^(?:جديد|اسمه|اسمها)\s+/,'').trim():'';var pr=nmI.match(/(?:سعر|بسعر|بمبلغ)\s*(?:القطعه|القطعة)?\s*(\d+(?:\.\d+)?)/);
   if(!pname)return Promise.resolve('قول اسم الصنف. مثال: «صنف جديد اسمه شاي سعر ٣٠»');
+  var sim=prodMatch(pname);if(sim.x)return Promise.resolve('فيه صنف موجود بالاسم ده: «'+esc3(sim.x.name)+'». لو تقصده مش محتاج تعمل جديد — قول «ضيف صنف '+esc3(sim.x.name)+'» في الفاتورة. لو عايز جديد فعلاً قول الاسم بشكل مختلف.');
+  if(sim.amb)return Promise.resolve('الاسم «'+esc3(pname)+'» قريب من أصناف موجودة: '+sim.amb.map(esc3).join(' / ')+'. قول الاسم أوضح. مفيش حاجة اتفتحت.');
   X.menu=false;ST.tab='prod';A.newprod();if(ST.edit){ST.edit.name=pname;if(pr)ST.edit.piece_price=pr[1]}render();close();return Promise.resolve('فتحت نموذج صنف جديد: «'+esc3(pname)+'»'+(pr?' بسعر '+fm(pr[1]):'')+'. راجع واضغط حفظ (مفيش حاجة اتحفظت).')}
  if(/كشف/.test(qn)||(openV&&/حساب/.test(qn)))return Promise.resolve(stmtFlow(raw,qn,false));
  var isQ=/كام|عدد|اخر|اكتر|اكثر|راكد|ناقص|رصيد|مديونيات|ديون|اجمالي|مجموع/.test(qn);
@@ -4761,8 +4800,11 @@ function understand(raw){
  if(/ناقص|يخلص|اقل من|تحت|حد الطلب|نواقص/.test(qn)){var th=ns.length?ns[0]:5;return ansLow(th,ns.length>0)}
  if(/رصيد|مديونيه|حساب|دين|عليه كام|عليها كام/.test(qn)){var nm2=nameFrom(raw);var cmx=nm2?partyPick(partyHits(ST.custs||[],nm2)):{none:1};if(cmx.x)return ansCust(nm2);if(cmx.list)return Promise.resolve('«'+esc3(nm2)+'» شبه أكتر من عميل: '+cmx.list.map(function(c){return esc3(c.name)}).join(' / ')+'. قول الاسم أوضح.');if(nm2&&!/مخزون|كميه|فاضل/.test(qn)){var pm=prodMatch(nm2);if(pm.x||pm.amb)return ansStock(nm2)}return ansCust(nm2)}
  if(/مخزون|كميه|فاضل|متبقي|معانا|موجود/.test(qn))return ansStock(nameFrom(raw));
+ if(/^(مساعدة|مساعده|الاوامر|الأوامر)$/.test(qn)||/(انت|أنت) (بتعمل|تعمل|تقدر تعمل) (ايه|إيه)/.test(qn))return Promise.resolve(help());
+ if(/(ازاي|إزاي|كيف|فين|امتى|امتي|ليه|لماذا|هل |ايه معنى|ايه يعني|بتعمل ايه)/.test(qn)){var kb=kbAnswer(qn);if(kb&&kb!=='HELP')return Promise.resolve(kb)}
+ var stk=smallTalk(qn);if(stk)return Promise.resolve(stk);
  var sc=openScreen(qn,raw);if(sc)return Promise.resolve(sc);
- return Promise.resolve(help())}
+ return Promise.resolve('مش فاهم قصدك بالظبط، تقصد إيه؟ لو عايز قايمة الأوامر قول «مساعدة».')}
 /* ===== الواجهة ===== */
 function addH(q,a){S.hist.push({q:q,a:a});if(S.hist.length>12)S.hist.shift();paintLog();try{say(a)}catch(e){}}
 function submit(txt){txt=String(txt||'').trim();if(!txt)return;var inp=document.getElementById('mkas-in');if(inp)inp.value='';var hq=esc3(txt);S.heardNow=txt;
@@ -4809,12 +4851,14 @@ function liveBtn(){var show=!!(ST.sess&&ST.role==='admin'&&!ST.pv&&S.live);var b
  if(!b){b=document.createElement('button');b.type='button';b.id='mkas-lvb';b.setAttribute('aria-label','وضع اللايف');b.title='لايف';document.body.appendChild(b)}
  setLiveIcon()}
 function startLive(){if(!SRc)return 'المتصفح ده مش بيدعم الصوت. اكتب الطلب أو استخدم مساعد الكتابة.';
- S.live=true;S.voice=true;try{localStorage.setItem('mk_asst_live','1')}catch(e){}try{tglPaint()}catch(e){}liveBtn();openP();
+ S.live=true;S.voice=true;try{localStorage.setItem('mk_asst_live','1')}catch(e){}try{tglPaint()}catch(e){}liveBtn();
  var ok=startRec(true);setLiveIcon();
- if(!pickVoice())st('مفيش صوت عربي على الجهاز: هسمعك وأرد كتابة هنا.');else st(ok?'اللايف شغال: اسمعك... اتكلم عادي.':'اللايف شغال. دوس الزرار الأحمر لو المايك واقف.');
- return ok?'تمام، اللايف شغال. اسمعك وأرد عليك بالصوت. اتكلم عادي، وقول «وقف اللايف» لما تخلص.':'اللايف شغال بس المايك مستني إذن المتصفح. دوس الزرار الأحمر واسمح بالميكروفون.'}
+ try{go('home')}catch(e){try{ST.tab='home';render()}catch(e2){}}
+ try{close()}catch(e){}
+ if(!pickVoice())return 'اللايف شغال في الخلفية، بس مفيش صوت عربي على الجهاز فهرد كتابة. الزرار الأحمر تحت شمال يرجّعك للشات.';
+ return ok?'اللايف شغال في الخلفية. اتكلم عادي وأنا أرد عليك بالصوت. الزرار الأحمر تحت شمال يرجّعك للشات، وقول «وقف اللايف» لما تخلص.':'اللايف شغال في الخلفية بس المايك مستني إذن المتصفح. دوس الزرار الأحمر واسمح بالميكروفون.'}
 function stopLive(msg){S.live=false;S.speaking=false;try{localStorage.setItem('mk_asst_live','0')}catch(e){}try{if(S.rec)S.rec.abort()}catch(e){}try{stopSay()}catch(e){}S.listening=false;liveBtn();setLiveIcon();st(msg||'اللايف وقف.');return msg||'قفلت اللايف. أي خدمة؟'}
-function liveTap(){if(!S.live)return;if(S.listening){stopLive();return}var ok=startRec(true);setLiveIcon();if(!ok)st('محتاج إذن المايك من المتصفح عشان أسمعك.')}
+function liveTap(){if(!S.live)return;try{openP()}catch(e){}if(!S.listening){var ok=startRec(true);setLiveIcon();if(!ok)st('محتاج إذن المايك من المتصفح عشان أسمعك.')}}
 function ord3(qn){var w=qn.split(' '),m={الاول:1,اول:1,اولي:1,الاولي:1,التاني:2,تاني:2,الثاني:2,ثاني:2,التالت:3,تالت:3,الثالث:3,ثالث:3,الرابع:4,رابع:4};for(var i=0;i<w.length;i++){if(m[w[i]])return m[w[i]]}var n=qn.match(/(?:رقم|نمره)\s*(\d)/);return n?Number(n[1]):0}
 function startRec(auto){if(!SRc)return false;if(S.listening)return true;if(S.speaking)return false;
  try{var r=new SRc();r.lang='ar-EG';r.continuous=!!S.live;r.interimResults=false;r.maxAlternatives=1;S.rec=r;S.listening=true;setLiveIcon();
@@ -4827,7 +4871,7 @@ function mic(){if(!SRc){st('المتصفح ده مش بيدعم الصوت. اك
 function fabs(on){['mkas-b','mkas-lvb'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display=on?'':'none'});if(on){try{btn()}catch(e){}try{liveBtn()}catch(e){}}}
 function openP(){build();S.open=true;document.getElementById('mkas').style.display='flex';paintLog();st('');try{tglPaint()}catch(e){}try{fabs(false)}catch(e){}}
 function close(){var d=document.getElementById('mkas');if(d)d.style.display='none';S.open=false;if(!S.live){try{S.rec&&S.rec.abort()}catch(e){}try{stopSay()}catch(e){}}try{fabs(true)}catch(e){}}
-function btn(){var b=document.getElementById('mkas-b');var show=!!(ST.sess&&ST.role==='admin'&&ST.tab==='home'&&!ST.pv);if(b&&(!show||b.parentNode!==document.body)){b.remove();b=null}if(!show||b)return;if(!document.getElementById('mkas-css')){var c=document.createElement('style');c.id='mkas-css';c.textContent='#mkas-b{position:fixed;left:14px;bottom:calc(78px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;border:0;padding:0;background:linear-gradient(135deg,#22d3ee,#6366f1);color:#fff;font:800 14px Tahoma,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:40;cursor:pointer}@media(min-width:1024px){#mkas-b{bottom:24px}}';document.head.appendChild(c)}b=document.createElement('button');b.type='button';b.id='mkas-b';b.setAttribute('aria-label','مساعد AI');b.textContent='AI';document.body.appendChild(b)}
+function btn(){var b=document.getElementById('mkas-b');var onInv=(typeof posActive==='function'&&posActive())||(typeof bpActive62==='function'&&bpActive62());var show=!!(ST.sess&&ST.role==='admin'&&!ST.pv&&(ST.tab==='home'||onInv||S.live));if(b&&(!show||b.parentNode!==document.body)){b.remove();b=null}if(!show||b)return;if(!document.getElementById('mkas-css')){var c=document.createElement('style');c.id='mkas-css';c.textContent='#mkas-b{position:fixed;left:14px;bottom:calc(78px + env(safe-area-inset-bottom));width:44px;height:44px;border-radius:50%;border:0;padding:0;background:linear-gradient(135deg,#22d3ee,#6366f1);color:#fff;font:800 14px Tahoma,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:40;cursor:pointer}@media(min-width:1024px){#mkas-b{bottom:24px}}';document.head.appendChild(c)}b=document.createElement('button');b.type='button';b.id='mkas-b';b.setAttribute('aria-label','مساعد AI');b.textContent='AI';document.body.appendChild(b)}
 var r1=render;render=function(){r1.apply(this,arguments);try{btn()}catch(e){}try{liveBtn()}catch(e){}};
 document.addEventListener('click',function(ev){var t=ev.target&&ev.target.closest&&ev.target.closest('#mkas-b');if(t){ev.preventDefault();ev.stopPropagation();openP();return}var l=ev.target&&ev.target.closest&&ev.target.closest('#mkas-lvb');if(l){ev.preventDefault();ev.stopPropagation();liveTap()}},true);
 try{var _pv=localStorage.getItem('mk_asst_voice');if(_pv==='0')S.voice=false}catch(e){}
@@ -4837,6 +4881,7 @@ try{if(localStorage.getItem('mk_asst_live')==='1'){S.live=true;setTimeout(functi
 try{btn()}catch(e){}
 window.__mkAsst={understand:understand,say:function(t){say(t)},voice:function(){return S.voice},live:function(){return S.live},startLive:startLive,stopLive:stopLive};
 })();
+
 
 boot().then(function(){return lcBoot()}).then(render);window.__MKREADY=1;
 })();
