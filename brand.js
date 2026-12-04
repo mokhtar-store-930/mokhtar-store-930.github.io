@@ -36,8 +36,10 @@ var lk='mk_ping_'+r,l=+localStorage.getItem(lk)||0;if(Date.now()-l<300000)return
 var U='https://zoexikmlibhtibyngwcy.supabase.co',K='sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6';
 fetch(U+'/rest/v1/rpc/ping_device',{method:'POST',keepalive:true,headers:{apikey:K,Authorization:'Bearer '+K,'Content-Type':'application/json'},body:JSON.stringify({p_device:d,p_role:r})}).catch(function(){})}catch(e){}})();
 
-/* Orvix 1 assistant: Arabic server voice (free, Gemini TTS via the orvix-1-ai Worker). Admin app only.
-   Only the AI assistant's own answers and a few fixed phrases are sent to the voice service, never data answers (customers, invoices, balances). */
+/* Orvix 1 assistant voice (admin app only, free): server Arabic voice (Gemini TTS via the orvix-1-ai Worker) and a quiet always-open mic
+   with silence detection, barge-in and Gemini transcription. No native recognition, so no mic beeps.
+   Only the AI assistant's own answers and fixed phrases are sent for speech; data answers (customers, invoices, balances) are never sent.
+   Kill switch: localStorage.orvix_native_stt='1' brings back the browser's own recognition. */
 (function(){
 if(!/\/admin(\/|\.html)/.test(location.pathname))return;
 var W='https://orvix-1-ai.mokhterkhaled930.workers.dev',nat=null,NU=window.SpeechSynthesisUtterance;
@@ -49,24 +51,27 @@ var SAFE=['أيوه سامعك. اتكلم.','الصوت شغال','أنا مس�
 var of=window.fetch;
 if(of){window.fetch=function(u){var p=of.apply(this,arguments);try{var us=String(u&&u.url||u);if(us.indexOf('orvix-1-ai')>=0&&us.indexOf('/api/ai')>=0){p.then(function(r){return r.clone().json()}).then(function(j){if(j&&j.answer){answers.push(norm(j.answer));if(answers.length>8)answers.shift()}}).catch(function(){})}}catch(e){}return p}}
 function allowed(t){var n=norm(t);if(n.length<2)return false;if(SAFE.indexOf(n)>=0)return true;for(var i=0;i<answers.length;i++){if(answers[i].indexOf(n)>=0)return true}return false}
-var seq=0,aud=null,ctl=null,busy=false,onvc=null;
+/* ---------- speech out ---------- */
+var seq=0,aud=null,ctl=null,busy=false,onvc=null,curU=null;
 function stopSrv(){seq++;busy=false;try{ctl&&ctl.abort()}catch(e){}ctl=null;try{if(aud){aud.onended=null;aud.onerror=null;aud.pause();aud=null}}catch(e){}}
 function fire(u,n){try{var f=u&&u[n];if(typeof f==='function')f.call(u,{})}catch(e){}}
 function natSpeak(u){try{if(nat&&nat.getVoices().some(function(v){return /^ar/i.test(v.lang||'')})){nat.cancel();nat.speak(u);return}}catch(e){}setTimeout(function(){fire(u,'onend')},0)}
-function srvSpeak(u){stopSrv();var my=seq;busy=true;var tm=null;
+function chunks(t){t=String(t||'').slice(0,500);if(t.length<70)return [t];var m=t.slice(25).search(/[.!؟?،,:;…]/);if(m<0||m+26>=t.length-10)return [t];var k=25+m+1;return [t.slice(0,k).trim(),t.slice(k).trim()].filter(Boolean)}
+function getAudio(tx,sig){return of.call(window,W+'/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:tx}),signal:sig}).then(function(r){return r.json()}).then(function(j){if(!j||!j.audio)throw 0;return 'data:'+(j.mime||'audio/wav')+';base64,'+j.audio})}
+function srvSpeak(u){stopSrv();var my=seq;busy=true;curU=u;var tm=null,done=false;
  try{ctl=new AbortController()}catch(e){ctl=null}
- var tx=String(u.text||'').slice(0,500);
- function fail(){if(my!==seq)return;busy=false;natSpeak(u)}
+ var sig=ctl?ctl.signal:undefined,parts=chunks(u.text);
+ function fail(){if(my!==seq)return;busy=false;curU=null;if(done)return;done=true;natSpeak(u)}
+ function fin(){if(my!==seq)return;busy=false;curU=null;aud=null;if(done)return;done=true;fire(u,'onend')}
  tm=setTimeout(function(){try{ctl&&ctl.abort()}catch(e){}},25000);
- of.call(window,W+'/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:tx}),signal:ctl?ctl.signal:undefined})
- .then(function(r){return r.json()}).then(function(j){clearTimeout(tm);if(my!==seq)return;if(!j||!j.audio)throw 0;
-  var a=new Audio('data:'+(j.mime||'audio/wav')+';base64,'+j.audio);aud=a;
-  a.onended=function(){if(my!==seq)return;busy=false;aud=null;fire(u,'onend')};
-  a.onerror=fail;var pr=a.play();if(pr&&pr.catch)pr.catch(fail)}).catch(function(){clearTimeout(tm);fail()})}
+ var ps=parts.map(function(p){return getAudio(p,sig)});
+ function play(i){if(my!==seq)return;if(i>=ps.length){clearTimeout(tm);fin();return}
+  ps[i].then(function(src){if(my!==seq)return;clearTimeout(tm);var a=new Audio(src);aud=a;a.onended=function(){play(i+1)};a.onerror=function(){i===0?fail():fin()};var pr=a.play();if(pr&&pr.catch)pr.catch(function(){i===0?fail():fin()})},function(){if(i===0)fail();else fin()})}
+ play(0)}
 var shim={
  getVoices:function(){var l=[];try{l=nat?nat.getVoices():[]}catch(e){}return [FAKE].concat(l)},
  speak:function(u){var t=u&&u.text;if(allowed(t))srvSpeak(u);else natSpeak(u)},
- cancel:function(){stopSrv();try{nat&&nat.cancel()}catch(e){}},
+ cancel:function(){stopSrv();curU=null;try{nat&&nat.cancel()}catch(e){}},
  pause:function(){try{aud&&aud.pause()}catch(e){}},
  resume:function(){try{aud&&aud.play()}catch(e){}},
  addEventListener:function(){},removeEventListener:function(){},
@@ -74,5 +79,46 @@ var shim={
  get onvoiceschanged(){return onvc},set onvoiceschanged(f){onvc=f;if(typeof f==='function')setTimeout(function(){try{f.call(shim,{})}catch(e){}},0)}
 };
 try{Object.defineProperty(window,'speechSynthesis',{value:shim,configurable:true,writable:true})}catch(e){}
-try{window.__orvixTTS={allowed:allowed,answers:function(){return answers.length}}}catch(e){}
+function interrupt(){var u=curU;stopSrv();curU=null;if(u)fire(u,'onend')}
+/* ---------- mic in: one open stream, silence detection, barge-in ---------- */
+var AC=window.AudioContext||window.webkitAudioContext,md=navigator.mediaDevices;
+var noStt=false;try{noStt=localStorage.getItem('orvix_native_stt')==='1'}catch(e){}
+var E={stream:null,ctx:null,src:null,proc:null,rate:48000,floor:0.004,sp:false,hot:0,seg:[],pre:[],segMs:0,silMs:0,active:null,pending:null,idle:null,starting:null,busyTx:0};
+function ensure(){if(E.stream&&E.stream.active)return Promise.resolve();if(E.starting)return E.starting;
+ E.starting=md.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(function(s){
+  E.stream=s;E.ctx=new AC();E.rate=E.ctx.sampleRate;E.src=E.ctx.createMediaStreamSource(s);E.proc=E.ctx.createScriptProcessor(4096,1,1);
+  E.proc.onaudioprocess=frame;E.src.connect(E.proc);E.proc.connect(E.ctx.destination);try{E.ctx.resume()}catch(e){}
+  E.sp=false;E.hot=0;E.seg=[];E.pre=[];E.starting=null;idleTick()},function(e){E.starting=null;throw e});
+ return E.starting}
+function release(){try{E.proc&&(E.proc.onaudioprocess=null,E.proc.disconnect())}catch(e){}try{E.src&&E.src.disconnect()}catch(e){}try{E.stream&&E.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}try{E.ctx&&E.ctx.close()}catch(e){}E.stream=null;E.ctx=null;E.src=null;E.proc=null;E.sp=false;E.seg=[];E.pre=[]}
+function idleTick(){clearTimeout(E.idle);E.idle=setTimeout(function(){if(E.active||busy||E.sp||E.busyTx||E.pending){idleTick();return}release()},8000)}
+function frame(e){var d=e.inputBuffer.getChannelData(0),c=new Float32Array(d),s=0,i;for(i=0;i<c.length;i+=2)s+=c[i]*c[i];var rms=Math.sqrt(s/(c.length/2)),ms=c.length/E.rate*1000,play0=busy;if(play0)E.last=Date.now();var play=play0||Date.now()-(E.last||0)<500;
+ if(!E.sp){E.pre.push(c);if(E.pre.length>8)E.pre.shift();
+  if(!play&&rms<E.floor*3+0.01)E.floor=E.floor*0.95+rms*0.05;
+  var thr=play?Math.max(0.05,E.floor*5):Math.max(0.018,E.floor*3.5);
+  if(rms>thr)E.hot++;else E.hot=0;
+  if(E.hot>=(play?3:2)){E.sp=true;E.seg=E.pre.slice();E.pre=[];E.segMs=0;E.silMs=0;E.hot=0;if(play)interrupt()}}
+ else{E.seg.push(c);E.segMs+=ms;var th2=Math.max(0.012,E.floor*2.5);if(rms>th2)E.silMs=0;else E.silMs+=ms;
+  if(E.silMs>=1000||E.segMs>20000)endSeg()}}
+function endSeg(){var fr=E.seg,sil=E.silMs,tot=E.segMs;E.sp=false;E.seg=[];E.silMs=0;E.segMs=0;if(tot-sil<350)return;
+ var n=0,i;for(i=0;i<fr.length;i++)n+=fr[i].length;var all=new Float32Array(n),o=0;for(i=0;i<fr.length;i++){all.set(fr[i],o);o+=fr[i].length}
+ var trim=Math.max(0,Math.floor((sil-300)/1000*E.rate));if(trim>0&&trim<all.length)all=all.subarray(0,all.length-trim);
+ var wav=toWav16(all,E.rate);E.busyTx++;
+ of.call(window,W+'/api/stt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:wav})}).then(function(r){return r.json()}).then(function(j){E.busyTx--;var t=j&&j.text?String(j.text).trim():'';if(t)deliver(t)},function(){E.busyTx--})}
+function toWav16(f,rate){var r=16000,len=Math.floor(f.length*r/rate),pcm=new Int16Array(len),k=rate/r,i,j,a,b,v;
+ for(i=0;i<len;i++){a=Math.floor(i*k);b=Math.min(f.length,Math.floor((i+1)*k));v=0;for(j=a;j<b;j++)v+=f[j];v=b>a?v/(b-a):f[a]||0;v=Math.max(-1,Math.min(1,v));pcm[i]=v<0?v*32768:v*32767}
+ var buf=new ArrayBuffer(44+pcm.length*2),dv=new DataView(buf);function w(p,t){for(var q=0;q<t.length;q++)dv.setUint8(p+q,t.charCodeAt(q))}
+ w(0,'RIFF');dv.setUint32(4,36+pcm.length*2,true);w(8,'WAVE');w(12,'fmt ');dv.setUint32(16,16,true);dv.setUint16(20,1,true);dv.setUint16(22,1,true);dv.setUint32(24,r,true);dv.setUint32(28,r*2,true);dv.setUint16(32,2,true);dv.setUint16(34,16,true);w(36,'data');dv.setUint32(40,pcm.length*2,true);
+ var u8=new Uint8Array(buf),s='',x;for(x=0;x<u8.length;x+=8192)s+=String.fromCharCode.apply(null,u8.subarray(x,x+8192));return btoa(s)}
+function deliver(t){if(E.active&&E.active._on)E.active._emit(t);else{E.pending={text:t,t:Date.now()};setTimeout(function(){if(E.pending&&Date.now()-E.pending.t>=5900)E.pending=null},6000)}}
+function Rec(){this.lang='ar-EG';this.continuous=false;this.interimResults=false;this.maxAlternatives=1;this.onresult=null;this.onerror=null;this.onend=null;this.onstart=null;this._on=false}
+Rec.prototype.start=function(){var me=this;if(me._on)return;me._on=true;E.active=me;
+ ensure().then(function(){if(!me._on)return;idleTick();try{me.onstart&&me.onstart({})}catch(e){}
+  if(E.pending&&Date.now()-E.pending.t<6000){var p=E.pending;E.pending=null;me._emit(p.text)}},function(err){me._on=false;if(E.active===me)E.active=null;var n=err&&err.name;try{me.onerror&&me.onerror({error:(n==='NotAllowedError'||n==='SecurityError')?'not-allowed':'audio-capture'})}catch(e){}try{me.onend&&me.onend({})}catch(e){}})};
+Rec.prototype._emit=function(t){if(!this._on)return;var r0=[{transcript:t,confidence:0.9}];r0.isFinal=true;try{this.onresult&&this.onresult({resultIndex:0,results:[r0]})}catch(e){}
+ if(!this.continuous){this._off()}};
+Rec.prototype._off=function(){var me=this;if(!me._on)return;me._on=false;if(E.active===me)E.active=null;idleTick();setTimeout(function(){try{me.onend&&me.onend({})}catch(e){}},0)};
+Rec.prototype.stop=Rec.prototype.abort=function(){this._off()};
+if(!noStt&&AC&&md&&md.getUserMedia&&of){try{window.SpeechRecognition=Rec;window.webkitSpeechRecognition=Rec}catch(e){}}
+try{window.__orvixTTS={allowed:allowed,answers:function(){return answers.length},eng:E,Rec:Rec,wav:toWav16}}catch(e){}
 })();
