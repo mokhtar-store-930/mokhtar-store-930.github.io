@@ -4452,6 +4452,69 @@ function scoreN(qt,nt){if(!qt.length||!nt.length)return 0;var sum=0,u=0,i,j,b,x;
  var s=sum/qt.length*.75+cv/nt.length*.25;if(u>0)s-=.1;return s}
 function match(q){var qt=nw(q),L=[],P=ST.prods||[];P.forEach(function(p){var s=scoreN(qt,nw(p.name));if(p.barcode&&String(p.barcode)===String(q).replace(/\s/g,''))s=1;if(s>=.7)L.push({p:p,s:s})});L.sort(function(a,b){return b.s-a.s});
  if(!L.length)return {none:1};if(L.length>1&&L[0].s<.995&&L[0].s-L[1].s<.05)return {amb:L.slice(0,3).map(function(x){return x.p.name})};return {p:L[0].p}}
+/* ===== المقاسات (كبير/صغير/متوسط + المقاسات الحقيقية) ===== */
+var SIZEUP=W('كبير كبيره'),SIZEDN=W('صغير صغيره'),SIZEMD=W('متوسط وسط اوسط');
+function sizeWord(w){if(SIZEUP[w])return 'big';if(SIZEDN[w])return 'small';if(SIZEMD[w])return 'mid';return ''}
+function norm1(s){return dig(String(s||'')).toLowerCase().replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[ً-ْٰـ]/g,'').replace(/\s+/g,' ').trim()}
+function sLab(v,u){if(u==='ml'){if(v===1000)return 'لتر';if(v===500)return 'نص لتر';if(v===250)return 'ربع لتر';if(v%1000===0)return fmt(v/1000)+' لتر';return fmt(v)+' مل'}if(u==='g'){if(v===1000)return 'كيلو';if(v===500)return 'نص كيلو';if(v===250)return 'ربع كيلو';if(v%1000===0)return fmt(v/1000)+' كيلو';return fmt(v)+' جرام'}return fmt(v)}
+function sizeParse(nm){var t=norm1(nm),m;
+ m=t.match(/(\d+(?:\.\d+)?)\s*(لتر|لترات|ليتر)/);if(m)return {v:+m[1]*1000,u:'ml',lab:sLab(+m[1]*1000,'ml')};
+ m=t.match(/(\d+(?:\.\d+)?)\s*(مل|ملي|مليلتر|مليليتر)/);if(m)return {v:+m[1],u:'ml',lab:sLab(+m[1],'ml')};
+ m=t.match(/(\d+(?:\.\d+)?)\s*(كيلو|كيلوجرام|كجم|كج)/);if(m)return {v:+m[1]*1000,u:'g',lab:sLab(+m[1]*1000,'g')};
+ m=t.match(/(\d+(?:\.\d+)?)\s*(جرام|جرامات|غرام|جم)/);if(m)return {v:+m[1],u:'g',lab:sLab(+m[1],'g')};
+ if(/(?:^|\s)(نص|نصف)\s*(كيلو|كيلوجرام|كجم)(?=\s|$)/.test(t))return {v:500,u:'g',lab:'نص كيلو'};
+ if(/(?:^|\s)(نص|نصف)\s*(لتر|لترات)(?=\s|$)/.test(t))return {v:500,u:'ml',lab:'نص لتر'};
+ if(/(?:^|\s)ربع\s*(كيلو|كيلوجرام|كجم)(?=\s|$)/.test(t))return {v:250,u:'g',lab:'ربع كيلو'};
+ if(/(?:^|\s)ربع\s*(لتر|لترات)(?=\s|$)/.test(t))return {v:250,u:'ml',lab:'ربع لتر'};
+ if(/(?:^|\s)(نص|نصف)(?=\s|$)/.test(t))return {v:500,u:'',lab:'نص'};
+ if(/(?:^|\s)ربع(?=\s|$)/.test(t))return {v:250,u:'',lab:'ربع'};
+ if(/(?:^|\s)(لتر|لترات|ليتر)(?=\s|$)/.test(t))return {v:1000,u:'ml',lab:'لتر'};
+ if(/(?:^|\s)(كيلو|كيلوجرام|كجم)(?=\s|$)/.test(t))return {v:1000,u:'g',lab:'كيلو'};
+ return null}
+function sizeIntent(raw){var t=norm1(raw),m;
+ m=t.match(/(\d+(?:\.\d+)?)\s*(لتر|لترات|ليتر)/);if(m)return {kind:'lit',v:+m[1]*1000,u:'ml',lab:sLab(+m[1]*1000,'ml')};
+ m=t.match(/(\d+(?:\.\d+)?)\s*(مل|ملي|مليلتر|مليليتر)/);if(m)return {kind:'lit',v:+m[1],u:'ml',lab:sLab(+m[1],'ml')};
+ m=t.match(/(\d+(?:\.\d+)?)\s*(كيلو|كيلوجرام|كجم|كج)/);if(m)return {kind:'lit',v:+m[1]*1000,u:'g',lab:sLab(+m[1]*1000,'g')};
+ m=t.match(/(\d+(?:\.\d+)?)\s*(جرام|جرامات|غرام|جم)/);if(m)return {kind:'lit',v:+m[1],u:'g',lab:sLab(+m[1],'g')};
+ if(/(?:^|\s)(نص|نصف)\s*(كيلو|كيلوجرام|كجم)(?=\s|$)/.test(t))return {kind:'lit',v:500,u:'g',lab:'نص كيلو'};
+ if(/(?:^|\s)(نص|نصف)\s*(لتر|لترات)(?=\s|$)/.test(t))return {kind:'lit',v:500,u:'ml',lab:'نص لتر'};
+ if(/(?:^|\s)ربع\s*(كيلو|كيلوجرام|كجم)(?=\s|$)/.test(t))return {kind:'lit',v:250,u:'g',lab:'ربع كيلو'};
+ if(/(?:^|\s)ربع\s*(لتر|لترات)(?=\s|$)/.test(t))return {kind:'lit',v:250,u:'ml',lab:'ربع لتر'};
+ if(/(?:^|\s)(نص|نصف)(?=\s|$)/.test(t))return {kind:'lit',v:500,u:'',lab:'نص'};
+ if(/(?:^|\s)ربع(?=\s|$)/.test(t))return {kind:'lit',v:250,u:'',lab:'ربع'};
+ if(/(?:^|\s)(لتر|لترات|ليتر)(?=\s|$)/.test(t))return {kind:'lit',v:1000,u:'ml',lab:'لتر'};
+ if(/(?:^|\s)(كيلو|كيلوجرام|كجم)(?=\s|$)/.test(t))return {kind:'lit',v:1000,u:'g',lab:'كيلو'};
+ var ws=t.split(/\s+/);for(var i=0;i<ws.length;i++){var k=sizeWord(ws[i]);if(k)return {kind:k,lab:''}}
+ return null}
+function stripSize(raw){return dig(String(raw||''))
+ .replace(/\d+(?:\.\d+)?\s*(لتر|لترات|ليتر|مل|ملي|مليلتر|مليليتر|كيلو|كيلوجرام|كجم|كج|جرام|جرامات|غرام|جم)/g,' ')
+ .replace(/(?:^|\s)(لتر|لترات|ليتر|كيلو|كيلوجرام|كجم|كج|جرام|جرامات|غرام|جم|مل|ملي|مليلتر|مليليتر)(?=\s|$)/g,' ')
+ .replace(/(?:^|\s)(نص|نصف|ربع)(?=\s|$)/g,' ')
+ .replace(/(?:^|\s)(كبير|كبيره|صغير|صغيره|متوسط|وسط|اوسط)(?=\s|$)/g,' ')}
+function groupKey(nm){var t=norm1(nm);
+ t=t.replace(/\d+(?:\.\d+)?\s*(لتر|لترات|ليتر|مل|ملي|مليلتر|مليليتر|كيلو|كيلوجرام|كجم|كج|جرام|جرامات|غرام|جم)/g,' ');
+ t=t.replace(/(?:^|\s)(نص|نصف|ربع|كبير|كبيره|صغير|صغيره|متوسط|وسط|اوسط)(?=\s|$)/g,' ');
+ t=t.replace(/\d+(?:\.\d+)?/g,' ');return t.replace(/\s+/g,' ').trim()}
+function matchSized(name,sz){var qt=nw(name);if(!qt.length)return {none:1};
+ var P=ST.prods||[],L=[],bq=String(name).replace(/\s/g,'');
+ P.forEach(function(p){var s=scoreN(qt,nw(groupKey(p.name)));if(p.barcode&&String(p.barcode).replace(/\s/g,'')===bq)s=1;if(s>=.6)L.push({p:p,s:s})});
+ L.sort(function(a,b){return b.s-a.s});if(!L.length)return {none:1};
+ var top=L[0].s,G={},order=[];
+ L.forEach(function(o){if(o.s>=top-.12){var g=groupKey(o.p.name);if(!G[g]){G[g]=[];order.push(g)}G[g].push(o.p)}});
+ if(order.length>1)return {amb:order.slice(0,3).map(function(g){return G[g][0].name})};
+ var V=G[order[0]];
+ if(V.length===1){var one=sizeParse(V[0].name);if(sz&&sz.kind==='lit'&&one&&one.v!==sz.v)return {none2:1,sizes:[one.lab]};return {p:V[0],snote:sz?'مقاس واحد':''}}
+ var sv=V.map(function(p){return {p:p,sz:sizeParse(p.name)}}),sized=sv.filter(function(x){return x.sz});
+ if(sized.length<2)return {p:V[0],snote:''};
+ sized.sort(function(a,b){return a.sz.v-b.sz.v});
+ var labs=sized.map(function(x){return x.sz.lab}),pick=null,lab='';
+ if(sz&&sz.kind==='lit'){var hit=sized.filter(function(x){return x.sz.v===sz.v&&(!sz.u||!x.sz.u||x.sz.u===sz.u)});if(hit.length!==1)return {none2:1,sizes:labs};pick=hit[0].p;lab=hit[0].sz.lab}
+ else if(sz&&sz.kind==='big'){pick=sized[sized.length-1].p;lab=sized[sized.length-1].sz.lab}
+ else if(sz&&sz.kind==='small'){pick=sized[0].p;lab=sized[0].sz.lab}
+ else if(sz&&sz.kind==='mid'){if(sized.length%2===0||sized.length<3)return {twoEnds:labs};var mi=(sized.length-1)/2;pick=sized[mi].p;lab=sized[mi].sz.lab}
+ else return {sizes:labs};
+ var kt=sz.kind==='big'?'كبير':sz.kind==='small'?'صغير':sz.kind==='mid'?'متوسط':'المقاس';
+ return {p:pick,snote:kt+' = '+lab}}
 function doc(){return ai.kind==='s'?X.nv:ai.kind==='b'?X.nb:null}
 function items(){var d=doc();return d?d.items:[]}
 function kindNow(){try{return posActive()?'s':bpActive62()?'b':''}catch(e){return ''}}
@@ -4476,7 +4539,7 @@ function setField(i,f,v){var a=items(),l=a[i],old=l[f];
 function fmt(x){return String(Math.round(Number(x)*100)/100)}
 function handle(raw){var pre=JSON.stringify(items()),preCur=ai.cur;try{handle0(raw)}finally{var nowI=JSON.stringify(items());if(nowI!==pre&&ai.kind){ai.stack.push({it:pre,cur:preCur,msg:ai.status.replace(/^✓ /,'')});if(ai.stack.length>40)ai.stack.shift();paint()}}}
 function handle0(raw){ai.heard=raw;var k=sync();if(!k){stopMode('خرجت من شاشة الفاتورة');return}
- var tk=tokens(raw),words=tk.filter(function(o){return o.w!==undefined}).map(function(o){return o.w});
+ var sz=sizeIntent(raw);var tk=tokens(stripSize(raw)),words=tk.filter(function(o){return o.w!==undefined}).map(function(o){return o.w});
  if(!tk.length){say(false,'مسمعتش حاجة مفهومة');return}
  if(words.length&&words.length===tk.length&&words.length<=2&&words.every(function(w){return STOP[w]})){stopMode('وقفت الاستماع');return}
  if(words.length&&words.length===tk.length&&words.length<=3&&UNDO[words[0]]&&words.slice(1).every(function(w){return UNDOX[w]})){undo();return}
@@ -4491,10 +4554,13 @@ function handle0(raw){ai.heard=raw;var k=sync();if(!k){stopMode('خرجت من �
   if(price!==null){msg=setField(c,'price',price);if(msg){say(false,'✗ '+msg);return}out.push('السعر '+fmt(price))}
   say(true,'✓ '+nm+' • '+ulbl(items()[c].u)+' • '+out.join(' • '));return}
  ai.pend='';
- var m=match(name);
- if((m.none||m.amb)&&unit){var m2=match(P.restU.join(' '));if(m2.p){m=m2;unit=''}}
- if(m.none||m.amb){for(var k=0;k<tk.length;k++){if(tk[k].n===undefined)continue;var P2=parse(tk,k);if(!P2.rest.length)continue;var m3=match(P2.rest.join(' '));if(m3.p){m=m3;P=P2;price=P.price;qty=P.qty;unit=P.unit;break}}}
-if(m.p){var nn=nw(m.p.name);for(var z=0;z<P.lo.length;z++){var kk=P.lo[z];if(nn.indexOf(String(tk[kk].n))<0)continue;var P3=parse(tk,kk),m4=match(P3.rest.join(' '));if(m4.p===m.p){P=P3;price=P.price;qty=P.qty;if(P.unit)unit=P.unit;break}}}
+ var m=matchSized(name,sz);
+ if((m.none||m.amb)&&unit){var m2=matchSized(P.restU.join(' '),null);if(m2.p){m=m2;unit=''}}
+ if(m.none||m.amb){for(var k=0;k<tk.length;k++){if(tk[k].n===undefined)continue;var P2=parse(tk,k);if(!P2.rest.length)continue;var m3=matchSized(P2.rest.join(' '),null);if(m3.p){m=m3;P=P2;price=P.price;qty=P.qty;unit=P.unit;break}}}
+if(m.p){var nn=nw(m.p.name);for(var z=0;z<P.lo.length;z++){var kk=P.lo[z];if(nn.indexOf(String(tk[kk].n))<0)continue;var P3=parse(tk,kk),m4=matchSized(P3.rest.join(' '),null);if(m4.p===m.p){P=P3;price=P.price;qty=P.qty;if(P.unit)unit=P.unit;break}}}
+ if(m.none2){say(false,'✗ مفيش مقاس «'+(sz?sz.lab:'')+'» للصنف ده. المتاح: '+m.sizes.join(' / ')+'. مفيش حاجة اتضافت');return}
+ if(m.sizes){say(false,'✗ «'+name+'» فيه أكتر من مقاس: '+m.sizes.join(' / ')+'. قول كبير أو صغير أو المقاس نفسه. مفيش حاجة اتضافت');return}
+ if(m.twoEnds){say(false,'✗ «'+name+'» فيه مقاسين بس: '+m.twoEnds.join(' / ')+'. مفيش متوسط. مفيش حاجة اتضافت');return}
  if(m.none){say(false,'✗ مفيش صنف شبه «'+name+'». مفيش حاجة اتضافت');return}
  if(m.amb){say(false,'✗ «'+name+'» شبه أكتر من صنف: '+m.amb.join(' / ')+'. قول الاسم أوضح. مفيش حاجة اتضافت');return}
  var uu,note='';if(single(m.p)){uu='p';note=(unit==='c'?' (الصنف ده بوحدة واحدة قطعة، مفيش كرتونة)':' (بوحدة واحدة: قطعة)')}else uu=unit||(ai.kind==='s'?(X.nv.level==='w'?'c':'p'):'c');
@@ -4502,7 +4568,7 @@ if(m.p){var nn=nw(m.p.name);for(var z=0;z<P.lo.length;z++){var kk=P.lo[z];if(nn.
  var ci=curLine(),ln=items()[ci],e2='';
  if(price!==null){e2=setField(ci,'price',price)}
  ln=items()[ci];
- var txt='✓ '+ln.name+' • '+ulbl(ln.u)+' • الكمية '+fmt(q0)+(Number(ln.q)!==q0?' (الإجمالي '+fmt(ln.q)+')':'')+' • السعر '+fmt(ln.price)+(price===null?' (الحالي)':'')+note;
+ var txt='✓ '+ln.name+' • '+ulbl(ln.u)+' • الكمية '+fmt(q0)+(Number(ln.q)!==q0?' (الإجمالي '+fmt(ln.q)+')':'')+' • السعر '+fmt(ln.price)+(price===null?' (الحالي)':'')+note+(m.snote?' • '+m.snote:'');
  if(e2){say(false,txt+' | السعر ما اتغيرش: '+e2);return}
  say(true,txt)}
 function inS(set,w){return set[w]||(w.length>3&&w.indexOf('ال')===0&&set[w.slice(2)])||0}
@@ -4544,7 +4610,6 @@ window.addEventListener('keydown',function(ev){if(!ai.on)return;if(/^F\d+$/.test
 document.addEventListener('visibilitychange',function(){if(document.hidden&&ai.on)stopMode('وقفت الاستماع لأن الصفحة اتقفلت')});
 })();
 
-
 /* mk-assistant: مساعد الشاشة الرئيسية (أسئلة من البيانات + فتح شاشات + إلغاء فاتورة بتأكيد). متصفح فقط */
 (function(){
 if(typeof api!=='function'||typeof render!=='function'||typeof anorm!=='function'||typeof A==='undefined'||typeof ST==='undefined')return;
@@ -4581,8 +4646,8 @@ function partyHits(pool,name){var qt=nw3(name),alts=[qt];if(qt.length&&qt[0].len
 function partyPick(L){if(!L.length)return {none:1};if(L.length===1||L[0].s-L[1].s>=.12)return {x:L[0].x};return {list:L.slice(0,6).map(function(o){return o.x})}}
 function prodMatch(name){var r=partyPick(partyHits(ST.prods||[],name));if(r.list)return {amb:r.list.map(function(p){return p.name})};if(r.x)return {x:r.x};return {none:1}}
 function custMatch(name){return best(name,ST.custs||[],function(c){return c.name})}
-var COMMANDS=['مبيعات النهارده / مبيعات الشهر','عدد فواتير النهارده','أكتر صنف مبيعاً / الأصناف الراكدة','رصيد العميل أحمد / إجمالي مديونيات العملاء','مخزون سكر','الأصناف الناقصة (أقل من ٥)','آخر ٥ فواتير','افتح كشف حساب أحمد / كشف حساب المورد X / اطبع كشف حساب أحمد / اطبع آخر فاتورة','افتح العملاء / الفواتير / المخزون / الموردين / الخزنة / التقارير / النسخ الاحتياطي / التقفيل / كشف حساب أحمد','اشتغل في الخلفية (لايف بالصوت) / وقف اللايف','فاتورة مبيعات جديدة / فاتورة مشتريات جديدة','صنف جديد اسمه شاي سعر ٣٠','احذف الفاتورة اللي بمبلغ ٥٠٠ على عميل أحمد'];
-function help(){return '<div>مفهمتش الطلب. اللي أقدر أعمله:</div><ul style="margin:4px 0;padding-right:18px">'+COMMANDS.map(function(c){return '<li>'+esc3(c)+'</li>'}).join('')+'</ul>'}
+var COMMANDS=['مبيعات النهارده / مبيعات الشهر','رصيد العميل أحمد / مديونيات العملاء','مخزون سكر / الأصناف الناقصة','افتح كشف حساب أحمد / اطبع آخر فاتورة','ضيف صنف للفاتورة / فاتورة مبيعات جديدة','اشتغل في الخلفية (لايف بالصوت) / وقف اللايف','افتح العملاء / المخزون / التقارير / الخزنة / النسخ الاحتياطي','احذف الفاتورة بمبلغ ٥٠٠ على عميل أحمد / صنف جديد اسمه شاي سعر ٣٠'];
+function help(){return '<div>مفهمتش الطلب. جرّب واحد من دول:</div><ul style="margin:4px 0;padding-right:18px">'+COMMANDS.slice(0,6).map(function(c){return '<li>'+esc3(c)+'</li>'}).join('')+'</ul>'}
 function closeTo(qn){var ks=[['مبيعات','مبيعات النهارده'],['فواتير','آخر ٥ فواتير'],['مخزون','مخزون سكر'],['رصيد','رصيد العميل أحمد'],['حذف','احذف الفاتورة بمبلغ ٥٠٠ على أحمد']];return ks}
 /* ===== الإجابات ===== */
 function ansSalesToday(){return get('sales?select=total&cancelled=eq.false&d=eq.'+today()+'&limit=5000').then(function(r){return '<b>مبيعات النهارده:</b> '+fm(sumTot(r))+' ج ('+fm(r.length)+' فاتورة)'})}
@@ -4611,6 +4676,12 @@ function stmtFlow(raw,qn,print){var kind=/مورد|موردين/.test(qn)?'s':'c
  return openStatement(kind,r.x,print)}
 function pickParty(id){var p=S.pend;if(!p||p.k!=='st')return;var x=p.list.filter(function(c){return String(c.id)===String(id)})[0];if(!x)return;S.pend=null;addH('اخترت '+esc3(x.name),openStatement(p.kind,x,p.print))}
 function openInvPrint(x,isB){return api('/rest/v1/'+(isB?'buys':'sales')+'?select=*&id=eq.'+x.id).then(function(r){var row=r&&r[0];if(!row)return 'مقدرتش أفتح الفاتورة '+esc3(x.no);X.menu=false;X.sv=Object.assign({t:isB?'b':'s'},row);if(isB){ST.tab='buy';X.bsub='view'}else{ST.tab='sale';X.sub='view'}render();close();setTimeout(function(){try{A.xprint({k:isB?'b':'s'})}catch(e){}},400);return 'فتحت الفاتورة '+esc3(x.no)+' وجاري فتح الطباعة'})}
+function addPoll(fn,n){n=n||0;try{if(fn())return}catch(e){}if(n<14)setTimeout(function(){addPoll(fn,n+1)},200)}
+function openAdd(kind){var isB=kind==='b';
+ if(isB){if(!(typeof bpActive62==='function'&&bpActive62())){if(typeof A.xnewb!=='function')return 'مقدرتش أفتح فاتورة مشتريات. افتحها من الشاشة.';X.menu=false;ST.tab='buy';A.xnewb()}
+  addPoll(function(){if(BP62.modal)return true;if(typeof bpActive62!=='function'||!bpActive62())return false;A.bpsearch62();return !!BP62.modal});close();return 'فتحت فاتورة مشتريات جديدة. قول أو اكتب اسم الصنف، أو استخدم زرار AI في الفاتورة.'}
+ if(!(typeof posActive==='function'&&posActive())){if(typeof A.xnew!=='function')return 'مقدرتش أفتح فاتورة مبيعات. افتحها من الشاشة.';X.menu=false;ST.tab='sale';A.xnew()}
+ addPoll(function(){if(POS.modal)return true;if(typeof posActive!=='function'||!posActive())return false;A.possearch();return !!POS.modal});close();return 'فتحت فاتورة مبيعات جديدة. قول أو اكتب اسم الصنف، أو استخدم زرار AI في الفاتورة.'}
 function newInv(qn){
  if(/اخر|كام|عدد|احذف|امسح|الغي/.test(qn))return null;
  var sing=/(^| )(ال)?فاتوره( |$)/.test(qn),b=/شراء|مشتريات|مشتري|شرا/.test(qn),sl=/بيع|مبيعات/.test(qn),nw0=/جديد/.test(qn);
@@ -4670,6 +4741,7 @@ function understand(raw){
   if(/كشف|حساب/.test(qn))return Promise.resolve(stmtFlow(raw,qn,true));
   if(/فاتور/.test(qn))return delFlow(raw,qn,'print');
   var sc0=openScreen(qn,raw);return Promise.resolve(sc0||'اطبع إيه؟ قول: «اطبع كشف حساب أحمد» أو «اطبع الفاتورة بمبلغ ٥٠٠ على أحمد» أو «اطبع آخر فاتورة».')}
+ if(/ضيف|اضف|اضيف|زود|ضيفلي|اضفلي|حط|اضيفي/.test(qn)&&/صنف|منتج|اصناف/.test(qn)&&!/جديد/.test(qn)){return Promise.resolve(openAdd(/شراء|مشتريات|مشتري/.test(qn)?'b':'s'))}
  var nv=newInv(qn);if(nv)return Promise.resolve(nv);
  if(/(صنف|منتج).*جديد|(اضافه|ضيف|اضف|اعمل|سجل).*(صنف|منتج)/.test(qn)&&!/فاتور/.test(qn)){
   var nmI=raw.replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}),mn=nmI.match(/(?:اسمه|اسمها|باسم|اسم|صنف جديد|منتج جديد|صنف|منتج)\s+(.+?)(?=\s+(?:سعر|بسعر|بـسعر|بمبلغ)|\s*\d|$)/);
@@ -4709,7 +4781,7 @@ var ARV=null,VTIM=null;
 function ssOK(){try{return !!(window.speechSynthesis&&window.SpeechSynthesisUtterance)}catch(e){return false}}
 function pickVoice(){try{var vs=window.speechSynthesis.getVoices()||[];var a=vs.filter(function(v){return /^ar/i.test(v.lang||'')});if(!a.length)return null;var eg=a.filter(function(v){return /^ar[-_]eg/i.test(v.lang||'')})[0];return eg||a[0]}catch(e){return null}}
 function plain3(h){var t=String(h==null?'':h);try{var dv=document.createElement('div');dv.innerHTML=t;t=dv.textContent||''}catch(e){t=t.replace(/<[^>]*>/g,' ')}t=t.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g,' ').replace(/[\u2190-\u2BFF\uFE0F]/g,' ').replace(/\s+/g,' ').trim();if(t.length>150){t=t.slice(0,150);var k=t.lastIndexOf(' ');if(k>60)t=t.slice(0,k);t=t+'…'}return t}
-function noVoice(){if(S.noV)return;S.noV=1;S.voice=false;tglPaint();st('جهازك مفيش فيه صوت عربي، هرد عليك كتابة بس.')}
+function noVoice(){if(S.noV)return;S.noV=1;S.voice=false;tglPaint();st('جهازك مفيش فيه صوت عربي. نزّله من: الإعدادات ← اللغة والإدخال ← تحويل النص لكلام ← محرك Google ← نزّل العربية. هرد عليك كتابة لحد ما يتسطب.')}
 function speak3(t){if(!ssOK()||!t||!S.voice)return;var v=pickVoice();if(!v){S.sayPend=t;if(!VTIM){VTIM=setTimeout(function(){VTIM=null;var vv=pickVoice();if(vv){var q=S.sayPend;S.sayPend=null;speak3(q)}else if(S.sayPend){S.sayPend=null;noVoice()}},1400)}return}ARV=v;
  S.speaking=true;try{if(S.rec&&S.listening)S.rec.abort()}catch(e){}
  try{window.speechSynthesis.cancel()}catch(e){}
