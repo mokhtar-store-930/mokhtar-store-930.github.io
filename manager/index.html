@@ -4777,24 +4777,30 @@ function build(){if(document.getElementById('mkas'))return;var d=document.create
  d.querySelector('#mkas-in').addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();submit(this.value)}})}
 function st(m){var e=document.getElementById('mkas-st');if(e)e.textContent=m||''}
 /* ===== النطق (مجاني، من المتصفح، بدون سيرفر) ===== */
-var ARV=null,VTIM=null;
+var ARV=null,VTIM=null,VWAITN=0;
 function ssOK(){try{return !!(window.speechSynthesis&&window.SpeechSynthesisUtterance)}catch(e){return false}}
-function pickVoice(){try{var vs=window.speechSynthesis.getVoices()||[];var a=vs.filter(function(v){return /^ar/i.test(v.lang||'')});if(!a.length)return null;var eg=a.filter(function(v){return /^ar[-_]eg/i.test(v.lang||'')})[0];return eg||a[0]}catch(e){return null}}
+function vlist(){try{return (window.speechSynthesis.getVoices()||[])}catch(e){return []}}
+function pickVoice(){var vs=vlist();if(!vs.length)return null;var ar=vs.filter(function(v){return /^ar/i.test(String(v.lang||''))});if(!ar.length)return null;
+ var eg=ar.filter(function(v){return /^ar[-_]eg/i.test(v.lang)})[0];if(eg)return eg;var sa=ar.filter(function(v){return /^ar[-_]sa/i.test(v.lang)})[0];if(sa)return sa;return ar[0]}
+function vDiag(){var vs=vlist();var ls=vs.slice(0,10).map(function(v){return v.lang||'?'});return 'أصوات: '+vs.length+(ls.length?' — '+ls.join(', '):' — لسه محمّلة')}
 function plain3(h){var t=String(h==null?'':h);try{var dv=document.createElement('div');dv.innerHTML=t;t=dv.textContent||''}catch(e){t=t.replace(/<[^>]*>/g,' ')}t=t.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g,' ').replace(/[\u2190-\u2BFF\uFE0F]/g,' ').replace(/\s+/g,' ').trim();if(t.length>150){t=t.slice(0,150);var k=t.lastIndexOf(' ');if(k>60)t=t.slice(0,k);t=t+'…'}return t}
-function noVoice(){if(S.noV)return;S.noV=1;S.voice=false;tglPaint();st('جهازك مفيش فيه صوت عربي. نزّله من: الإعدادات ← اللغة والإدخال ← تحويل النص لكلام ← محرك Google ← نزّل العربية. هرد عليك كتابة لحد ما يتسطب.')}
-function speak3(t){if(!ssOK()||!t||!S.voice)return;var v=pickVoice();if(!v){S.sayPend=t;if(!VTIM){VTIM=setTimeout(function(){VTIM=null;var vv=pickVoice();if(vv){var q=S.sayPend;S.sayPend=null;speak3(q)}else if(S.sayPend){S.sayPend=null;noVoice()}},1400)}return}ARV=v;
- S.speaking=true;try{if(S.rec&&S.listening)S.rec.abort()}catch(e){}
- try{window.speechSynthesis.cancel()}catch(e){}
- var u;try{u=new window.SpeechSynthesisUtterance(t)}catch(e){S.speaking=false;return}
- u.lang=(v&&v.lang)||'ar-EG';u.rate=1;u.pitch=1;try{u.voice=v}catch(e){}
- u.onend=function(){S.speaking=false;if(S.live&&!document.hidden)setTimeout(function(){if(S.live&&!S.listening&&!S.speaking)startRec(true)},250)};
- u.onerror=function(){S.speaking=false;if(S.live&&!document.hidden)setTimeout(function(){if(S.live&&!S.listening&&!S.speaking)startRec(true)},250)};
- try{window.speechSynthesis.speak(u)}catch(e){S.speaking=false}
+function noVoice(){S.noV=1;tglPaint();st('مفيش صوت عربي. نزّله من: الإعدادات ← اللغة والإدخال ← تحويل النص لكلام ← محرك Google ← نزّل العربية. ('+vDiag()+')')}
+function waitVoice(cb){var v=pickVoice();if(v)return cb(v);if(vlist().length)return cb(null);
+ if(VWAITN<15){VWAITN++;setTimeout(function(){waitVoice(cb)},400);return}cb(null)}
+function speak3(t){if(!ssOK()||!t||!S.voice)return;
+ waitVoice(function(v){if(!v){noVoice();return}ARV=v;
+  S.speaking=true;try{if(S.rec&&S.listening)S.rec.abort()}catch(e){}
+  try{window.speechSynthesis.cancel()}catch(e){}
+  var u;try{u=new window.SpeechSynthesisUtterance(t)}catch(e){S.speaking=false;return}
+  u.lang=v.lang||'ar-EG';u.rate=1;u.pitch=1;try{u.voice=v}catch(e){}
+  u.onend=function(){S.speaking=false;if(S.live&&!document.hidden)setTimeout(function(){if(S.live&&!S.listening&&!S.speaking)startRec(true)},250)};
+  u.onerror=function(){S.speaking=false;if(S.live&&!document.hidden)setTimeout(function(){if(S.live&&!S.listening&&!S.speaking)startRec(true)},250)};
+  try{window.speechSynthesis.speak(u)}catch(e){S.speaking=false}})
 }
 function say(a){if(!S.voice)return;var t=plain3(a);if(t)speak3(t)}
 function stopSay(){try{window.speechSynthesis.cancel()}catch(e){}}
 function tglPaint(){var b=document.getElementById('mkas-spk');if(b){b.textContent=S.voice?'🔊':'🔇';b.style.opacity=S.voice?'1':'.55'}}
-function tglVoice(){if(!ssOK()){st('المتصفح ده مش بيدعم النطق.');return}if(S.voice){S.voice=false;stopSay();tglPaint();try{localStorage.setItem('mk_asst_voice','0')}catch(e){}return}S.voice=true;tglPaint();try{localStorage.setItem('mk_asst_voice','1')}catch(e){}if(pickVoice()){speak3('الصوت شغال')}else{setTimeout(function(){if(S.voice&&!pickVoice()){S.voice=false;tglPaint();try{localStorage.setItem('mk_asst_voice','0')}catch(e){}noVoice()}},600)}}
+function tglVoice(){if(!ssOK()){st('المتصفح ده مش بيدعم النطق.');return}if(S.voice){S.voice=false;stopSay();tglPaint();try{localStorage.setItem('mk_asst_voice','0')}catch(e){}return}S.voice=true;S.noV=0;VWAITN=0;tglPaint();try{localStorage.setItem('mk_asst_voice','1')}catch(e){}try{window.speechSynthesis.getVoices()}catch(e){}speak3('الصوت شغال');setTimeout(function(){if(S.voice&&!pickVoice())noVoice()},1500)}
 /* ===== اللايف: محادثة مستمرة بالصوت ===== */
 function setLiveIcon(){var b=document.getElementById('mkas-lvb');if(b){b.textContent=S.live?(S.listening?'⏹':'▶'):'🎙';b.style.background=S.live?'#ef4444':'linear-gradient(135deg,#22d3ee,#6366f1)'}var ai=document.getElementById('mkas-b');if(ai)ai.style.bottom=S.live?'calc(132px + env(safe-area-inset-bottom))':'';var chip=document.getElementById('mkas-lvt');if(chip){chip.textContent=S.live?'🔴 لايف':'لايف';chip.style.background=S.live?'#ef4444':'#ffffff30'}}
 function liveBtn(){var show=!!(ST.sess&&ST.role==='admin'&&!ST.pv&&S.live);var b=document.getElementById('mkas-lvb');
@@ -4825,6 +4831,7 @@ function btn(){var b=document.getElementById('mkas-b');var show=!!(ST.sess&&ST.r
 var r1=render;render=function(){r1.apply(this,arguments);try{btn()}catch(e){}try{liveBtn()}catch(e){}};
 document.addEventListener('click',function(ev){var t=ev.target&&ev.target.closest&&ev.target.closest('#mkas-b');if(t){ev.preventDefault();ev.stopPropagation();openP();return}var l=ev.target&&ev.target.closest&&ev.target.closest('#mkas-lvb');if(l){ev.preventDefault();ev.stopPropagation();liveTap()}},true);
 try{var _pv=localStorage.getItem('mk_asst_voice');if(_pv==='0')S.voice=false}catch(e){}
+try{if(window.speechSynthesis){window.speechSynthesis.getVoices();window.speechSynthesis.onvoiceschanged=function(){VWAITN=0;if(S.sayPend){var q=S.sayPend;S.sayPend=null;speak3(q)}else if(S.voice&&!S.noV){try{tglPaint()}catch(e){}}}}}catch(e){}
 document.addEventListener('visibilitychange',function(){if(!S.live)return;if(document.hidden){try{if(S.rec&&S.listening)S.rec.abort()}catch(e){}}else{setTimeout(function(){if(S.live&&!S.listening&&!S.speaking)startRec(true)},500)}});
 try{if(localStorage.getItem('mk_asst_live')==='1'){S.live=true;setTimeout(function(){try{liveBtn();if(S.live&&!S.listening)startRec(true);setLiveIcon()}catch(e){}},1200)}}catch(e){}
 try{btn()}catch(e){}
