@@ -56,12 +56,13 @@ var seq=0,aud=null,ctl=null,busy=false,onvc=null,curU=null;
 function stopSrv(){seq++;busy=false;try{ctl&&ctl.abort()}catch(e){}ctl=null;try{if(aud){aud.onended=null;aud.onerror=null;aud.pause();aud=null}}catch(e){}}
 function fire(u,n){try{var f=u&&u[n];if(typeof f==='function')f.call(u,{})}catch(e){}}
 function natSpeak(u){try{if(nat&&nat.getVoices().some(function(v){return /^ar/i.test(v.lang||'')})){nat.cancel();nat.speak(u);return}}catch(e){}setTimeout(function(){fire(u,'onend')},0)}
-function chunks(t){t=String(t||'').slice(0,500);if(t.length<70)return [t];var m=t.slice(25).search(/[.!؟?،,:;…]/);if(m<0||m+26>=t.length-10)return [t];var k=25+m+1;return [t.slice(0,k).trim(),t.slice(k).trim()].filter(Boolean)}
+function chunks(t){t=String(t||'').slice(0,500);if(t.length<120)return [t];var m=t.slice(25).search(/[.!؟?،,:;…]/);if(m<0||m+26>=t.length-10)return [t];var k=25+m+1;return [t.slice(0,k).trim(),t.slice(k).trim()].filter(Boolean)}
 var ttsDown=0;try{ttsDown=+localStorage.getItem('orvix_tts_down')||0}catch(e){}
 var lastNote=0;
 function notice(){var n=Date.now();if(n-lastNote<60000)return;lastNote=n;var m='الصوت واقف دلوقتي (حد الاستخدام المجاني خلص). الردود بتظهر مكتوبة، والصوت هيرجع لوحده.';try{var e=document.getElementById('mkas-st');if(e)e.textContent=m;var t=document.getElementById('mk-tts-note');if(!t){t=document.createElement('div');t.id='mk-tts-note';t.style.cssText='position:fixed;left:12px;right:12px;bottom:90px;z-index:2147483000;background:#7c2d12;color:#fff;padding:10px 12px;border-radius:12px;font:700 14px Tahoma,sans-serif;direction:rtl;text-align:center';(document.body||document.documentElement).appendChild(t)}t.textContent=m;t.style.display='block';setTimeout(function(){t.style.display='none'},7000)}catch(e){}}
 function markDown(){ttsDown=Date.now()+600000;try{localStorage.setItem('orvix_tts_down',String(ttsDown))}catch(e){}notice()}
-function getAudio(tx,sig){return of.call(window,W+'/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:tx}),signal:sig}).then(function(r){return r.json().then(function(j){if(r.status===429||(j&&j.quota))markDown();return j})}).then(function(j){if(!j||!j.audio)throw 0;return 'data:'+(j.mime||'audio/wav')+';base64,'+j.audio})}
+var amem={};function getAudio(tx,sig){if(amem[tx])return Promise.resolve(amem[tx]);return getAudio0(tx,sig).then(function(s){try{if(Object.keys(amem).length>30)amem={};amem[tx]=s}catch(e){}return s})}
+function getAudio0(tx,sig){return of.call(window,W+'/api/tts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:tx}),signal:sig}).then(function(r){return r.json().then(function(j){if(r.status===429||(j&&j.quota))markDown();return j})}).then(function(j){if(!j||!j.audio)throw 0;return 'data:'+(j.mime||'audio/wav')+';base64,'+j.audio})}
 function srvSpeak(u){if(Date.now()<ttsDown){stopSrv();notice();natSpeak(u);return}stopSrv();var my=seq;busy=true;curU=u;var tm=null,done=false;
  try{ctl=new AbortController()}catch(e){ctl=null}
  var sig=ctl?ctl.signal:undefined,parts=chunks(u.text);
