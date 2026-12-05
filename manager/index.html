@@ -3002,7 +3002,7 @@ function vRpt(){var h=rrHead(RR.sub!=='debt'&&RR.sub!=='inv'&&RR.sub!=='ov'&&RR.
   b='<div class="box"><div class="row"><span class="sp">قيمة المخزون بالتكلفة</span><b class="total">'+n(tot)+' ج</b></div><div class="row mut"><span class="sp">بسعر البيع تقريباً</span><span>'+n(ret)+' ج</span></div></div>'+Object.keys(by).sort(function(a,c){return by[c]-by[a]}).map(function(k){return '<div class="box" style="padding:12px"><div class="row"><b class="sp">'+esc(k)+'</b><b>'+n(by[k])+' ج</b></div></div>'}).join('')}
  return '<div class="page"><h2>التقارير</h2>'+h+(ST.err&&RR.sub!=='ov'?'<div class="err">'+esc(ST.err)+'</div>':'')+b+'</div>'}
 var XB={xcsub:function(d){X.csub=d.v;ST.err='';if(d.v==='log')loadCountLog();else render()},xccat:function(d){X.cc=d.v;render()},xclopen:function(d){X.clopen=X.clopen===+d.id?null:+d.id;render()},
- xrsub:function(d){RR.sub=d.v;ST.err='';if(d.v==='debt'||d.v==='inv'||d.v==='ov'||d.v==='items'||d.v==='card'||d.v==='void'||d.v==='loss'){render()}else loadRR()},xrrep:function(d){RR.rep=d.id;render()},
+ xrsub:function(d){RR.sub=d.v;ST.err='';if(d.v==='debt'||d.v==='inv'||d.v==='ov'||d.v==='items'||d.v==='card'||d.v==='void'||d.v==='loss'||d.v==='price'){render()}else loadRR()},xrrep:function(d){RR.rep=d.id;render()},
  xapply:function(){var c=Object.keys(X.cnt).filter(function(k){return X.cnt[k]!==''&&X.cnt[k]!==undefined&&!isNaN(parseInt(X.cnt[k]))}).map(function(k){return{pid:+k,counted:parseInt(X.cnt[k])}});if(!c.length){ST.err='اكتب كميات الأول';return render()}if(c.some(function(x){return x.counted<0})){ST.err='الكمية لا يمكن أن تكون سالبة';return render()}
   var dn=c.filter(function(x){var p=ST.prods.filter(function(z){return z.id===x.pid})[0];return p&&p.stock!==x.counted}).length;if(!confirm('اعتماد جرد '+c.length+' صنف؟ هيتعدّل المخزون في '+dn+' صنف.'))return;ST.busy=true;ST.err='';render();
   rpc('apply_count',{p_counts:c,p_cat:X.cc}).then(function(r){X.cnt={};ST.busy=false;return done('تم الجرد • '+(r&&r.lines||0)+' فروقات')}).catch(function(e){ST.busy=false;ST.err=/apply_count|function/i.test(e.message)?'شغّل patch7 الأول':tr(e.message);render()})}};
@@ -4859,4 +4859,33 @@ function lblPrintHtml(){
 }
 A.xrpc=function(d){RR.pcat=d.v;render()};
 A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml());w.document.close()}else toast('المتصفح منع نافذة الطباعة')};
+/* v102: ضمان ظهور شرائح سجل التلاعب/الفاقد/أسعار البيع */
+(function(){
+  var busy=false;
+  function fixChips102(){
+    try{
+      if(busy)return; busy=true;
+      var role=ST&&ST.role;
+      if(!(role==='admin'||role==='manager')){busy=false;return}
+      var cont=document.querySelector('.chips');
+      if(!cont||!cont.querySelector('[data-a="xrsub"]')){busy=false;return}
+      var want=[['void','\u0633\u062c\u0644 \u0627\u0644\u062a\u0644\u0627\u0639\u0628']];
+      try{if(typeof lossCan==='function'&&lossCan())want.push(['loss','\u062e\u0631\u064a\u0637\u0629 \u0627\u0644\u0641\u0627\u0642\u062f'])}catch(e){}
+      want.push(['price','\u0623\u0633\u0639\u0627\u0631 \u0627\u0644\u0628\u064a\u0639']);
+      want.forEach(function(x){
+        if(cont.querySelector('[data-v="'+x[0]+'"]'))return;
+        var b=document.createElement('button');
+        b.className='chip'+((RR&&RR.sub===x[0])?' on':'');
+        b.setAttribute('data-a','xrsub'); b.setAttribute('data-v',x[0]);
+        b.textContent=x[1];
+        var card=cont.querySelector('[data-v="card"]');
+        if(card)cont.insertBefore(b,card); else cont.appendChild(b);
+      });
+      busy=false;
+    }catch(e){busy=false}
+  }
+  try{new MutationObserver(function(){setTimeout(fixChips102,0)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+  setTimeout(fixChips102,400);
+})();
+
 </script></body></html>
