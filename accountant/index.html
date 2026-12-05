@@ -4947,13 +4947,15 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
 </script><script>
 ;(function(){
  function P(){return window.__MK||{}}
+ if(window.__BUYSALES===undefined)window.__BUYSALES=null;
+ if(window.__BUYBUSY===undefined)window.__BUYBUSY=false;
  function esc(s){var f=P().esc;return f?f(s):String(s==null?'':s)}
  function nf(x){var f=P().n;return f?f(x):String(x)}
  function period(){return 30}
  function d2s(d){function z(x){return (x<10?'0':'')+x}return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())}
  function window30(){var t=new Date(),f=new Date(t.getTime()-29*86400000);return {from:d2s(f),to:d2s(t)}}
  function loadSales(){
-  if(window.__BUYSALES!==null||window.__BUYBUSY)return;
+  if(window.__BUYSALES!=null||window.__BUYBUSY)return;
   var rpc=P().rpc;if(!rpc){window.__BUYSALES=[];return}
   var w=window30();window.__BUYBUSY=true;
   rpc('report80',{p_section:'inv',p_from:w.from,p_to:w.to}).then(function(r){
