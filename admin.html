@@ -4769,4 +4769,33 @@ A.losssave=function(){var L=LOSSPICK;if(!L)return;var p=(window.__MK_ST.prods||[
 
 
 
+/* ==== v99: إخفاء الخصم عن الكاشير ==== */
+(function(){
+  function hide99(){
+    try{
+      if(!ST||ST.role!=='cashier')return;
+      var d=document.querySelector('[data-ch="nvf:disc"]');
+      if(!d)return;
+      if(d.getAttribute('data-h99')==='1')return;
+      d.setAttribute('data-h99','1');
+      var lb=d.previousElementSibling;
+      if(lb&&lb.tagName==='LABEL')lb.style.display='none';
+      d.style.display='none';
+      var nx=d.nextElementSibling,g=0;
+      while(nx&&g++<4){
+        var t=(nx.textContent||'').trim();
+        var cl=String(nx.className||'');
+        if(nx.getAttribute&&nx.getAttribute('data-a')==='nodisc66'){nx.style.display='none';}
+        else if(cl.indexOf('mut')>=0&&t.indexOf('الخصم')>=0){nx.style.display='none';}
+        else break;
+        nx=nx.nextElementSibling;
+      }
+    }catch(e){}
+  }
+  window.__H99=hide99;
+  try{new MutationObserver(hide99).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}
+  try{document.addEventListener('click',function(){setTimeout(hide99,0);},true);}catch(e){}
+  setTimeout(hide99,200);
+})();
+
 </script></body></html>
