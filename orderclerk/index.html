@@ -4949,10 +4949,19 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  function P(){return window.__MK||{}}
  function esc(s){var f=P().esc;return f?f(s):String(s==null?'':s)}
  function nf(x){var f=P().n;return f?f(x):String(x)}
- function period(){var RR=P().RR||{},d=30;try{var a=new Date(RR.from),b=new Date(RR.to);d=Math.max(1,Math.round((b-a)/86400000)+1)}catch(e){}return d}
- function agg(){var RR=P().RR||{},ST=P().ST||{},byId={},per={};
+ function period(){return 30}
+ function d2s(d){function z(x){return (x<10?'0':'')+x}return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())}
+ function window30(){var t=new Date(),f=new Date(t.getTime()-29*86400000);return {from:d2s(f),to:d2s(t)}}
+ function loadSales(){
+  if(window.__BUYSALES!==null||window.__BUYBUSY)return;
+  var rpc=P().rpc;if(!rpc){window.__BUYSALES=[];return}
+  var w=window30();window.__BUYBUSY=true;
+  rpc('report80',{p_section:'inv',p_from:w.from,p_to:w.to}).then(function(r){
+    window.__BUYSALES=(r&&r.sales)||[];window.__BUYBUSY=false;try{P().render()}catch(e){}
+  }).catch(function(){window.__BUYSALES=[];window.__BUYBUSY=false;try{P().render()}catch(e){}})}
+ function agg(){var RR=P().RR||{},ST=P().ST||{},byId={},per={};var sales=(window.__BUYSALES||RR.sales||[]);
   (ST.prods||[]).forEach(function(p){per[String(p.id)]=Number(p.per)||1});
-  (RR.sales||[]).forEach(function(s){(s.items||[]).forEach(function(i){
+  sales.forEach(function(s){(s.items||[]).forEach(function(i){
     var k=String(i.pid||i.name);var q=Number(i.q)||0;var pcs=(i.u==='c')?q*(per[k]||1):q;
     var o=byId[k]||(byId[k]={pcs:0});o.pcs+=pcs})});
   return byId}
@@ -4966,6 +4975,8 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
     out.push({p:p,stock:stock,sold:sold,dl:dl,need:need})});
   out.sort(function(a,b){return a.dl-b.dl});return out}
  window.vBuyOrder=function(){
+  if(window.__BUYSALES==null)loadSales();
+  if(window.__BUYSALES==null)return '<div class="page"><h2>\u0623\u0645\u0631 \u0627\u0644\u0634\u0631\u0627\u0621 \u0627\u0644\u0630\u0643\u064a</h2><div class="empty">\u062c\u0627\u0631\u064a \u062a\u062d\u0645\u064a\u0644 \u062d\u0631\u0643\u0629 \u0627\u0644\u0628\u064a\u0639\u2026</div></div>';
   var r=rows(),D=period();
   var h='<div class="page"><h2>\u0623\u0645\u0631 \u0627\u0644\u0634\u0631\u0627\u0621 \u0627\u0644\u0630\u0643\u064a</h2>'+
    '<div class="box mut">\u0627\u0644\u0623\u0635\u0646\u0627\u0641 \u0627\u0644\u0644\u064a \u0645\u062e\u0632\u0648\u0646\u0647\u0627 \u0645\u0634 \u0647\u064a\u063a\u0637\u064a 21 \u064a\u0648\u0645 \u0639\u0644\u0649 \u0645\u0639\u062f\u0644 \u0628\u064a\u0639\u0647\u0627 \u0641\u064a \u0622\u062e\u0631 '+D+' \u064a\u0648\u0645. \u0627\u0644\u0643\u0645\u064a\u0629 \u0627\u0644\u0645\u0642\u062a\u0631\u062d\u0629 \u062a\u063a\u0637\u064a 21 \u064a\u0648\u0645.</div>';
