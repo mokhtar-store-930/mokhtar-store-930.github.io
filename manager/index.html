@@ -3987,8 +3987,8 @@ var printRole=loadRole;loadRole=function(){return printRole().then(function(){if
 var paperCustomers=custListPrintHtml;custListPrintHtml=function(){return paperStyle(paperCustomers(),'reports')};var paperOrder=ordInvHtml;ordInvHtml=function(o){return paperStyle(paperOrder(o),'reports')};
 
 /* patch53 granular access and navigation */
-var ACCESS_GROUPS=[["home", "الرئيسية", [["home.view", "الرئيسية"], ["summary.view", "ملخص التطبيق"]]], ["sales", "المبيعات", [["sales.create", "فاتورة مبيعات جديدة"], ["sales.history", "فواتير المبيعات القديمة"], ["sales.return", "مرتجع مبيعات مستقل"], ["sales.return_invoice", "مرتجع من داخل فاتورة"], ["sales.edit", "تعديل فاتورة مبيعات"], ["sales.cancel", "إلغاء فاتورة مبيعات"]]], ["purchases", "المشتريات", [["purchases.create", "فاتورة مشتريات جديدة"], ["purchases.history", "فواتير المشتريات القديمة"], ["purchases.return", "مرتجع مشتريات مستقل"], ["purchases.return_invoice", "مرتجع من داخل فاتورة مشتريات"], ["purchases.edit", "تعديل فاتورة مشتريات"], ["purchases.cancel", "إلغاء فاتورة مشتريات"], ["suppliers.manage", "الموردين"]]], ["treasury", "الخزينة", [["treasury.view", "كشف الخزينة"], ["expenses.manage", "المصروفات وتصنيفاتها"], ["receipts.create", "سند قبض"], ["payments.create", "سند صرف"], ["custody.manage", "عهدة المناديب"]]], ["stock", "المخزون", [["products.view", "عرض المنتجات"], ["products.manage", "إضافة وتعديل المنتجات"], ["stock.adjust", "تسوية المخزون"], ["stock.count", "جرد جديد"], ["stock.history", "سجل الجرد"]]], ["customers", "العملاء", [["customers.view", "عرض العملاء"], ["customers.manage", "إضافة وتعديل العملاء والائتمان"], ["statements.view", "كشوف الحساب"]]], ["orders", "الطلبات", [["orders.view", "عرض الطلبات"], ["orders.manage", "تعديل وتوزيع وتأكيد الطلبات"]]], ["reports", "التقارير", [["reports.ov", "نظرة عامة"], ["reports.rep", "مبيعات المناديب"], ["reports.debt", "مديونيات العملاء"], ["reports.sup", "الموردين"], ["reports.best", "أصناف رائجة"], ["reports.slow", "أصناف راكدة"], ["reports.cust", "أفضل العملاء"], ["reports.inv", "تقييم المخزون"], ["reports.items", "فلاتر الأصناف"], ["reports.card", "كارت صنف"]]], ["marketing", "المحتوى والعروض", [["banners.manage", "البنرات"], ["offers.manage", "العروض"], ["coupons.manage", "الكوبونات"]]], ["admin", "إدارة النظام (للمدير العام فقط)", [["users.manage", "المستخدمين والصلاحيات"], ["team.manage", "الفريق والأكواد"], ["settings.manage", "إعدادات التطبيق"], ["backup.manage", "النسخ والإقفال والاستعادة"], ["faq.manage", "الأسئلة الشائعة"]]]];
-function can53(k){return ST.role==='admin'||!!(ST.prof&&ST.prof.active!==false&&ST.prof.access_rules&&ST.prof.access_rules[k])}
+var ACCESS_GROUPS=[["home", "الرئيسية", [["home.view", "الرئيسية"], ["summary.view", "ملخص التطبيق"]]], ["sales", "المبيعات", [["sales.create", "فاتورة مبيعات جديدة"], ["sales.history", "فواتير المبيعات القديمة"], ["sales.return", "مرتجع مبيعات مستقل"], ["sales.return_invoice", "مرتجع من داخل فاتورة"], ["sales.edit", "تعديل فاتورة مبيعات"], ["sales.cancel", "إلغاء فاتورة مبيعات"]]], ["purchases", "المشتريات", [["purchases.create", "فاتورة مشتريات جديدة"], ["purchases.history", "فواتير المشتريات القديمة"], ["purchases.return", "مرتجع مشتريات مستقل"], ["purchases.return_invoice", "مرتجع من داخل فاتورة مشتريات"], ["purchases.edit", "تعديل فاتورة مشتريات"], ["purchases.cancel", "إلغاء فاتورة مشتريات"], ["suppliers.manage", "الموردين"]]], ["treasury", "الخزينة", [["treasury.view", "كشف الخزينة"], ["expenses.manage", "المصروفات وتصنيفاتها"], ["receipts.create", "سند قبض"], ["payments.create", "سند صرف"], ["custody.manage", "عهدة المناديب"]]], ["stock", "المخزون", [["products.view", "عرض المنتجات"], ["products.manage", "إضافة وتعديل المنتجات"], ["stock.adjust", "تسوية المخزون"], ["stock.count", "جرد جديد"], ["stock.history", "سجل الجرد"]]], ["customers", "العملاء", [["customers.view", "عرض العملاء"], ["customers.manage", "إضافة وتعديل العملاء والائتمان"], ["statements.view", "كشوف الحساب"]]], ["orders", "الطلبات", [["orders.view", "عرض الطلبات"], ["orders.manage", "تعديل وتوزيع وتأكيد الطلبات"]]], ["reports", "التقارير", [["reports.ov", "نظرة عامة"], ["reports.rep", "مبيعات المناديب"], ["reports.debt", "مديونيات العملاء"], ["reports.sup", "الموردين"], ["reports.best", "أصناف رائجة"], ["reports.slow", "أصناف راكدة"], ["reports.cust", "أفضل العملاء"], ["reports.inv", "تقييم المخزون"], ["reports.items", "فلاتر الأصناف"], ["reports.void", "\u0633\u062c\u0644 \u0627\u0644\u062a\u0644\u0627\u0639\u0628"], ["reports.loss", "\u062e\u0631\u064a\u0637\u0629 \u0627\u0644\u0641\u0627\u0642\u062f"], ["reports.price", "\u0623\u0633\u0639\u0627\u0631 \u0627\u0644\u0628\u064a\u0639"], ["reports.card", "كارت صنف"]]], ["marketing", "المحتوى والعروض", [["banners.manage", "البنرات"], ["offers.manage", "العروض"], ["coupons.manage", "الكوبونات"]]], ["admin", "إدارة النظام (للمدير العام فقط)", [["users.manage", "المستخدمين والصلاحيات"], ["team.manage", "الفريق والأكواد"], ["settings.manage", "إعدادات التطبيق"], ["backup.manage", "النسخ والإقفال والاستعادة"], ["faq.manage", "الأسئلة الشائعة"]]]];
+function can53(k){if((k==='reports.void'||k==='reports.loss'||k==='reports.price')&&(ST.role==='admin'||ST.role==='manager'))return true;return ST.role==='admin'||!!(ST.prof&&ST.prof.active!==false&&ST.prof.access_rules&&ST.prof.access_rules[k])}
 function any53(prefix){return ST.role==='admin'||Object.keys(ST.prof&&ST.prof.access_rules||{}).some(function(k){return k.indexOf(prefix+'.')===0&&can53(k)})}
 var ACCESS_COARSE={accounts:['sales','treasury','receipts','payments','expenses','custody','statements'],inventory:['purchases','stock','suppliers'],products:['products'],customers:['customers','statements'],orders:['orders'],banners:['banners','offers','coupons']};
 has=function(p){return ST.role==='admin'||(ACCESS_COARSE[p]||[]).some(any53)};
@@ -4378,7 +4378,7 @@ var MT=(function(){var tabs=[],ti=0,key=function(){return 'orvix_mtabs_'+(ST&&ST
  function blank(){return {cust:null,items:[],pay:'cash',paid:0,disc:0,note:'',level:'w'}}
  function sync(){if(!X.nv||X.nv.eid)return;if(!tabs.length){if(!load())tabs=[X.nv],ti=0;else if(!X.nv.items.length&&!X.nv.cust)X.nv=tabs[ti];}tabs[ti]=X.nv;save()}
  function bar(){if(tabs.length<1)return '';return '<div style="display:flex;gap:6px;overflow-x:auto;padding:8px 12px;position:sticky;top:0;z-index:5;background:#fff">'+tabs.map(function(t,i){var tot=0;try{tot=sum(t.items)}catch(e){}var on=i===ti;return '<button class="pill" style="border:0;white-space:nowrap;background:'+(on?'#1e2380':'#9aa0c8')+'" data-a="mtgo" data-i="'+i+'">فاتورة '+(i+1)+' • '+n(tot)+' ج'+(tabs.length>1?' <span data-a="mtx" data-i="'+i+'" style="margin-right:6px">✕</span>':'')+'</button>'}).join('')+'<button class="pill" style="background:#d97706;border:0" data-a="mtnew">+ فاتورة</button></div>'}
- return {sync:sync,bar:bar,save:save,go:function(i){sync();i=+i;if(!tabs[i])return;ti=i;X.nv=tabs[i];X.cq='';save();render()},add:function(){sync();tabs.push(blank());ti=tabs.length-1;X.nv=tabs[ti];save();render()},close:function(i){sync();i=+i;if(tabs[i]&&tabs[i].items.length&&!confirm('تقفل الفاتورة دي وفيها أصناف؟'))return;tabs.splice(i,1);if(!tabs.length)tabs=[blank()];ti=Math.min(ti,tabs.length-1);X.nv=tabs[ti];save();render()},clear:function(){tabs=[];ti=0;try{localStorage.removeItem(key())}catch(e){}}}})();
+ return {sync:sync,bar:bar,save:save,go:function(i){sync();i=+i;if(!tabs[i])return;ti=i;X.nv=tabs[i];X.cq='';save();render()},add:function(){sync();tabs.push(blank());ti=tabs.length-1;X.nv=tabs[ti];save();render()},close:function(i){sync();i=+i;if(tabs[i]&&tabs[i].items.length&&!confirm('تقفل الفاتورة دي وفيها أصناف؟'))return;try{if(tabs[i]&&tabs[i].items&&tabs[i].items.length&&typeof voidLog==='function'){var _t=tabs[i].items;voidLog('invoice_removed',{payload:{line:null,items:_t.map(function(l){return{pid:l.pid,name:l.name,u:l.u,q:l.q,price:l.price}}),total:_t.reduce(function(a,l){return a+Number(l.q||0)*Number(l.price||0)},0)}});if(window.__DELCLR)window.__DELCLR();}}catch(e){}tabs.splice(i,1);if(!tabs.length)tabs=[blank()];ti=Math.min(ti,tabs.length-1);X.nv=tabs[ti];save();render()},clear:function(){tabs=[];ti=0;try{localStorage.removeItem(key())}catch(e){}}}})();
 (function(){var o=vNewSale;vNewSale=function(){try{MT.sync()}catch(e){}var h=o.apply(this,arguments);try{if(X.nv&&!X.nv.eid)return MT.bar()+h}catch(e){}return h}})();
 A.mtgo=function(d){MT.go(d.i)};A.mtnew=function(){MT.add()};A.mtx=function(d,e){if(e&&e.stopPropagation)e.stopPropagation();MT.close(d.i)};
 
@@ -4888,4 +4888,55 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   setTimeout(fixChips102,400);
 })();
 
+/* v103: ضمان ظهور قائمة العملاء */
+(function(){
+  function fixCust103(){
+    try{
+      var t=document.body.innerText||'';
+      if(t.indexOf('\u0627\u0644\u0639\u0645\u0644\u0627\u0621 (')<0)return;
+      if(document.querySelector('[data-a="editcu"]'))return;
+      if(!(ST&&ST.custs&&ST.custs.length))return;
+      var hs=[].slice.call(document.querySelectorAll('h2')).filter(function(x){return (x.textContent||'').indexOf('\u0627\u0644\u0639\u0645\u0644\u0627\u0621 (')===0});
+      if(!hs.length)return;
+      var tgt=hs[0];
+      var box=document.createElement('div');
+      var html=ST.custs.map(function(c){
+        return '<div class="box" data-a="editcu" data-lid="'+(c.id||'')+'" data-pid=""><div class="row"><b class="sp">'+esc(c.name||'-')+'</b><b style="color:#1e2380">'+n(c.balance)+' \u062c</b></div><div class="mut">'+esc(c.phone||'')+(c.addr?' \u2022 '+esc(c.addr):'')+'</div></div>';
+      }).join('');
+      var extra=(ST.cacc||[]).filter(function(c){return !c.ledger_id}).map(function(c){
+        return '<div class="box" data-a="editcu" data-lid="" data-pid="'+(c.id||'')+'"><div class="row"><b class="sp">'+esc(c.name||'-')+'</b><b style="color:#1e2380">0 \u062c</b></div><div class="mut">'+esc(c.phone||'')+'</div></div>';
+      }).join('');
+      box.innerHTML=html+extra;
+      var node=tgt;
+      while(box.firstChild){tgt.parentNode.insertBefore(box.firstChild,node.nextSibling);node=node.nextSibling}
+    }catch(e){}
+  }
+  try{new MutationObserver(function(){setTimeout(fixCust103,0)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+  setTimeout(fixCust103,600);
+})();
+
+</script>
+<script>
+;(function(){
+ var D=window.__DELQ||(window.__DELQ=[]);
+ function paint(){try{
+  var anchor=document.querySelector('[data-a="mtnew"]');
+  var el=document.getElementById('__delbar');
+  if(!anchor){if(el)el.style.display='none';return}
+  var strip=anchor.parentNode;if(!strip||!strip.parentNode)return;
+  if(!el){el=document.createElement('div');el.id='__delbar';strip.parentNode.insertBefore(el,strip.nextSibling)}
+  if(!D.length){el.style.display='none';return}
+  var t={};D.forEach(function(x){var k=(x&&x.name)||'';if(!k)return;t[k]=(t[k]||0)+(Number(x.q)||0)});
+  var ks=Object.keys(t);if(!ks.length){el.style.display='none';return}
+  el.style.display='block';
+  el.setAttribute('style','display:block;margin:6px 12px 0;padding:7px 10px;border:1px solid #fca5a5;background:#fef2f2;color:#991b1b;border-radius:9px;font:600 12.5px/1.6 system-ui;direction:rtl;text-align:right');
+  el.textContent='\u0635\u0646\u0627\u062f\u064a\u0642 \u0627\u062a\u062d\u0630\u0641\u062a \u0645\u0646 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629: '+ks.map(function(k){return k+' \u00d7 '+t[k]}).join('\u060c ');
+ }catch(e){}}
+ window.__DELPUSH=function(l){try{if(!l)return;D.push({name:l.name,q:Number(l.q)||0});paint()}catch(e){}};
+ window.__DELCLR=function(){try{D.length=0;paint()}catch(e){}};
+ try{var _x=A.xrm;A.xrm=function(d){try{var o=(d.k==='nv'?X.nv:X.nb),ln=o&&o.items[+d.i];if(d.k==='nv'&&ln&&!o.eid)window.__DELPUSH({name:ln.name,q:ln.q})}catch(e){}return _x.apply(this,arguments)};}catch(e){}
+ try{var _sv=A.xsave||A.xdone||A.xfin;if(_sv){var nm=_sv===A.xsave?'xsave':(_sv===A.xdone?'xdone':'xfin');A[nm]=function(){var r=_sv.apply(this,arguments);try{window.__DELCLR()}catch(e){}return r};}}catch(e){}
+ try{new MutationObserver(function(){paint()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ setInterval(paint,1500);
+})();
 </script></body></html>
