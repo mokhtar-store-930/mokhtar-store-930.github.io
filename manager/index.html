@@ -4150,7 +4150,7 @@ window.matchMedia('(min-width:1024px)').addEventListener('change',function(e){if
 /* patch66: per-employee sales options. Missing keys preserve legacy allowance. */
 var saleOptions66=['sales.discount','sales.credit'];
 ACCESS_GROUPS.filter(function(g){return g[0]==='sales'})[0][2].push(['sales.discount','السماح بخصم على فواتير المبيعات'],['sales.credit','السماح بفواتير مبيعات آجل']);
-function saleCan66(k){return ST.role==='admin'||!!(ST.prof&&ST.prof.active!==false&&['manager','cashier','accountant','storekeeper','orderclerk'].indexOf(ST.role)>=0&&(!ST.prof.access_rules||ST.prof.access_rules[k]!==false))}
+function saleCan66(k){if(k==='sales.discount'&&ST.role==='cashier')return false;return ST.role==='admin'||!!(ST.prof&&ST.prof.active!==false&&['manager','cashier','accountant','storekeeper','orderclerk'].indexOf(ST.role)>=0&&(!ST.prof.access_rules||ST.prof.access_rules[k]!==false))}
 var treeBase66=tree53;tree53=function(e){var copy=Object.assign({},e,{access_rules:Object.assign({'sales.discount':true,'sales.credit':true},e.access_rules||{})});return treeBase66(copy)};
 function saleError66(v){if(v&&Number(v.disc)!==0&&!saleCan66('sales.discount'))return 'الإدارة قافلة صلاحية الخصم لحسابك. عدّل الخصم لصفر أو ارجع للإدارة.';if(v&&v.pay==='credit'&&!saleCan66('sales.credit'))return 'الإدارة قافلة البيع الآجل لحسابك. اختار كاش أو ارجع للإدارة.';return ''}
 var trBase66=tr;tr=function(m){if(String(m).indexOf('sale_discount_forbidden')>=0)return 'الخصم غير مسموح لحسابك. احذف الخصم أو ارجع للإدارة.';if(String(m).indexOf('sale_credit_forbidden')>=0)return 'البيع الآجل غير مسموح لحسابك. اختار كاش أو ارجع للإدارة.';return trBase66(m)};
@@ -4651,7 +4651,7 @@ function voidLog(kind,data){try{var w=vlWho();
   var body={kind:kind,payload:(data&&data.payload)||{},sale_id:(data&&data.sale_id)||null,sale_no:(data&&data.sale_no)||null,
     cashier_id:w.id,cashier_name:w.name,shift_id:(data&&data.shift_id)||null,
     total:(data&&data.total!=null)?Number(data.total):null,items_count:(data&&data.items_count!=null)?Number(data.items_count):null};
-  return api('/rest/v1/void_log',{method:'POST',body:body}).catch(function(){});
+  return api('/rest/v1/void_log',{method:'POST',body:body}).catch(function(e){try{console.warn('void_log fail',e&&e.message||e);if(typeof VL!=='undefined')VL.err='تعذر تسجيل الحركة: '+(e&&e.message||e)}catch(x){}});
 }catch(e){return Promise.resolve()}}
 function vlLoad(){VL.busy=true;VL.err='';render();
   var q='/rest/v1/void_log?select=*&order=at.desc&limit=200';
