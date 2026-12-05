@@ -4660,6 +4660,7 @@ function vlLoad(){VL.busy=true;VL.err='';render();
   return api(q).then(function(r){VL.rows=r||[];VL.loaded=true;VL.busy=false;render()})
     .catch(function(e){VL.busy=false;VL.err=/does not exist|schema cache|42P01|PGRST205/i.test(String(e&&e.message))?'شغّل SQL سجل التلاعب في Supabase الأول':'تعذر تحميل السجل: '+(e&&e.message||e);render()})}
 function vlDate(s){try{return new Date(s).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'})}catch(e){return ''}}
+try{window.VL=VL;window.vlLoad=vlLoad}catch(e){}
 function vVoid(){
   if(!VL.loaded&&!VL.busy)setTimeout(function(){vlLoad()},10);
   var h='<div class="page"><h2>سجل التلاعب</h2>'+rrHead(false);
@@ -4940,4 +4941,6 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  try{var _sv=A.xsave||A.xdone||A.xfin;if(_sv){var nm=_sv===A.xsave?'xsave':(_sv===A.xdone?'xdone':'xfin');A[nm]=function(){var r=_sv.apply(this,arguments);try{window.__DELCLR()}catch(e){}return r};}}catch(e){}
  setInterval(paint,700);
 })();
+</script><script>
+;(function(){document.addEventListener('change',function(e){var el=e.target;if(!el||!el.getAttribute)return;var c=el.getAttribute('data-ch')||'';if(c.indexOf('vlc')!==0)return;try{window.VL.cashier=el.value||'';window.vlLoad()}catch(x){}},true)})();
 </script></body></html>
