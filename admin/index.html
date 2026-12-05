@@ -4661,19 +4661,19 @@ function ansSlow(){var d=new Date();d.setDate(d.getDate()-60);return get('sales?
 function ansDebts(){var l=(ST.custs||[]).filter(function(c){return Number(c.balance)>0}).sort(function(a,b){return b.balance-a.balance}),t=l.reduce(function(s,c){return s+Number(c.balance)},0);return Promise.resolve('<b>إجمالي مديونيات العملاء:</b> '+fm(t)+' ج على '+fm(l.length)+' عميل'+(l.length?'<br>أكبر ٥: '+l.slice(0,5).map(function(c){return esc3(c.name)+' '+fm(c.balance)}).join(' • '):''))}
 function ansCust(name){if(!name)return Promise.resolve('قول اسم العميل. مثال: رصيد العميل أحمد');var m=partyPick(partyHits(ST.custs||[],name));if(m.list)m={amb:m.list.map(function(c){return c.name})};if(!m.x&&!m.amb)m={none:1};if(m.none)return Promise.resolve('مفيش عميل شبه «'+esc3(name)+'».');if(m.amb)return Promise.resolve('«'+esc3(name)+'» شبه أكتر من عميل: '+m.amb.map(esc3).join(' / ')+'. قول الاسم أوضح.');var b=Number(m.x.balance)||0;return Promise.resolve('<b>'+esc3(m.x.name)+':</b> '+(b>0?'عليه '+fm(b)+' ج':b<0?'ليه '+fm(-b)+' ج':'الرصيد صفر'))}
 /* ===== مطابقة عامة (أصناف/عملاء) ===== */
-var MKFILL=W('بقولك بقولك بقوليك بقولكم طيب يا ياعم يابني ابي ابوي لو سمحت ممكن شوف شوفلي قولي قولي قوللي عايز عاوز عايزه عاوزه اعرف اعرفلي اسال كميه الكميه كمية الكمية المتاحه المتاح متاح متاحه الخاصه الخاص خاصه خاص ب بتاع بتاعت عن علي لـ الي اللي دي ده دا هو هي في من ولا لا لأ ايه إيه قد كام كم عندنا معانا فاضل متبقي باقي موجود موجوده مخزون المخزون رصيد الرصيد خلص خلصت خلصان صنف الصنف منتج المنتج عميل العميل حساب الحساب مديونيه مديونية هات هاتلي وريني ورني اعرض اعرضلي افتح افتحلي');
+var MKFILL=W('بقولك بقولك بقوليك بقولكم طيب يا ياعم يابني ابي ابوي لو سمحت ممكن شوف شوفلي قولي قولي قوللي عايز عاوز عايزه عاوزه اعرف اعرفلي اسال كميه الكميه كمية الكمية المتاحه المتاح متاح متاحه الخاصه الخاص خاصه خاص ب بتاع بتاعت عن علي لـ الي اللي دي ده دا هو هي في من ولا لا لأ ايه إيه قد كام كم عندنا معانا فاضل متبقي باقي موجود موجوده مخزون المخزون رصيد الرصيد خلص خلصت خلصان صنف الصنف منتج المنتج عميل العميل حساب الحساب مديونيه مديونية هات هاتلي وريني ورني اعرض اعرضلي افتح افتحلي انت قول كلم كله كل كلها كده');
 var MKAL={'مانجز':'مانجو','مانجه':'مانجو','مانجا':'مانجو','مانج':'مانجو','لتره':'لتر','ليتر':'لتر','ليترين':'لتر','كيلوجرام':'كجم','كيلو':'كجم','جرام':'جم'};
 var MKBIG=W('كبير كبيره كب الكبير الكبيره كبيرة'),MKSML=W('صغير صغيره صغنن الصغير الصغيره صغيرة');
 function mkVol(n){var m=anorm(dig(n)).replace(/\s+/g,' ').match(/(\d+(?:\.\d+)?)\s*(لتر|مل|كجم|جم|ك)(?![\u0600-\u06FF])/);if(!m)return 0;var v=parseFloat(m[1]),u=m[2];return (u==='لتر'||u==='كجم'||u==='ك'?v*1000:v)+((u==='لتر'||u==='مل')?1e7:0)}
 function mkToks(t){var ws=nw3(t),out=[],big=0,sm=0;ws.forEach(function(w){if(MKBIG[w]){big=1;return}if(MKSML[w]){sm=1;return}if(MKFILL[w])return;if(MKAL[w])w=MKAL[w];out.push(w)});return {t:out,big:big,sm:sm}}
 function mkTok(q,t){var s=mkTok0(q,t);if(q.length>3&&/^[لبو]/.test(q)){var s2=mkTok0(q.slice(1),t)-.05;if(s2>s)s=s2}return s}
 function mkTok0(q,t){var s=tokSc3(q,t);if(s<.7&&q.length>=3&&t.length>=3&&!/^\d/.test(q)&&!/^\d/.test(t)){var a=sk(q),b=sk(t);if(a&&a===b)s=.8}return s}
-function mkMatch(pool,name){var Q=mkToks(name);if(!Q.t.length)return {none:1,near:[]};var L=[];pool.forEach(function(p){var pt=nw3(p.name||'').map(function(w){return MKAL[w]||w}),sum=0,mt=0,sig=0,i,j,b,x;Q.t.forEach(function(q){b=0;for(j=0;j<pt.length;j++){x=mkTok(q,pt[j]);if(x>b)b=x}if(b>=.7){sum+=b;mt++;if(q.length>=3||/^\d/.test(q))sig++}});if(!sig)return;var qs=sum/Q.t.length,pw=pt.filter(function(w){return !/^\d/.test(w)&&w!=="لتر"&&w!=="كجم"&&w!=="جم"&&w!=="مل"}),cv=0;pw.forEach(function(w){for(i=0;i<Q.t.length;i++){if(mkTok(Q.t[i],w)>=.7){cv++;break}}});var pc=pw.length?cv/pw.length:0;L.push({x:p,s:qs*.75+pc*.25,v:mkVol(p.name)})});
+function mkMatch(pool,name){var Q=mkToks(name);if(!Q.t.length)return {none:1,near:[]};var L=[];pool.forEach(function(p){var pt=nw3(p.name||'').map(function(w){return MKAL[w]||w}),sum=0,mt=0,sig=0,i,j,b,x;Q.t.forEach(function(q){b=0;for(j=0;j<pt.length;j++){x=mkTok(q,pt[j]);if(x>b)b=x}if(b<1&&q.length<4&&!/^\d/.test(q))b=0;if(b>=.7){sum+=b;mt++;if((q.length>=4&&b>=.8)||/^\d/.test(q)||(b>=.9&&q.length>=3))sig++}});if(!sig)return;var qs=sum/Q.t.length,pw=pt.filter(function(w){return !/^\d/.test(w)&&w!=="لتر"&&w!=="كجم"&&w!=="جم"&&w!=="مل"}),cv=0;pw.forEach(function(w){for(i=0;i<Q.t.length;i++){if(mkTok(Q.t[i],w)>=.7){cv++;break}}});var pc=pw.length?cv/pw.length:0;L.push({x:p,s:qs*.75+pc*.25,v:mkVol(p.name)})});
  L.sort(function(a,b){return b.s-a.s});if(!L.length)return {none:1,near:[]};var top=L[0].s;
  if(top<.45)return {none:1,near:L.filter(function(o){return o.s>=.3}).slice(0,3).map(function(o){return o.x})};
  var g=L.filter(function(o){return o.s>=top-.06});
  if(g.length>1&&(Q.big||Q.sm)){var vs=g.filter(function(o){return o.v>=1e7});if(!vs.length)vs=g.filter(function(o){return o.v>0});if(vs.length){vs.sort(function(a,b){return Q.big?b.v-a.v:a.v-b.v});g=[vs[0]]}}
- if(top<.7)return {sug:L.slice(0,3).map(function(o){return o.x})};
+ if(top<.7){if(top<.55)return {none:1,near:[]};return {sug:L.slice(0,3).map(function(o){return o.x})}}
  if(g.length===1)return {x:g[0].x};
  return {amb:g.slice(0,3).map(function(o){return o.x}),more:Math.max(0,g.length-3)}}
 function mkNear(r,nm,kind){var l=(r.near||[]).map(function(p){return esc3(p.name)});return 'مش لاقي '+kind+' قريب من «'+esc3(nm)+'»'+(l.length?'. أقرب حاجة: '+l.join(' / '):'')+'.'}
@@ -4694,7 +4694,9 @@ function mkAnsStk(raw,qn){var nm=mkName(raw),isStk=/مخزون|كميه|فاضل
 /* ===== أرقام: قيمة المخزون / نواقص / مشتريات / خزنة ===== */
 window.__mkCash=1;
 var NAVRE=/(^| )(افتح|افتحلي|افتحي|انتقل|انتقلي|روح|روحلي|وديني)( |$)|(وريني|ورني) (شاشه|صفحه|قايمه|الشاشه|الصفحه)/;
-function mkValWords(q){var S=W('بسعر سعر البيع بالبيع التكلفه تكلفه تكلفة قيمه قيمة اجمالي مجموع بكام يساوي يسوي كام قد ايه المخزن المخزون مخزن مخزون مخزني البضاعه بضاعه بتاعي بتاع كله كلها ايه ال');return q.split(' ').filter(function(w){return w&&!S[anorm(w)]}).join(' ')}
+function mkSnapW(w){var b=w.length>3&&w.indexOf('ال')===0?w.slice(2):w;var D=['مخزن','مخزون','تكلفه','قيمه','خزنه','خزينه','مشتريات','رصيد'];for(var i=0;i<D.length;i++){if(b===D[i])return D[i];if(b.length>=4&&D[i].length>=4&&lev(b,D[i])<=1)return D[i]}return w}
+function mkSnap(qn){return qn.split(' ').map(mkSnapW).join(' ')}
+function mkValWords(q){var S=W('راس مال فلوس انت قول قولي كلم كله كل كلها لو كده دي ده بسعر سعر البيع بالبيع التكلفه تكلفه تكلفة قيمه قيمة اجمالي مجموع بكام يساوي يسوي كام قد ايه المخزن المخزون مخزن مخزون مخزني البضاعه بضاعه بتاعي بتاع كله كلها ايه ال');return q.split(' ').filter(function(w){return w&&!S[anorm(w)]&&anorm(w).length>=4}).join(' ')}
 function ansInvVal(raw,qn){var sale=/(بسعر البيع|سعر البيع|بالبيع)/.test(qn),f=sale?'piece_price':'cost',lab=sale?'بسعر البيع':'بالتكلفة',P=ST.prods||[],rest=mkValWords(qn),sub=P,what='المخزون كله';
  if(rest){var cats={};P.forEach(function(p){if(p.cat)cats[p.cat]=1});var hit=null,qt=nw3(rest).filter(function(w){return w!=='قسم'});Object.keys(cats).forEach(function(c){var ct=nw3(c);if(qt.length&&qt.every(function(q){return ct.some(function(t){return tokSc3(q,t)>=.8})}))hit=c});if(hit){sub=P.filter(function(p){return p.cat===hit});what='قسم «'+hit+'»'}else{var m=mkMatch(P,rest);if(m.x){sub=[m.x];what=m.x.name}else if(m.amb||m.sug)return Promise.resolve(mkAsk(m,rest));else return Promise.resolve(mkNear(m,rest,'صنف أو قسم'))}}
  var v=sub.reduce(function(s,p){return s+(Number(p.stock)||0)*(Number(p[f])||0)},0),u=sub.reduce(function(s,p){return s+(Number(p.stock)||0)},0);
@@ -4704,9 +4706,9 @@ function ansOutCount(){var P=ST.prods||[],out=P.filter(function(p){return (Numbe
 function mkRange(qn){var t=today();if(/امبارح|أمس|امس/.test(qn)){var y=yday();return [y,y,'امبارح']}if(/نهارده|انهارده|اليوم/.test(qn))return [t,t,'النهارده'];if(/سنه|سنة|العام/.test(qn))return [t.slice(0,4)+'-01-01',t,'السنة دي'];if(/اسبوع/.test(qn)){var d=new Date();d.setDate(d.getDate()-6);return [dsr(d),t,'آخر ٧ أيام']}return [monthStart(),t,'الشهر ده']}
 function ansBuys(qn){var r=mkRange(qn);return get('buys?select=total&cancelled=eq.false&d=gte.'+r[0]+'&d=lte.'+r[1]+'&limit=20000').then(function(x){return '<b>مشتريات '+r[2]+':</b> '+fm(sumTot(x))+' ج ('+fm(x.length)+' فاتورة)'})}
 function ansCash2(){window.__mkCash=1;return rpc('treasury_ledger',{p_from:null,p_to:null,p_limit:1}).then(function(d){return '<b>رصيد الخزنة الحالي:</b> '+fm(d&&d.balance_all)+' ج'})}
-function mkMoney(qn,raw){if(NAVRE.test(qn))return null;
+function mkMoney(qn,raw){qn=mkSnap(qn);if(NAVRE.test(qn))return null;
  if(/(خزنه|خزينه)/.test(qn)&&/(كام|رصيد|فيها|معانا|قد ايه)/.test(qn))return ansCash2();
- if(/(تكلفه|قيمه|اجمالي|مجموع|بكام|يساوي|يسوي|بسعر البيع)/.test(qn)&&/(مخزن|مخزون|بضاعه)/.test(qn))return ansInvVal(raw,qn);
+ if(/(تكلفه|قيمه|اجمالي|مجموع|بكام|يساوي|يسوي|بسعر البيع|راس مال|فلوس)/.test(qn)&&/(مخزن|مخزون|بضاعه)/.test(qn))return ansInvVal(raw,qn);
  if(/(كام|عدد).*(صنف|اصناف)|(صنف|اصناف).*(كام|عدد)/.test(qn)&&/(خلص|خلصت|خلصان|ناقص|تحت|نفد|نفذ|الحد)/.test(qn))return ansOutCount();
  if(/مشتريات|مشتري|اشتريت|شرينا/.test(qn)&&/(اجمالي|مجموع|كام|قد ايه|بكام)/.test(qn))return ansBuys(qn);
  return null}
