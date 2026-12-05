@@ -5044,8 +5044,9 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
    var bs=row.querySelectorAll('b'),target=null;
    for(var j=0;j<bs.length;j++){if((bs[j].textContent||'').indexOf('\u062c')>=0){target=bs[j];break}}
    if(target&&target.style.color!==t.col)target.style.color=t.col;
-   var bg=row.querySelector('.dc-badge');
-   if(!bg){bg=document.createElement('span');bg.className='st dc-badge';bg.style.marginInlineStart='6px';row.appendChild(bg)}
+   var meta=b.querySelector('.mut')||row;
+   var bg=meta.querySelector('.dc-badge');
+   if(!bg){bg=document.createElement('span');bg.className='st dc-badge';bg.style.marginInlineStart='6px';meta.appendChild(bg)}
    if(bg.textContent!==t.txt){bg.textContent=t.txt}
    var want='background:'+t.col+'1f;color:'+t.col+';border:1px solid '+t.col+'55';
    if(bg.getAttribute('data-dc')!==want){bg.setAttribute('style',want);bg.setAttribute('data-dc',want)}
