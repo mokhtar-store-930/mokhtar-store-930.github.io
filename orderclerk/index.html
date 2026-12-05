@@ -5120,8 +5120,10 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  }
  function addBtn(){
   if(!canOcr())return;
+  if(window.OCRS&&window.OCRS.open){var e0=document.getElementById('ocrEntry');if(e0)e0.remove();return}
   var t=document.body.innerText||'';
   if(t.indexOf('فاتورة مشتريات')<0)return;
+  if(t.indexOf('قراءة فاتورة الشراء')>=0){var e1=document.getElementById('ocrEntry');if(e1)e1.remove();return}
   if(document.getElementById('ocrEntry'))return;
   var page=document.querySelector('.page');if(!page)return;
   var b=document.createElement('button');
