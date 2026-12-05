@@ -71,7 +71,7 @@ function srvSpeak(u){if(Date.now()<ttsDown){stopSrv();notice();natSpeak(u);retur
  tm=setTimeout(function(){try{ctl&&ctl.abort()}catch(e){}},25000);
  var ps=parts.map(function(p){return getAudio(p,sig)});
  function play(i){if(my!==seq)return;if(i>=ps.length){clearTimeout(tm);fin();return}
-  ps[i].then(function(src){if(my!==seq)return;clearTimeout(tm);var a=new Audio(src);aud=a;a.onended=function(){play(i+1)};a.onerror=function(){i===0?fail():fin()};var pr=a.play();if(pr&&pr.catch)pr.catch(function(){i===0?fail():fin()})},function(){if(i===0)fail();else fin()})}
+  ps[i].then(function(src){if(my!==seq)return;clearTimeout(tm);var a=new Audio(src);aud=a;try{a.addEventListener('playing',mkMeterSpk,{once:true})}catch(e){}a.onended=function(){play(i+1)};a.onerror=function(){i===0?fail():fin()};var pr=a.play();if(pr&&pr.catch)pr.catch(function(){i===0?fail():fin()})},function(){if(i===0)fail();else fin()})}
  play(0)}
 var shim={
  getVoices:function(){var l=[];try{l=nat?nat.getVoices():[]}catch(e){}return [FAKE].concat(l)},
@@ -105,11 +105,20 @@ function frame(e){var d=e.inputBuffer.getChannelData(0),c=new Float32Array(d),s=
   if(E.hot>=(play?3:2)){E.sp=true;E.seg=E.pre.slice();E.pre=[];E.segMs=0;E.silMs=0;E.hot=0;if(play)interrupt()}}
  else{E.seg.push(c);E.segMs+=ms;var th2=Math.max(0.012,E.floor*2.5);if(rms>th2)E.silMs=0;else E.silMs+=ms;
   if(E.silMs>=1000||E.segMs>20000)endSeg()}}
+/* timing meter (measure only, no behavior change) */
+var MM=null,MOBS=null;
+function mkSec(a,b){return (a&&b)?((b-a)/1000).toFixed(1):'-'}
+function mkMeterPaint(){try{if(localStorage.getItem('mk_meter_off')==='1')return;var d=document.getElementById('mkas');if(!d||!MM)return;var el=document.getElementById('mk-meter');if(!el){el=document.createElement('div');el.id='mk-meter';el.style.cssText='margin-top:6px;font:11px Tahoma,sans-serif;opacity:.6;direction:rtl;text-align:center;line-height:1.7;color:#cfe3ff';d.appendChild(el)}
+ var m=MM,end=m.tSpk||m.tRep||m.tTxt;el.innerHTML='⏱ سكوت '+mkSec(m.tLast,m.tEnd)+' • تجهيز '+mkSec(m.tEnd,m.tSend)+' • تحويل الصوت '+mkSec(m.tSend,m.tTxt)+' • الرد '+mkSec(m.tTxt,m.tRep)+' • بدء الصوت '+mkSec(m.tRep,m.tSpk)+' • <b>الإجمالي '+mkSec(m.tLast,end)+'ث</b> <button type="button" id="mk-meter-x" style="border:0;border-radius:8px;background:#ffffff22;color:#fff;font:11px Tahoma;padding:2px 8px;margin-right:6px">إخفاء</button>';
+ var b=document.getElementById('mk-meter-x');if(b)b.onclick=function(){try{localStorage.setItem('mk_meter_off','1')}catch(e){}el.style.display='none'}}catch(e){}}
+function mkMeterStart(sil){var n=Date.now();MM={tLast:n-sil,tEnd:n};return MM}
+function mkMeterTxt(m){try{m.tTxt=Date.now();MM=m;mkMeterPaint();try{if(MOBS)MOBS.disconnect()}catch(e){}var lg=document.getElementById('mkas-log');if(!lg||!window.MutationObserver)return;MOBS=new MutationObserver(function(){try{var l=lg.lastElementChild;if(!l||m.tRep)return;if(/بدور/.test(l.textContent||''))return;m.tRep=Date.now();mkMeterPaint();MOBS.disconnect()}catch(e){}});MOBS.observe(lg,{childList:true,subtree:true,characterData:true})}catch(e){}}
+function mkMeterSpk(){try{if(MM&&!MM.tSpk&&MM.tTxt){MM.tSpk=Date.now();mkMeterPaint()}}catch(e){}}
 function endSeg(){var fr=E.seg,sil=E.silMs,tot=E.segMs;E.sp=false;E.seg=[];E.silMs=0;E.segMs=0;if(tot-sil<350)return;
  var n=0,i;for(i=0;i<fr.length;i++)n+=fr[i].length;var all=new Float32Array(n),o=0;for(i=0;i<fr.length;i++){all.set(fr[i],o);o+=fr[i].length}
  var trim=Math.max(0,Math.floor((sil-300)/1000*E.rate));if(trim>0&&trim<all.length)all=all.subarray(0,all.length-trim);
- var wav=toWav16(all,E.rate);E.busyTx++;
- of.call(window,W+'/api/stt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:wav})}).then(function(r){return r.json()}).then(function(j){E.busyTx--;var t=j&&j.text?String(j.text).trim():'';if(t)deliver(t)},function(){E.busyTx--})}
+ var M0=null;try{M0=mkMeterStart(sil)}catch(e){}var wav=toWav16(all,E.rate);E.busyTx++;try{M0.tSend=Date.now()}catch(e){}
+ of.call(window,W+'/api/stt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audio:wav})}).then(function(r){return r.json()}).then(function(j){E.busyTx--;var t=j&&j.text?String(j.text).trim():'';if(t){try{mkMeterTxt(M0)}catch(e){}deliver(t)}},function(){E.busyTx--})}
 function toWav16(f,rate){var r=16000,len=Math.floor(f.length*r/rate),pcm=new Int16Array(len),k=rate/r,i,j,a,b,v;
  for(i=0;i<len;i++){a=Math.floor(i*k);b=Math.min(f.length,Math.floor((i+1)*k));v=0;for(j=a;j<b;j++)v+=f[j];v=b>a?v/(b-a):f[a]||0;v=Math.max(-1,Math.min(1,v));pcm[i]=v<0?v*32768:v*32767}
  var buf=new ArrayBuffer(44+pcm.length*2),dv=new DataView(buf);function w(p,t){for(var q=0;q<t.length;q++)dv.setUint8(p+q,t.charCodeAt(q))}
