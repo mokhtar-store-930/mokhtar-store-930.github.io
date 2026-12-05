@@ -5059,4 +5059,51 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  setTimeout(paint,700);
 })();
 </script>
+<script>
+;(function(){
+ function MK(){return window.__MK||{}}
+ function STS(){return window.__MK_ST||(window.__MK&&window.__MK.ST)||{}}
+ function canOcr(){var r=STS().role;return r==='admin'||r==='manager'}
+ function deny(){try{MK().toast('قراءة فاتورة الشراء للأدمن والمدير فقط')}catch(e){}}
+ var A=window.__MK_A||(window.__MK&&window.__MK.A)||{};
+ var _open=A.ocropen;
+ A.ocropen=function(){if(!canOcr()){deny();return}return _open? _open.apply(A,arguments):undefined};
+ var _file=window.OCRFile;
+ window.OCRFile=function(inp){if(!canOcr()){deny();try{inp.value=''}catch(e){}return}return _file? _file.apply(window,arguments):undefined};
+ A.ocrsave=function(){
+  if(!canOcr()){deny();return}
+  var OCRS=window.OCRS||{};
+  var rows=(OCRS.rows||[]).filter(function(r){return r.name&&Number(r.qty)>0&&Number(r.price)>0});
+  if(!rows.length){OCRS.err='مفيش سطور صالحة (اسم + كمية + سعر)';return MK().render()}
+  var X=MK().X||{};if(!X.nb)X.nb={sup:'',items:[],pay:'cash',paid:0,disc:0};
+  OCRS.busy=true;OCRS.prog='إضافة الأصناف…';MK().render();
+  var chain=Promise.resolve();
+  rows.forEach(function(r){chain=chain.then(function(){
+    if(r.pid)return r.pid;
+    var body={name:r.name,cat:r.cat||'عام',piece_price:0,carton_price:0,per:1,cost:Number(r.price)||0,min_stock:0,stock:0};
+    return MK().api('/rest/v1/products',{method:'POST',prefer:'return=representation',body:body}).then(function(res){var p=Array.isArray(res)?res[0]:res;return p&&p.id});
+  }).then(function(pid){if(!pid)throw Error('تعذر إنشاء الصنف: '+r.name);
+    X.nb.items.push({pid:pid,name:r.name,u:'p',q:Number(r.qty),price:Number(r.price),exp:''})})});
+  chain.then(function(){OCRS.busy=false;OCRS.open=false;OCRS.rows=[];OCRS.thumb='';X.bsub='new';MK().toast('اتضاف '+rows.length+' صنف — راجع سعر البيع وتاريخ الصلاحية في المخزون');return MK().loadAll()}).then(function(){MK().render()}).catch(function(e){OCRS.busy=false;OCRS.err='حصل خطأ: '+(e&&e.message||e);MK().render()});
+ };
+ function fixText(){
+  var els=document.querySelectorAll('.mut');
+  for(var i=0;i<els.length;i++){
+   var el=els[i],t=el.textContent||'';
+   if(t.indexOf('17 يناير 2027')<0)continue;
+   var s=t.replace('تاريخ الصلاحية: 17 يناير 2027','تاريخ الصلاحية: راجعه في المخزون');
+   s=s.replace(/ • هيتعمل صنف جديد بسعر بيع [\d٠-٩٬.,]+ ج/,' • هيتعمل صنف جديد من غير سعر بيع (راجعه في المخزون)');
+   if(s!==t&&el.childNodes.length===1)el.textContent=s;
+  }
+  if(!canOcr()){
+   var b=document.querySelectorAll('[data-a="ocropen"],[data-a="OCRFile"]');
+   for(var j=0;j<b.length;j++){b[j].style.display='none'}
+  }
+ }
+ var tm=null;function later(){if(tm)clearTimeout(tm);tm=setTimeout(fixText,120)}
+ try{new MutationObserver(later).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ document.addEventListener('click',function(){later()},true);
+ setTimeout(fixText,800);
+})();
+</script>
 </body></html>
