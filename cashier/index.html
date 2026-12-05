@@ -5014,4 +5014,48 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  },false);
 })();
 </script>
+<script>
+;(function(){
+ function num(x){var v=Number(x);return isFinite(v)?v:0}
+ function custs(){var ST=(window.__MK&&window.__MK.ST)||{};return (ST.custs||[]).concat(((window.__MK&&window.__MK.ST)||{}).cacc||[])}
+ function findCust(lid,pid){
+  var a=custs();
+  for(var i=0;i<a.length;i++){var c=a[i]||{};
+   if(lid&&String(c.id)===String(lid))return c;
+   if(pid&&String(c.id)===String(pid))return c}
+  return null}
+ function tier(c){
+  var bal=num(c.balance),lim=num(c.credit_limit),allow=!!c.credit_allowed;
+  if(bal<=0)return{col:'#0b5a3f',txt:'\u0645\u0633\u062f\u0651\u062f'};
+  if(allow&&lim>0){var r=bal/lim;
+   if(r>=0.999)return{col:'#b91c1c',txt:'\u062a\u062c\u0627\u0648\u0632 \u0627\u0644\u062d\u062f'};
+   if(r>=0.7)return{col:'#b45309',txt:'\u0642\u0631\u0628 \u0627\u0644\u062d\u062f'};
+   return{col:'#b45309',txt:'\u0645\u062f\u064a\u0646'}}
+  return{col:'#b91c1c',txt:'\u0645\u062f\u064a\u0646 \u0628\u062f\u0648\u0646 \u0622\u062c\u0644'}}
+ function paint(){
+  var boxes=document.querySelectorAll('[data-a="editcu"]');
+  if(!boxes.length)return;
+  for(var i=0;i<boxes.length;i++){
+   var b=boxes[i];
+   var lid=b.getAttribute('data-lid')||'',pid=b.getAttribute('data-pid')||'';
+   var c=findCust(lid,pid);if(!c)continue;
+   var t=tier(c);
+   var row=b.querySelector('.row');if(!row)continue;
+   var bs=row.querySelectorAll('b'),target=null;
+   for(var j=0;j<bs.length;j++){if((bs[j].textContent||'').indexOf('\u062c')>=0){target=bs[j];break}}
+   if(target&&target.style.color!==t.col)target.style.color=t.col;
+   var bg=row.querySelector('.dc-badge');
+   if(!bg){bg=document.createElement('span');bg.className='st dc-badge';bg.style.marginInlineStart='6px';row.appendChild(bg)}
+   if(bg.textContent!==t.txt){bg.textContent=t.txt}
+   var want='background:'+t.col+'1f;color:'+t.col+';border:1px solid '+t.col+'55';
+   if(bg.getAttribute('data-dc')!==want){bg.setAttribute('style',want);bg.setAttribute('data-dc',want)}
+  }}
+ var tm=null;
+ function later(){if(tm)clearTimeout(tm);tm=setTimeout(paint,150)}
+ try{new MutationObserver(later).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ document.addEventListener('click',function(){later()},true);
+ document.addEventListener('change',function(){later()},true);
+ setTimeout(paint,700);
+})();
+</script>
 </body></html>
