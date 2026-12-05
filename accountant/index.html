@@ -4663,7 +4663,7 @@ function vlDate(s){try{return new Date(s).toLocaleString('ar-EG',{dateStyle:'sho
 function vVoid(){
   if(!VL.loaded&&!VL.busy)setTimeout(function(){vlLoad()},10);
   var h='<div class="page"><h2>سجل التلاعب</h2>'+rrHead(false);
-  var reps=(window.__MK_ST.reps||[]).filter(function(r){return ['cashier','manager','admin'].indexOf(r.role)>=0});
+  var reps=(window.__MK_ST.reps||[]).filter(function(r){return ['cashier','manager','admin'].indexOf(r.role)>=0});var _seen={};reps.forEach(function(r){_seen[String(r.id)]=1});((typeof VL!=='undefined'&&VL&&VL.rows)||[]).forEach(function(r){var k=String(r.cashier_id||'');if(k&&!_seen[k]){_seen[k]=1;reps.push({id:r.cashier_id,name:r.cashier_name||'كاشير',role:'cashier'})}});
   h+='<div class="box"><label class="lbl" style="margin-top:0">فلتر بالكاشير</label><select data-ch="vlc:1"><option value="">كل الكاشيرين</option>'+
      reps.map(function(r){return '<option value="'+r.id+'" '+(VL.cashier===r.id?'selected':'')+'>'+esc(r.name||r.email||'')+'</option>'}).join('')+'</select>'+
      '<div class="row" style="margin-top:10px"><span class="sp mut">'+VL.rows.length+' حركة</span><button class="btn ghost" style="width:auto;padding:10px 14px" data-a="vlreload">تحديث</button></div></div>';
