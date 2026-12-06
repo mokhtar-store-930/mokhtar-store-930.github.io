@@ -5197,4 +5197,68 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  setTimeout(build,1200);
 })();
 </script>
+<script>
+;(function(){
+ function MK(){return window.__MK||{}}
+ function STS(){return window.__MK_ST||(window.__MK&&window.__MK.ST)||{}}
+ function can(){var r=STS().role;return r==='admin'||r==='manager'}
+ var reqs=null,failed=false,loaded=false,busy=false;
+ function rpc(fn,b){var f=MK().rpc;if(!f)return Promise.reject(new Error('no rpc'));return f(fn,b||{})}
+ function api(p,o){var f=MK().api;if(!f)return Promise.reject(new Error('no api'));return f(p,o||{})}
+ function fmt(n){return Number(n||0).toLocaleString('ar-EG',{maximumFractionDigits:2})}
+ function dt(s){try{return new Date(s).toLocaleDateString('ar-EG',{dateStyle:'medium'})}catch(e){return ''}}
+ function load(){
+  if(loaded||failed)return;loaded=true;
+  rpc('admin_list_payment_requests',{}).then(function(j){reqs=Array.isArray(j)?j:[];paint()}).catch(function(){failed=true;reqs=null;paint()});
+ }
+ function decide(req,ok){
+  if(busy)return;busy=true;paint();
+  var ST=STS();
+  var cp=((ST.cacc||[]).filter(function(c){return String(c.id)===String(req.customer_id)})[0])||null;
+  var pay;
+  if(cp&&cp.ledger_id){pay=api('/rest/v1/payments',{method:'POST',body:{kind:'c',party_id:cp.ledger_id,amount:Number(req.amount),note:'سداد من التطبيق'}})}
+  else{pay=rpc('admin_collect',{p_id:req.customer_id,p_amount:Number(req.amount),p_note:'سداد من التطبيق'})}
+  (ok?pay:Promise.resolve()).then(function(){
+   return rpc('admin_decide_payment',{p_id:req.id,p_ok:!!ok,p_note:''});
+  }).then(function(){
+   reqs=(reqs||[]).filter(function(x){return String(x.id)!==String(req.id)});
+   busy=false;paint();
+   try{MK().toast(ok?'تم تسجيل السداد':'تم رفض الطلب')}catch(e){}
+  }).catch(function(e){busy=false;paint();try{MK().toast('تعذر التنفيذ: '+(e&&e.message||e))}catch(x){}});
+ }
+ function paint(){
+  var ex=document.getElementById('payReqBox');
+  if(!can()){if(ex)ex.remove();return}
+  if(failed||!reqs||!reqs.length){if(ex)ex.remove();return}
+  if(STS().tab&&STS().tab!=='home'){if(ex)ex.remove();return}
+  var page=document.querySelector('.page');if(!page)return;
+  if(ex){if(page.contains(ex))return;ex.remove()}
+  var box=document.createElement('div');box.id='payReqBox';box.className='box';
+  box.style.cssText='border:1px solid #0b5a3f55;background:#eefaf4';
+  var h='<div class="row"><b class="sp">طلبات سداد من التطبيق ('+reqs.length+')</b></div>';
+  reqs.forEach(function(r){
+   var m=r.method==='ip'?'إنستاباي':'فودافون كاش';
+   h+='<div class="box" style="margin-top:8px"><div class="row"><b class="sp">'+esc(r.name||r.phone||'عميل')+'</b><b style="color:#b91c1c">'+fmt(r.amount)+' ج</b></div>'+
+      '<div class="mut">'+m+(r.ref?' • مرجع: '+esc(r.ref):'')+' • '+dt(r.created_at)+'</div>'+
+      (r.proof?'<div class="mut" style="font-size:12px">صورة التحويل محفوظة</div>':'')+
+      '<div class="row" style="margin-top:8px;gap:8px">'+
+      '<button class="btn am" style="flex:1" data-pr="ok" data-id="'+r.id+'">تأكيد الاستلام</button>'+
+      '<button class="btn ghost" style="flex:1" data-pr="no" data-id="'+r.id+'">رفض</button></div></div>';
+  });
+  box.innerHTML=h;
+  box.addEventListener('click',function(e){
+   var b=e.target&&e.target.closest?e.target.closest('[data-pr]'):null;if(!b)return;
+   var id=b.getAttribute('data-id');
+   var req=(reqs||[]).filter(function(x){return String(x.id)===String(id)})[0];if(!req)return;
+   decide(req,b.getAttribute('data-pr')==='ok');
+  });
+  page.insertBefore(box,page.firstChild);
+ }
+ function esc(s){var f=(MK().esc);if(f)return f(s);return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+ var tm=null;function later(){if(tm)clearTimeout(tm);tm=setTimeout(function(){load();paint()},250)}
+ try{new MutationObserver(later).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ document.addEventListener('click',function(){later()},true);
+ setTimeout(function(){load();paint()},2500);
+})();
+</script>
 </body></html>
