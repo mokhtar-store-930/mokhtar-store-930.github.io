@@ -870,4 +870,82 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
  setTimeout(tick,1500);
 })();
 </script>
+<script>
+;(function(){
+ var KEY='sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6';
+ var SB='https://zoexikmlibhtibyngwcy.supabase.co';
+ var OFF=false,checked=false,bal=0,sheet=false,busy=false,msg='';
+ function sess(){try{var s=JSON.parse(localStorage.getItem('mk_sess')||'null');return s&&s.access_token?s:null}catch(e){return null}}
+ function H(tok){return {apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+(tok||KEY)}}
+ function post(fn,body,tok){return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:H(tok),body:JSON.stringify(body||{})}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((j&&(j.message||j.error))||('HTTP '+r.status));return j})})}
+ function fmt(n){return Number(n||0).toLocaleString('ar-EG',{maximumFractionDigits:2})}
+ function check(){
+  if(checked)return;var s=sess();if(!s)return;checked=true;
+  post('my_payment_requests',{},s.access_token).then(function(){OFF=false}).catch(function(){OFF=true;var b=document.getElementById('payNowBtn');if(b)b.remove()});
+  post('my_statement',{},s.access_token).then(function(j){bal=Number(j&&j.balance)||0}).catch(function(){});
+ }
+ function css(){if(document.getElementById('payCss'))return;var st=document.createElement('style');st.id='payCss';
+  st.textContent='#payOv{position:fixed;inset:0;background:#0008;z-index:9999;display:flex;align-items:flex-end}#paySh{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:16px;font-family:inherit;max-height:88vh;overflow:auto;direction:rtl}#paySh h3{margin:0 0 10px;font-size:17px}#paySh label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px;color:#334}#paySh input,#paySh select{width:100%;padding:11px;border:1px solid #d5d9e8;border-radius:10px;font-size:15px;font-family:inherit}#paySh .pb{width:100%;padding:13px;border:0;border-radius:12px;background:#1e2380;color:#fff;font-weight:800;font-size:15px;margin-top:14px}#paySh .pc{width:100%;padding:11px;border:0;background:transparent;color:#667;font-weight:700;margin-top:6px}';document.head.appendChild(st)}
+ function openSheet(){
+  css();sheet=true;
+  var ov=document.createElement('div');ov.id='payOv';
+  ov.innerHTML='<div id="paySh"><h3>سداد رصيد من التطبيق</h3>'+
+   '<div style="font-size:13px;color:#667;margin-bottom:6px">حوّل المبلغ على '+methodTxt()+' ثم ارفع صورة التحويل، والمدير هيأكد الاستلام.</div>'+
+   '<label>المبلغ (جنيه)</label><input id="payAmt" inputmode="decimal" value="'+(bal>0?bal:'')+'">'+
+   '<label>طريقة الدفع</label><select id="payM"><option value="vf">فودافون كاش</option><option value="ip">إنستاباي</option></select>'+
+   '<label>رقم/مرجع التحويل</label><input id="payRef" placeholder="آخر أرقام العملية أو رقم المُحوِّل">'+
+   '<label>صورة التحويل</label><input id="payImg" type="file" accept="image/*" capture="environment">'+
+   '<div id="payMsg" style="font-size:13px;color:#b45309;font-weight:700;margin-top:8px"></div>'+
+   '<button class="pb" id="payGo" type="button">إرسال طلب السداد</button>'+
+   '<button class="pc" id="payCancel" type="button">إلغاء</button></div>';
+  document.body.appendChild(ov);
+  document.getElementById('payCancel').onclick=function(){ov.remove();sheet=false};
+  document.getElementById('payGo').onclick=function(){submit(ov)};
+ }
+ function methodTxt(){return 'رقم فودافون كاش أو حساب إنستاباي المعلن في صفحة الدفع'}
+ function say(t){var m=document.getElementById('payMsg');if(m)m.textContent=t}
+ function upload(file,s){
+  var path='payproof/'+((s.user&&s.user.id)||'anon')+'/'+Date.now()+'.jpg';
+  return fetch(SB+'/storage/v1/object/media/'+path,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+s.access_token,'Content-Type':file.type||'image/jpeg','x-upsert':'false'},body:file}).then(function(r){
+   if(!r.ok)return r.text().then(function(t){throw new Error('رفع الصورة فشل ('+r.status+')')});
+   return path;
+  });
+ }
+ function submit(ov){
+  if(busy)return;
+  var s=sess();if(!s){say('سجّل دخول الأول');return}
+  var amt=Number((document.getElementById('payAmt')||{}).value)||0;
+  if(!(amt>0)){say('اكتب مبلغ صحيح');return}
+  var method=(document.getElementById('payM')||{}).value||'vf';
+  var ref=((document.getElementById('payRef')||{}).value||'').trim();
+  var f=(document.getElementById('payImg')||{}).files&&document.getElementById('payImg').files[0];
+  if(!f){say('ارفع صورة التحويل');return}
+  busy=true;say('جاري الإرسال…');
+  var b=document.getElementById('payGo');if(b){b.disabled=true;b.textContent='جاري الإرسال…'}
+  upload(f,s).then(function(path){return post('request_payment',{p_amount:amt,p_method:method,p_ref:ref,p_proof:path},s.access_token)})
+   .then(function(){busy=false;ov.remove();sheet=false;
+     var d=document.createElement('div');d.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#0b5a3f;color:#fff;padding:12px 18px;border-radius:12px;font-weight:800;z-index:10000';d.textContent='تم إرسال طلب السداد — في انتظار موافقة المدير';document.body.appendChild(d);setTimeout(function(){d.remove()},3500);
+   }).catch(function(e){busy=false;if(b){b.disabled=false;b.textContent='إرسال طلب السداد'}say('تعذر الإرسال: '+(e&&e.message||e))});
+ }
+ function addBtn(){
+  check();
+  if(OFF)return;
+  var s=sess();if(!s)return;
+  var t=document.body.innerText||'';
+  if(t.indexOf('كشف الحساب')<0)return;
+  if(t.indexOf('المبلغ المستحق عليك')<0)return;
+  if(document.getElementById('payNowBtn'))return;
+  var page=document.querySelector('.app .page');if(!page)return;
+  var b=document.createElement('button');
+  b.id='payNowBtn';b.type='button';b.textContent='💳 ادفع من التطبيق';
+  b.style.cssText='width:100%;padding:13px;border:0;border-radius:12px;background:#0b5a3f;color:#fff;font-weight:800;font-size:15px;margin:0 0 12px';
+  b.onclick=openSheet;
+  page.insertBefore(b,page.firstChild);
+ }
+ var tm=null;function later(){if(tm)clearTimeout(tm);tm=setTimeout(addBtn,250)}
+ try{new MutationObserver(later).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ document.addEventListener('click',function(){later()},true);
+ setTimeout(addBtn,2000);
+})();
+</script>
 </body></html>
