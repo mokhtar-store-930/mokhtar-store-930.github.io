@@ -5139,4 +5139,62 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  setTimeout(addBtn,900);
 })();
 </script>
+<script>
+;(function(){
+ function MK(){return window.__MK||{}}
+ function STS(){return window.__MK_ST||(window.__MK&&window.__MK.ST)||{}}
+ function canCtl(){var r=STS().role;return r==='admin'||r==='manager'}
+ var CFG={days:30,amount:500},loaded=false,failed=false;
+ function rpc(fn,b){var f=MK().rpc;if(!f)return Promise.reject(new Error('no rpc'));return f(fn,b||{})}
+ function loadCfg(){
+  if(loaded)return;
+  rpc('dunning_config',{}).then(function(j){if(j&&j.days!=null)CFG.days=+j.days;if(j&&j.amount!=null)CFG.amount=+j.amount;loaded=true;fill()}).catch(function(){failed=true;fill()});
+ }
+ function fill(){
+  var d=document.getElementById('dun_days'),a=document.getElementById('dun_amt'),n=document.getElementById('dun_note');
+  if(d&&!d.dataset.touched)d.value=CFG.days;
+  if(a&&!a.dataset.touched)a.value=CFG.amount;
+  if(n)n.textContent=failed?'مش قادر أقرا الإعدادات — لازم يتشغّل تحديث قاعدة البيانات مرة واحدة.':'';
+ }
+ function save(){
+  var d=document.getElementById('dun_days'),a=document.getElementById('dun_amt'),b=document.getElementById('dun_save');
+  var days=Math.max(1,Math.round(Number(d&&d.value)||30));
+  var amt=Math.max(0,Number(a&&a.value)||0);
+  if(b){b.disabled=true;b.textContent='جاري الحفظ…'}
+  rpc('admin_set_dunning',{p_days:days,p_amount:amt}).then(function(j){
+   if(j&&j.days!=null)CFG.days=+j.days;if(j&&j.amount!=null)CFG.amount=+j.amount;
+   failed=false;loaded=true;fill();
+   try{MK().toast('تم حفظ شروط تنبيه التحصيل')}catch(e){}
+   if(b){b.disabled=false;b.textContent='حفظ شروط التنبيه'}
+  }).catch(function(e){
+   failed=true;fill();
+   try{MK().toast('تعذر الحفظ — شغّل تحديث قاعدة البيانات مرة واحدة')}catch(x){}
+   if(b){b.disabled=false;b.textContent='حفظ شروط التنبيه'}
+  });
+ }
+ function build(){
+  if(!canCtl())return;
+  var t=document.body.innerText||'';
+  if(t.indexOf('لوحة تحكم التطبيق')<0)return;
+  if(document.getElementById('dunBox'))return;
+  var page=document.querySelector('.page');if(!page)return;
+  var box=document.createElement('div');
+  box.id='dunBox';box.className='box';
+  box.innerHTML='<b>تنبيه التحصيل للعملاء</b>'+
+   '<div class="mut" style="font-size:12px;margin:4px 0 8px">لما العميل يفضل عليه رصيد أكتر من المبلغ ويفوت أكتر من عدد الأيام من أقدم فاتورة مفتوحة، تطبيق العميل بيعرضله تنبيه بالسداد.</div>'+
+   '<label class="lbl">عدد الأيام</label><input id="dun_days" inputmode="numeric" value="'+CFG.days+'">'+
+   '<label class="lbl">أقل مبلغ (جنيه)</label><input id="dun_amt" inputmode="decimal" value="'+CFG.amount+'">'+
+   '<div class="mut" id="dun_note" style="color:#b45309;font-weight:700;font-size:12px;margin-top:6px"></div>'+
+   '<button class="btn am" id="dun_save" type="button" style="margin-top:8px">حفظ شروط التنبيه</button>';
+  page.appendChild(box);
+  box.querySelector('#dun_save').addEventListener('click',save);
+  ['dun_days','dun_amt'].forEach(function(id){var el=document.getElementById(id);if(el)el.addEventListener('input',function(){el.dataset.touched='1'})});
+  loadCfg();
+ }
+ var tm=null;function later(){if(tm)clearTimeout(tm);tm=setTimeout(build,250)}
+ try{new MutationObserver(later).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ document.addEventListener('click',function(){later()},true);
+ setTimeout(build,1200);
+})();
+</script>
 </body></html>
