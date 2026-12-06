@@ -5497,4 +5497,94 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
 })();
 
 </script>
+
+<script>
+(function(){
+ try{
+  /* 1) tighter geometric split: separate numeric columns instead of merging them into one cell */
+  if(typeof window.ocrBoxes==='function'){
+   window.ocrBoxes=function(det){var map=det.map,W=det.W,H=det.H,thr=0.3,col=new Uint8Array(W*H),rowsum=new Int32Array(H),x,y,s,v;
+    for(y=0;y<H;y++){s=0;for(x=0;x<W;x++){v=map[y*W+x];if(v>thr){col[y*W+x]=1;s++}}rowsum[y]=s}
+    var bands=[],inb=false,y0=0;
+    for(y=0;y<H;y++){if(rowsum[y]>W*0.004){if(!inb){inb=true;y0=y}}else if(inb){inb=false;if(y-y0>=6)bands.push([y0,y-1])}}
+    if(inb)bands.push([y0,H-1]);
+    return bands.map(function(b){var y0=b[0],y1=b[1],h=y1-y0+1,cs=new Int32Array(W),minc=Math.max(1,Math.round(h*0.06)),runs=[],inx=false,x0=0;
+      for(y=y0;y<=y1;y++)for(x=0;x<W;x++)if(col[y*W+x])cs[x]++;
+      for(x=0;x<W;x++){if(cs[x]>=minc){if(!inx){inx=true;x0=x}}else if(inx){inx=false;runs.push([x0,x-1])}}
+      if(inx)runs.push([x0,W-1]);
+      var gap=Math.max(5,Math.round(h*0.22)),merged=[];
+      runs.forEach(function(r){var l=merged[merged.length-1];if(l&&r[0]-l[1]<=gap)l[1]=r[1];else merged.push([r[0],r[1]])});
+      return merged.filter(function(r){return r[1]-r[0]>=4}).map(function(r){return {x0:r[0],x1:r[1],y0:y0,y1:y1}})})};
+  }
+  /* 2) smarter number reading: qty / price / total, with sanity checks that blank implausible values */
+  function num(t){
+   var t2=String(t||'').replace(/[٠-٩]/g,function(d){return '٠١٢٣٤٥٦٧٨٩'.indexOf(d)}).replace(/[۰-۹]/g,function(d){return '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)});
+   t2=t2.replace(/[OoQ]/g,'0').replace(/[lI|!]/g,'1').replace(/[Yy]/g,'1').replace(/[Zz]/g,'2').replace(/[Ss]/g,'5').replace(/[Bb]/g,'8').replace(/[Gg]/g,'6').replace(/[Tt]/g,'7');
+   t2=t2.replace(/[^0-9.,]/g,'').replace(/,/g,'.');
+   if(!/\d/.test(t2))return null;
+   var v=parseFloat(t2);
+   return isFinite(v)?v:null;
+  }
+  function okQty(v){return v!=null&&v>0&&v<=500;}
+  function okPrice(v){return v!=null&&v>0&&v<=100000;}
+  if(typeof window.ocrParse==='function'){
+   window.ocrParse=function(cellLines){
+    return cellLines.map(function(cells){
+     var nums=[],names=[];
+     cells.forEach(function(txt){
+      var t=String(txt||'').trim();if(!t)return;
+      var hasAr=/[\u0600-\u06FF]/.test(t);
+      var digits=(t.match(/\d/g)||[]).length;
+      if(hasAr&&digits<=2){names.push(t);return;}
+      if(hasAr&&digits>2){var parts=t.split(/[\s:：]+/);var kept='';parts.forEach(function(p){if(/[\u0600-\u06FF]/.test(p)&&!/\d/.test(p))kept+=' '+p;else{var vv=num(p);if(vv!=null)nums.push(vv);}});if(kept.trim())names.push(kept.trim());return;}
+      var v=num(t);
+      if(v!=null)nums.push(v);else if(hasAr)names.push(t);
+     });
+     var qty=null,price=null,total=null;
+     if(nums.length>=3){qty=nums[0];price=nums[1];total=nums[2];}
+     else if(nums.length===2){qty=nums[0];price=nums[1];}
+     else if(nums.length===1){price=nums[0];}
+     if(qty!=null&&total!=null&&price!=null&&Math.abs(qty*price-total)>Math.max(1,total*0.05)){
+      if(Math.abs(nums[0]*nums[2]-nums[1])<Math.max(1,nums[1]*0.05)){qty=nums[0];price=nums[2];total=nums[1];}
+     }
+     if(!okQty(qty)){
+      if(qty!=null&&okPrice(qty)&&price==null){price=qty;}
+      else if(qty!=null&&okPrice(qty)&&price!=null&&qty>price*50){price=qty;}
+      qty=null;
+     }
+     if(!okPrice(price))price=null;
+     if(qty!=null)qty=Math.round(qty*1000)/1000;
+     if(price!=null)price=Math.round(price*100)/100;
+     return {name:names.join(' ').replace(/\s+/g,' ').trim(),qty:qty,price:price};
+    });
+   };
+  }
+  /* 3) drop header/footer noise rows (no numbers + header words) */
+  var lastPrune=0;
+  function headerish(n){
+   var t=String(n||'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/\s+/g,'');
+   if(!t)return true;
+   return /فاتور|مورد|تاريخ|صنف|اجمال|كميه|كمية|سعر|ضريب|رقم|صفحه|توقيع|ملاحظ/.test(t);
+  }
+  setInterval(function(){
+   var S=window.OCRS;if(!S||S.busy||!(S.rows||[]).length)return;
+   if(S.__prune5)return;
+   if(Date.now()-lastPrune<1200)return;
+   lastPrune=Date.now();
+   var out=[],ch=0;
+   for(var i=0;i<S.rows.length;i++){var r=S.rows[i];
+    var empty=(r.qty==null&&r.price==null);
+    if(empty&&headerish(r.name)){ch++;continue;}
+    if(!r.name&&empty){ch++;continue;}
+    out.push(r);}
+   if(ch){S.rows=out;S.__prune5=true;try{window.__MK.render()}catch(e){}}
+  },900);
+  var _f=window.OCRFile;
+  if(typeof _f==='function'){
+   window.OCRFile=function(inp){try{var S=window.OCRS||{};S.__prune5=false;}catch(e){}return _f.apply(window,arguments);};
+  }
+ }catch(e){}
+})();
+
+</script>
 </body></html>
