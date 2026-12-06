@@ -342,6 +342,7 @@ fetch(U+'/rest/v1/rpc/ping_device',{method:'POST',keepalive:true,headers:{apikey
   document.addEventListener('click',function(){setTimeout(addTop,150)},true);
   setInterval(function(){
    try{var S=SO();S.__prune5=true;S.__pruned=true}catch(e){}
+   try{var oe=document.getElementById('ocrEntry');if(oe&&oe.parentNode)oe.parentNode.removeChild(oe)}catch(e){}
    addTop();
   },600);
   setTimeout(addTop,1200);
