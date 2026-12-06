@@ -5386,4 +5386,26 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  setInterval(function(){strip(document)},4000);
 })();
 </script>
+
+<script>
+(function(){
+ try{
+  if(location.pathname!=='/admin.html')return;
+  var l=document.querySelector('link[rel=manifest]');
+  if(!l){l=document.createElement('link');l.rel='manifest';document.head.appendChild(l);}
+  l.setAttribute('href','/manifest-admin.json');
+  if(!document.querySelector('meta[name=theme-color]')){var mt=document.createElement('meta');mt.name='theme-color';mt.content='#1e2380';document.head.appendChild(mt);}
+  function reg(){
+   if(!('serviceWorker' in navigator))return;
+   navigator.serviceWorker.getRegistrations().then(function(rs){
+    var root=location.origin+'/';
+    for(var i=0;i<rs.length;i++){if(rs[i].scope===root)return;}
+    navigator.serviceWorker.register('/sw.js?app=admin',{scope:'/'}).catch(function(){});
+   }).catch(function(){});
+  }
+  if(document.readyState==='complete')reg();else window.addEventListener('load',reg);
+ }catch(e){}
+})();
+
+</script>
 </body></html>
