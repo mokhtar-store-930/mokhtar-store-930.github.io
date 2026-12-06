@@ -5261,4 +5261,20 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  setTimeout(function(){load();paint()},2500);
 })();
 </script>
+<script>
+;(function(){
+ function P(){return window.__MK||{}}
+ function d2s(d){return d.toISOString().slice(0,10)}
+ function run(){
+  if(window.__BUYSALES!=null)return;
+  var rpc=P().rpc;if(!rpc)return;
+  window.__BUYSALES=[];
+  var t=new Date(),f=new Date(t.getTime()-29*86400000);
+  rpc('report80',{p_section:'ov',p_from:d2s(f),p_to:d2s(t)}).then(function(j){
+   window.__BUYSALES=(j&&j.sales)||[];try{P().render()}catch(e){}
+  }).catch(function(){window.__BUYSALES=[];try{P().render()}catch(e){}});
+ }
+ setTimeout(run,1200);
+})();
+</script>
 </body></html>
