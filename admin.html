@@ -5108,39 +5108,6 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
 </script>
 <script>
 ;(function(){
- function STS(){return window.__MK_ST||(window.__MK&&window.__MK.ST)||{}}
- function canOcr(){var r=STS().role;return r==='admin'||r==='manager'}
- function openOcr(){
-  if(!canOcr()){try{(window.__MK||{}).toast('قراءة فاتورة الشراء للأدمن والمدير فقط')}catch(e){}return}
-  var A=window.__MK_A||{};try{if(A.ocropen)A.ocropen()}catch(e){}
-  var h='';try{h=window.vOcr?window.vOcr():''}catch(e){h=''}
-  if(!h)return;
-  var page=document.querySelector('.page');
-  if(page){page.outerHTML=h}else{document.body.insertAdjacentHTML('beforeend',h)}
- }
- function addBtn(){
-  if(!canOcr())return;
-  if(window.OCRS&&window.OCRS.open){var e0=document.getElementById('ocrEntry');if(e0)e0.remove();return}
-  var t=document.body.innerText||'';
-  if(t.indexOf('فاتورة مشتريات')<0)return;
-  if(t.indexOf('قراءة فاتورة الشراء')>=0){var e1=document.getElementById('ocrEntry');if(e1)e1.remove();return}
-  if(document.getElementById('ocrEntry'))return;
-  var page=document.querySelector('.page');if(!page)return;
-  var b=document.createElement('button');
-  b.id='ocrEntry';b.className='btn am';b.type='button';
-  b.style.cssText='width:auto;padding:10px 14px;margin:0 8px 10px 0';
-  b.textContent='📷 قراءة فاتورة الشراء';
-  b.onclick=openOcr;
-  page.insertBefore(b,page.firstChild);
- }
- var tm=null;function later(){if(tm)clearTimeout(tm);tm=setTimeout(addBtn,200)}
- try{new MutationObserver(later).observe(document.body,{childList:true,subtree:true})}catch(e){}
- document.addEventListener('click',function(){later()},true);
- setTimeout(addBtn,900);
-})();
-</script>
-<script>
-;(function(){
  function MK(){return window.__MK||{}}
  function STS(){return window.__MK_ST||(window.__MK&&window.__MK.ST)||{}}
  function canOcr(){var r=STS().role;return r==='admin'||r==='manager'}
@@ -5201,7 +5168,8 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  function addBtn(){
   if(!canOcr()){var e0=document.getElementById('ocrEntry');if(e0)e0.style.display='none';return}
   if(window.OCRS&&window.OCRS.open){var e1=document.getElementById('ocrEntry');if(e1)e1.style.display='none';return}
-  var t=document.body.innerText||'';
+  var pg0=document.querySelector('.page');
+  var t=pg0?(pg0.innerText||''):'';
   var onBuy=t.indexOf('فاتورة مشتريات')>=0&&t.indexOf('قراءة فاتورة الشراء')<0;
   var b=document.getElementById('ocrEntry');
   if(!onBuy){if(b)b.style.display='none';return}
