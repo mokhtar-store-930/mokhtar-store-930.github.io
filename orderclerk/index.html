@@ -5448,4 +5448,53 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
 })();
 
 </script>
+
+<script>
+(function(){
+ try{
+  var lastInject=0;
+  function noise(n){
+   if(!n)return true;
+   var t=String(n).replace(/\s+/g,'');
+   if(/^(فاتورة|فاتوره|المورد|المورد:|التاريخ|الصنف|الإجمالي|الاجمالي|الكمية|السعر|الإجمالى|ضريبة|رقم)/.test(t))return true;
+   if(/فاتورةمشتريات|الصنفالكمية|شركةالنور/.test(t))return true;
+   return false;
+  }
+  function prune(S){
+   var rows=S.rows||[],out=[];
+   for(var i=0;i<rows.length;i++){
+    var r=rows[i];
+    var empty=(r.qty==null&&r.price==null);
+    if(empty&&noise(r.name))continue;
+    out.push(r);
+   }
+   if(out.length!==rows.length){S.rows=out;try{window.__MK.render()}catch(e){}}
+  }
+  function sheetThere(){return !!document.querySelector('[data-a="ocrsave"],[data-a="ocrreset"],[data-a="ocrclose"]');}
+  function tick(){
+   var S=window.OCRS;
+   if(!S||!S.open)return;
+   if(S.busy===false&&(S.rows||[]).length&&!S.__pruned){S.__pruned=true;prune(S);}
+   if(sheetThere())return;
+   var now=Date.now();
+   if(now-lastInject<700)return;
+   var page=document.querySelector('.page');
+   if(!page)return;
+   if(typeof window.vOcr!=='function')return;
+   lastInject=now;
+   try{page.outerHTML=window.vOcr()}catch(e){}
+  }
+  setInterval(tick,400);
+  /* reset the prune flag on every new read */
+  var _f=window.OCRFile;
+  if(typeof _f==='function'){
+   window.OCRFile=function(inp){
+    try{var S=window.OCRS||{};S.__pruned=false;}catch(e){}
+    return _f.apply(window,arguments);
+   };
+  }
+ }catch(e){}
+})();
+
+</script>
 </body></html>
