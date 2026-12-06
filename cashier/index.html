@@ -5277,4 +5277,31 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  setTimeout(run,1200);
 })();
 </script>
+<script>
+;(function(){
+ function strip(root){
+  var els=(root||document).querySelectorAll? (root||document).querySelectorAll('input[type="file"][capture]'):[];
+  for(var i=0;i<els.length;i++){try{els[i].removeAttribute('capture')}catch(e){}}
+  var labs=(root||document).querySelectorAll? (root||document).querySelectorAll('label,span,button'):[];
+  for(var j=0;j<labs.length;j++){
+   var t=(labs[j].textContent||'').trim();
+   if(t==='📷 كاميرا'){labs[j].textContent='📷 صوّر / 🖼️ من المعرض'}
+   else if(t==='📷 صوّر / اختار صورة الفاتورة'){labs[j].textContent='📷 صوّر / 🖼️ من المعرض'}
+  }
+ }
+ try{
+  var d=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'capture');
+  if(d&&d.set){Object.defineProperty(HTMLInputElement.prototype,'capture',{configurable:true,get:function(){return ''},set:function(){}})}
+ }catch(e){}
+ try{
+  var sa=Element.prototype.setAttribute;
+  if(sa&&!sa.__camfix){var f=function(n,v){if(String(n).toLowerCase()==='capture'&&this&&this.tagName==='INPUT'&&String(this.type).toLowerCase()==='file')return;return sa.call(this,n,v)};f.__camfix=1;Element.prototype.setAttribute=f}
+ }catch(e){}
+ var tm=null;function later(){if(tm)clearTimeout(tm);tm=setTimeout(function(){strip(document)},120)}
+ try{new MutationObserver(later).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['capture']})}catch(e){}
+ document.addEventListener('click',function(){later()},true);
+ setTimeout(function(){strip(document)},600);
+ setInterval(function(){strip(document)},4000);
+})();
+</script>
 </body></html>
