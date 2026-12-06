@@ -5376,4 +5376,76 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
 })();
 
 </script>
+
+<script>
+(function(){
+ try{
+  /* 1) cache the two .onnx models in IndexedDB so mobile downloads them once */
+  var DB='mkocr',STORE='m';
+  function idb(){return new Promise(function(ok,bad){var r=indexedDB.open(DB,1);r.onupgradeneeded=function(){try{r.result.createObjectStore(STORE)}catch(e){}};r.onsuccess=function(){ok(r.result)};r.onerror=function(){bad(r.error)}})}
+  function get(k){return idb().then(function(d){return new Promise(function(ok){var t=d.transaction(STORE,'readonly').objectStore(STORE).get(k);t.onsuccess=function(){ok(t.result||null)};t.onerror=function(){ok(null)}})})}
+  function put(k,buf){return idb().then(function(d){return new Promise(function(ok){var t=d.transaction(STORE,'readwrite').objectStore(STORE).put(buf,k);t.onsuccess=function(){ok(1)};t.onerror=function(){ok(0)}})})}
+  var _fetch=window.fetch;
+  window.fetch=function(u,o){
+   var url=typeof u==='string'?u:(u&&u.url)||'';
+   if(!/\.onnx(\?|$)/i.test(url))return _fetch.apply(this,arguments);
+   var self=this,args=arguments;
+   return get(url).then(function(cached){
+    if(cached){
+     try{window.__OCRCACHE=(window.__OCRCACHE||0)+1}catch(e){}
+     return new Response(cached,{status:200,headers:{'content-type':'application/octet-stream'}});
+    }
+    return _fetch.apply(self,args).then(function(r){
+     if(!r.ok)return r;
+     var cp=r.clone();
+     cp.arrayBuffer().then(function(b){put(url,b)}).catch(function(){});
+     return r;
+    });
+   }).catch(function(){return _fetch.apply(self,args)});
+  };
+  /* 2) always-visible progress / error banner while the reader works */
+  var box=null;
+  function ensure(){
+   if(box&&document.body.contains(box))return box;
+   box=document.createElement('div');
+   box.id='ocrStatus';
+   box.style.cssText='position:fixed;top:0;left:0;right:0;z-index:9999;padding:12px 14px;background:#1e2380;color:#fff;font:800 14px/1.5 "Segoe UI",Tahoma,Arial;text-align:center;display:none;box-shadow:0 4px 14px #0004;direction:rtl';
+   document.body.appendChild(box);
+   return box;
+  }
+  var started=0;
+  function tick(){
+   var S=window.OCRS||{};
+   var b=ensure();
+   if(S.busy){
+    if(!started)started=Date.now();
+    b.style.display='block';
+    b.style.background='#1e2380';
+    b.textContent='⏳ '+(S.prog||'جاري تحميل محرك القراءة…')+(window.__OCRCACHE?' (من الكاش)':'');
+    if(Date.now()-started>120000){
+     S.busy=false;S.err='القراءة خدت وقت أطول من دقيقتين — غالباً تحميل موديل القراءة بطيء على الشبكة. جرّب تاني والنت أحسن.';
+     try{window.__MK.render()}catch(e){}
+     started=0;
+    }
+   }else if(S.err){
+    b.style.display='block';b.style.background='#b3261e';b.textContent='⚠️ '+S.err;started=0;
+   }else{
+    b.style.display='none';started=0;
+   }
+  }
+  setInterval(tick,600);
+  /* 3) wrap the reader so every pick starts from a clean state and never hangs silently */
+  var _f=window.OCRFile;
+  if(typeof _f==='function'){
+   window.OCRFile=function(inp){
+    try{var S=window.OCRS||{};S.err='';S.busy=true;S.prog='جاري تحميل محرك القراءة…';started=Date.now();tick();}catch(e){}
+    try{return _f.apply(window,arguments)}catch(e){
+     try{var S2=window.OCRS||{};S2.busy=false;S2.err='حصل خطأ: '+(e&&e.message||e);tick();}catch(e2){}
+    }
+   };
+  }
+ }catch(e){}
+})();
+
+</script>
 </body></html>
