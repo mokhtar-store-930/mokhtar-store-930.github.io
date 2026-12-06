@@ -798,4 +798,76 @@ window.__MKREADY=1;
 </script><script>(function(){var APP='customer';var APP_VER=70;
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?app='+APP,{scope:'./'}).then(function(reg){var force=true;function ask(w){if(!w||!navigator.serviceWorker.controller)return;if(force){w.postMessage('skip');return}bar('فيه نسخة جديدة من التطبيق','تحديث',function(){w.postMessage('skip')})}ask(reg.waiting);reg.addEventListener('updatefound',function(){var w=reg.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed')ask(w)})});setInterval(function(){reg.update().catch(function(){})},3600000);function vc(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){fetch('https://zoexikmlibhtibyngwcy.supabase.co/rest/v1/settings_public?select=allow_old',{headers:{apikey:'sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6'},cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(s){force=true/*auto-update*/;if(j&&j.v>APP_VER){reg.update().catch(function(){});if(force&&reg.waiting)reg.waiting.postMessage('skip')}})})};vc();setInterval(vc,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)vc()})}).catch(function(){});var rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(rl)return;rl=true;if(window.mkSafeReload80)window.mkSafeReload80();else location.reload()})})}
 })();
-</script></body></html>
+</script><script>
+;(function(){
+ var KEY='sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6';
+ var SB='https://zoexikmlibhtibyngwcy.supabase.co';
+ var CFG={days:30,amount:500},gotCfg=false,tried=false,data=null,busy=false;
+ function sess(){try{var s=JSON.parse(localStorage.getItem('mk_sess')||'null');return s&&s.access_token?s:null}catch(e){return null}}
+ function hdr(tok){return {apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+(tok||KEY)}}
+ function post(fn,body,tok){return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:hdr(tok),body:JSON.stringify(body||{})}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((j&&(j.message||j.error))||('HTTP '+r.status));return j})})}
+ function loadCfg(){if(gotCfg||busy)return;gotCfg=true;post('dunning_config',{},null).then(function(j){if(j&&j.days!=null)CFG.days=+j.days;if(j&&j.amount!=null)CFG.amount=+j.amount;busy=false}).catch(function(){})}
+ function overdue(st){
+  var rows=(st&&st.rows)||[];if(!rows.length)return null;
+  var ev=rows.slice().sort(function(a,b){return new Date(a.ts)-new Date(b.ts)});
+  var inv=[],pool=0;
+  ev.forEach(function(r){
+   if(r.type==='invoice'){var amt=Number(r.amount)||0,paid=Number(r.paid)||0;inv.push({ts:r.ts,left:Math.max(0,amt-paid)})}
+   else if(r.type==='payment'){var p=Number(r.amount)||0;pool+=p}
+  });
+  // payments already netted per-invoice via paid; extra payments (pool) applied FIFO
+  for(var i=0;i<inv.length&&pool>0;i++){var take=Math.min(pool,inv[i].left);inv[i].left-=take;pool-=take}
+  var open=inv.filter(function(x){return x.left>0.5});
+  var bal=Number(st.balance)||0;
+  if(!open.length||bal<=0)return null;
+  var oldest=new Date(open[0].ts).getTime();
+  var days=Math.floor((Date.now()-oldest)/86400000);
+  return {days:days,bal:bal,oldest:open[0].ts}
+ }
+ function fmt(n){return Number(n||0).toLocaleString('ar-EG',{maximumFractionDigits:2})}
+ function hidden(){try{return localStorage.getItem('mk_dun_hide')===new Date().toDateString()}catch(e){return false}}
+ function banner(){
+  if(!data||hidden())return null;
+  var d=document.createElement('div');
+  d.id='dunBanner';
+  d.style.cssText='margin:10px 12px 0;padding:12px 14px;border-radius:14px;background:#fff4e5;border:1px solid #f59e0b;color:#7c2d12;font-weight:700;display:flex;gap:10px;align-items:center;font-size:14px';
+  var t=document.createElement('div');t.style.flex='1';
+  t.innerHTML='عليك رصيد متأخر <b>'+fmt(data.bal)+' ج</b> من <b>'+data.days+' يوم</b>. يرجى السداد في أقرب وقت.';
+  var b=document.createElement('button');
+  b.type='button';b.textContent='كشف الحساب';
+  b.style.cssText='background:#f59e0b;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-weight:800;white-space:nowrap';
+  b.onclick=function(){try{localStorage.setItem('mk_dun_hide',new Date().toDateString())}catch(e){};var a=(window.__MK_A||{});var el=document.createElement('button');el.setAttribute('data-a','stmt');document.body.appendChild(el);el.click();el.remove()};
+  var x=document.createElement('button');
+  x.type='button';x.textContent='✕';
+  x.style.cssText='background:transparent;border:0;color:#7c2d12;font-size:16px;font-weight:800';
+  x.onclick=function(){try{localStorage.setItem('mk_dun_hide',new Date().toDateString())}catch(e){};d.remove()};
+  d.appendChild(t);d.appendChild(b);d.appendChild(x);
+  return d;
+ }
+ function tick(){
+  loadCfg();
+  var app=document.querySelector('.app');if(!app)return;
+  var s=sess();
+  if(!s){var ex=document.getElementById('dunBanner');if(ex)ex.remove();return}
+  if(!tried){tried=true;
+   post('my_statement',{},s.access_token).then(function(j){data=overdue(j);paint()}).catch(function(){});
+  }
+  paint();
+ }
+ function paint(){
+  var app=document.querySelector('.app');if(!app)return;
+  var ex=document.getElementById('dunBanner');
+  if(!data||hidden()){if(ex)ex.remove();return}
+  if(data.bal<CFG.amount||data.days<CFG.days){if(ex)ex.remove();return}
+  if(ex)return;
+  var b=banner();if(!b)return;
+  app.insertBefore(b,app.firstChild);
+ }
+ var tm=null;function later(){if(tm)clearTimeout(tm);tm=setTimeout(tick,250)}
+ try{new MutationObserver(later).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ document.addEventListener('click',function(){later()},true);
+ setInterval(tick,15000);
+ setTimeout(tick,1500);
+})();
+</script>
+</body></html>
