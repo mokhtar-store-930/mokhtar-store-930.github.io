@@ -1,6 +1,6 @@
 /* Orvix temporary GUEST (no-login) mode. To switch off: set ON=false (or publish the login-restored build). */
 (function(){
-var ON=true;
+var ON=false;
 window.MK_GUEST=ON?{on:true}:undefined;if(!ON)return;
 try{if(/[?&]login=1\b/.test(location.search)||location.hash.indexOf('login')>=0)sessionStorage.setItem('mk_guest_skip','1')}catch(e){}
 var P=location.pathname,role='manager';
@@ -20,3 +20,4 @@ setInterval(function(){
  tries++;last=Date.now();setv(em,EMAIL);setv(pw,PASS);setTimeout(function(){b.click()},80)
 },500);
 })();
+
