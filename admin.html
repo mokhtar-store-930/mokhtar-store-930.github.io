@@ -6617,4 +6617,33 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   }
  }catch(e){}
 })();
-</script></body></html>
+</script><script id="patch131">
+(function(){
+ try{
+  var A=window.__MK_A||{};
+  var base=A.login;
+  if(typeof base!=='function')return;
+  function reset(){
+   try{
+    var b=document.querySelectorAll('[data-a="login"]');
+    for(var i=0;i<b.length;i++){b[i].disabled=false;b[i].removeAttribute('data-loginbusy78');b[i].textContent='دخول'}
+   }catch(e){}
+  }
+  window.__loginReset131=reset;
+  A.login=function(){
+   var t=setTimeout(function(){
+    if(ST.role||ST.needProf)return;
+    ST.err='الدخول مش راجع بيانات. القاعدة ممكن تكون فاضية أو الإعداد لسه ما اتعملش — جرّب تاني بعد شوية.';
+    reset();
+    try{render()}catch(e){}
+   },9000);
+   var p=base.apply(this,arguments);
+   if(p&&p.then){p.then(function(){clearTimeout(t)}).catch(function(e){clearTimeout(t);reset();ST.err=tr((e&&e.message)||e);try{render()}catch(x){}})}
+   else{clearTimeout(t)}
+   return p;
+  };
+  window.__MK_A=A;
+ }catch(e){}
+})();
+</script>
+</body></html>
