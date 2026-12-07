@@ -4453,7 +4453,7 @@ var OVI=(function(){
  if(!logged)return;
  var top=app.querySelector('.hero .top');
  if(top&&!top.querySelector('.ovdk')){var dk=document.createElement('button');dk.className='ovdk';dk.setAttribute('data-ovdark','1');dk.setAttribute('aria-label','الوضع الداكن');dk.innerHTML=OVI.ic(document.documentElement.classList.contains('ovdark')?'sun':'moon',18);top.appendChild(dk)}
- var C=[['home','الرئيسية','home',has('accounts')||has('inventory')],['ord','الطلبات','list',has('orders')],['sale','المبيعات','cart',has('accounts')],['prod','المنتجات','box',has('products')||has('inventory')],['money','الخزينة','wallet',has('accounts')]].filter(function(x){return x[3]}).slice(0,4);
+ var C=[['home','الرئيسية','home',has('accounts')||has('inventory')],['ord','الطلبات','list',has('orders')],['sale','المبيعات','cart',has('accounts')],['prod','المنتجات','box',has('products')||has('inventory')],['money','الخزينة','wallet',has('accounts')&&(ST.role==='admin'||!!(ST.prof&&ST.prof.active!==false&&ST.prof.access_rules&&ST.prof.access_rules['treasury.view']))]].filter(function(x){return x[3]}).slice(0,4);
  if(!C.length)return;
  var h='<nav class="ovbn">'+C.map(function(x){return '<button data-a="xgo" data-v="'+x[0]+'" class="'+(ST.tab===x[0]?'on':'')+'">'+OVI.ic(x[2],22)+x[1]+'</button>'}).join('')+'<button data-a="xmenu">'+OVI.ic('menu',22)+'المزيد</button></nav>';
  app.insertAdjacentHTML('beforeend',h);app.classList.add('ovhasnav');
