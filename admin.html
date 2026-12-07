@@ -6174,7 +6174,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
     h+='<div style="overflow:auto"><table style="width:100%;font-size:13px"><tr class="mut"><td>الوحدة</td><td>الكود</td><td>كام قطعة</td><td>أصناف</td><td></td></tr>';
     l.forEach(function(u){
      var used=U.used[u.code]||0;
-     h+='<tr><td>'+esc94(u.name||u.code)+(u.is_base?' <span class="mut">(الأساس)</span>':'')+'</td>';
+     h+='<tr><td>'+esc94((u.name||un95def(u.code)))+(u.is_base?' <span class="mut">(الأساس)</span>':'')+'</td>';
      h+='<td class="mut">'+esc94(u.code)+'</td>';
      h+='<td>'+esc94(u.pieces==null?'':u.pieces)+'</td>';
      h+='<td>'+used+'</td>';
@@ -6233,7 +6233,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
 
   function unitName(code){
    var u=(U.list||[]).filter(function(x){return x.code===code})[0];
-   return u?(u.name||u.code):code;
+   return u?((u.name||un95def(u.code))):code;
   }
   function activeUnits(){return (U.list||[]).filter(function(u){return u.active!==false})}
 
@@ -6259,7 +6259,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
    }
    var avail=activeUnits().filter(function(u){return !PB.rows.some(function(r){return r.unit===u.code})});
    if(avail.length){
-    h+='<div class="row" style="gap:6px;margin-top:8px"><select id="pu_add" class="sp">'+avail.map(function(u){return '<option value="'+esc94(u.code)+'">'+esc94(u.name||u.code)+'</option>'}).join('')+'</select>';
+    h+='<div class="row" style="gap:6px;margin-top:8px"><select id="pu_add" class="sp">'+avail.map(function(u){return '<option value="'+esc94(u.code)+'">'+esc94((u.name||un95def(u.code)))+'</option>'}).join('')+'</select>';
     h+='<button type="button" class="btn ghost" style="width:auto;padding:8px 12px" onclick="try{__PUB.add()}catch(e){}">أضف وحدة</button></div>';
    }
    h+='<div class="row" style="gap:8px;margin-top:8px"><button type="button" class="btn am" style="width:auto;padding:10px 16px" onclick="try{__PUB.save() }catch(e){}">حفظ وحدات الصنف</button></div>';
@@ -6326,7 +6326,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   function nm(code){
    var l=(window.__UN&&__UN.list)||[];
    var u=l.filter(function(x){return x.code===code})[0];
-   return u?(u.name||u.code):code;
+   return u?((u.name||un95def(u.code))):code;
   }
   window.posPcs95=function(p,u){
    var r=rows(p&&p.id);if(!r)return null;
@@ -6408,7 +6408,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
    var l=(U.list||[]).slice().sort(function(a,b){return (a.sort_no||0)-(b.sort_no||0)});
    return l.map(function(u){
     var used=U.used[u.code]||0;
-    var nm=u.name||u.code;
+    var nm=(u.name||un95def(u.code));
     var h='<div class="box" style="padding:12px;margin-bottom:8px">';
     h+='<div class="row"><b class="sp" style="font-size:15px">'+e2(nm)+(u.is_base?' <span class="mut" style="font-size:11px">(الأساس)</span>':'')+'</b><span class="mut" style="font-size:12px">'+e2(u.code)+'</span></div>';
     h+='<div class="mut" style="font-size:12px;margin-top:4px">'+(u.pieces==null?'—':e2(u.pieces))+' قطعة · مستخدمة في '+used+' صنف</div>';
