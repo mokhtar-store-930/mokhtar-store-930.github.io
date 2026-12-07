@@ -10453,7 +10453,7 @@ var A={tab:function(d){if(d.v==='users')loadUsers();if(d.v==='coup')loadCoup();i
  st:function(d){var b={p_id:d.id,p_status:d.v};if(d.v==='approved'){var sl=val('slot_'+d.id);if(sl)b.p_slot=sl}rpc('admin_set_order',b).then(function(){return done('تم')}).catch(fail)},
  assign:function(d){var r=val('rep_'+d.id);if(!r){ST.err='اختار مندوب';return render()}rpc('admin_set_order',{p_id:d.id,p_status:'assigned',p_rep:r}).then(function(){return done('تم التعيين')}).catch(fail)},
 chrep:function(d){var r=val('chrep_'+d.id);if(!r){ST.err='اختار مندوب';return render()}var o=ST.orders.filter(function(x){return x.id===d.id})[0];if(o&&o.rep_id===r){toast('الطلب مع المندوب ده بالفعل');return}rpc('admin_set_order',{p_id:d.id,p_status:'assigned',p_rep:r}).then(function(){return done('تم تغيير المندوب')}).catch(fail)},
- deliver:function(d){rpc('rep_set_status_v2',{p_id:d.id,p_status:'delivered',p_wh:(d&&d.warehouse_id)||null}).then(function(){return done('تم التسليم')}).catch(fail)},
+ deliver:function(d){rSetStatus({p_id:d.id,p_status:'delivered',p_wh:(d&&d.warehouse_id)||null}).then(function(){return done('تم التسليم')}).catch(fail)},
  newprod:function(){ST.edit={name:'',cat:'عام',piece_price:'',carton_price:'',per:1,cost:'',min_stock:0};ST.err='';render()},
  editprod:function(d){ST.edit=ST.prods.filter(function(p){return String(p.id)===d.id})[0];ST.err='';render()},
  closeedit:function(d,ev){if(ev.target.getAttribute('data-a')==='closeedit'){ST.edit=null;render()}},
@@ -11030,7 +11030,7 @@ function rMap(o,go){var g=RP.geo[o.id];if(g&&g.lat!=null&&g.lng!=null)return go?
 function rArea(o){var a=String(o.addr||'').split(' - ');return (a.length>=3?a[1]:(a[0]||'').slice(0,26))||'-'}
 function rAddr(o){var a=String(o.addr||'').split(' - ');return a.length>=3?a.slice(2).join(' - '):(o.addr||'')}
 function rCash(o){if(o.status==='delivered'&&o.collected!=null)return Number(o.collected)||0;if(o.pay==='credit')return 0;if(o.pay_method&&o.pay_method!=='cash')return 0;return Number(o.total)||0}
-function rPayState(id){try{rpc('rep_payment_state',{p_id:id}).then(function(s){if(!s||s.pay!=='credit')return;if(s.unlinked)toast('الطلب اتسلّم، لكن الدفعة مااتسجلتش على حساب العميل — اتسجلت في قائمة تحتاج مراجعة من الإدارة');else if(Number(s.collected)>0)toast('الدفعة اتسجلت على حساب العميل')}).catch(function(){})}catch(e){}} function rDeliver(id,paid){rpc('rep_set_status_v2',{p_id:id,p_status:'delivered',p_paid:paid,p_wh:((ST.orders||[]).filter(function(x){return x.id===id})[0]||{}).warehouse_id||null}).then(function(){ST.edit=null;RP.sheet=null;RP.cpid=null;RP.oid=null;return done('تم تسليم الطلب')}).then(function(){rPayState(id)}).catch(function(e){ST.edit=null;fail(e)})}
+function rPayState(id){try{rpc('rep_payment_state',{p_id:id}).then(function(s){if(!s||s.pay!=='credit')return;if(s.unlinked)toast('الطلب اتسلّم، لكن الدفعة مااتسجلتش على حساب العميل — اتسجلت في قائمة تحتاج مراجعة من الإدارة');else if(Number(s.collected)>0)toast('الدفعة اتسجلت على حساب العميل')}).catch(function(){})}catch(e){}} function rDeliver(id,paid){rSetStatus({p_id:id,p_status:'delivered',p_paid:paid,p_wh:((ST.orders||[]).filter(function(x){return x.id===id})[0]||{}).warehouse_id||null}).then(function(){ST.edit=null;RP.sheet=null;RP.cpid=null;RP.oid=null;return done('تم تسليم الطلب')}).then(function(){rPayState(id)}).catch(function(e){ST.edit=null;fail(e)})}
 function rTryDeliver(id){var o=ST.orders.filter(function(x){return x.id===id})[0];if(o&&o.pay==='credit'){RP.sheet='cpay';RP.cpid=id;ST.err='';ST.edit=true;render()}else rDeliver(id,-1)}
 function rDay(d){var x=new Date(d);return x.getFullYear()+'-'+(x.getMonth()+1)+'-'+x.getDate()}
 function rAgo(o){var h=(o.history||[]).filter(function(x){return x.st==='assigned'})[0];var t=new Date(h?h.ts:o.created_at).getTime(),m=Math.max(1,Math.round((Date.now()-t)/60000));return m<60?'من '+n(m)+' دقيقة':m<1440?'من '+n(Math.round(m/60))+' ساعات':'من '+n(Math.round(m/1440))+' يوم'}
@@ -11915,4 +11915,5 @@ if(document.body)boot();else document.addEventListener('DOMContentLoaded',boot);
 document.addEventListener('visibilitychange',function(){if(document.hidden)stop()});
 })();
 
-</script></body></html>
+</script><script id="rsv122">window.rSetStatus=function(args){var R=window.rpc||rpc;return R('rep_set_status_v2',args).catch(function(e){var m=String((e&&e.message)||e||'');if(/PGRST202|Could not find the function|does not exist|schema cache/i.test(m)){var a2={p_id:args.p_id,p_status:args.p_status};if(args.p_paid!==undefined)a2.p_paid=args.p_paid;return R('rep_set_status',a2)}throw e})};</script>
+</body></html>
