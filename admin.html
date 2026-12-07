@@ -6554,8 +6554,8 @@ window.vBudget=function(){
   return '<div class="page"><h2>الميزانية العامة</h2><div class="box mut">جاري حساب المركز...</div></div>'}
  var cut=X.bgt?new Date(X.bgt):null;
  var after=function(x){if(!cut)return false;var t=_rts(x);return t?t>cut:false};
- var all=cashFlow('a');
- var cashNow=all.inn-all.out;
+ 
+ var S0=X.sales||[],B0=X.buys||[],P0=X.pays||[],E0=X.exps||[],RT0=X.rets||[];var _sm=function(a,f){return a.reduce(function(s,x){return s+Number(f(x)||0)},0)};var cashNow=_sm(S0,function(x){return x.cancelled?0:x.paid})+_sm(P0.filter(function(x){return x.kind==='c'}),function(x){return x.amount})- _sm(B0,function(x){return x.cancelled?0:x.paid})-_sm(P0.filter(function(x){return x.kind==='s'}),function(x){return x.amount})-_sm(E0,function(x){return x.amount})-_sm(RT0.filter(function(x){return x.kind==='s'&&x.refund==='cash'}),function(x){return x.total});
  var dIn=0,dOut=0,dRecv=0,dPay=0,dInv=0;
  (X.sales||[]).forEach(function(x){if(x.cancelled||!after(x))return;dIn+=Number(x.paid||0);dRecv+=Number(x.total||0)-Number(x.paid||0)});
  (X.buys||[]).forEach(function(x){if(x.cancelled||!after(x))return;dOut+=Number(x.paid||0);dPay+=Number(x.total||0)-Number(x.paid||0)});
