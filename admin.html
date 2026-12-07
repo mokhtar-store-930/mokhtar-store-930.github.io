@@ -5815,4 +5815,41 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  setInterval(entry,700);
 })();
 </script>
+<script>
+/* stocktake per warehouse: pick the warehouse first, one warehouse per count */
+(function(){
+ var C={wh:null,map:null,loading:false};
+ window.__CNT=C;
+ function load(){
+  var wh=(window.__WH||{}).id;
+  if(!wh||typeof api!=='function')return;
+  if(C.wh===wh&&C.map)return;
+  C.wh=wh;C.map=null;C.loading=true;
+  api('/rest/v1/product_stock?warehouse_id=eq.'+wh+'&select=product_id,qty').then(function(rows){
+   var m={};(rows||[]).forEach(function(r){m[r.product_id]=r.qty});
+   C.map=m;C.loading=false;try{render()}catch(e){}
+  }).catch(function(){C.loading=false;C.map={};try{render()}catch(e){}});
+ }
+ window.__CNT.load=load;
+ var _v=window.vCount;
+ window.vCount=function(){
+  var wh=(window.__WH||{}).id;
+  if(wh&&C.wh!==wh)load();
+  var wname='';
+  try{var l0=(window.__WH&&__WH.list)||[];var hit=l0.filter(function(w){return w.id===wh})[0];wname=hit?hit.name:''}catch(e){}
+  var l=window.ST.prods||[];
+  var h='<div class="page"><h2>جرد المخزون</h2><div class="mut" style="margin-bottom:10px">المخزن: <b>'+(wname||'—')+'</b> — اكتب الكمية الفعلية بالقطعة للأصناف اللي عدّيتها بس، والفرق بيتطبق على نفس المخزن.</div>';
+  if(C.loading)h+='<div class="box mut">جاري تحميل أرصدة المخزن…</div>';
+  h+=l.map(function(p){
+   var exp=(C.map&&C.map[p.id]!==undefined)?Number(C.map[p.id]):0;
+   var v=window.X.cnt[p.id];
+   var d=(v===undefined||v==='')?null:Number(v)-exp;
+   return '<div class="box" style="padding:12px"><div class="row"><b class="sp">'+esc(p.name)+'</b><span class="mut">دفتري '+n(exp)+'</span></div><div class="row" style="margin-top:6px"><input class="sp" inputmode="numeric" placeholder="الفعلي" data-ch="cnt:'+p.id+'" value="'+(v===undefined?'':v)+'">'+(d!==null?'<b style="width:90px;text-align:center;color:'+(d<0?'#b91c1c':d>0?'#1e2380':'#6b7a73')+'">'+(d>0?'+':'')+n(d)+'</b>':'')+'</div></div>';
+  }).join('');
+  h+=(window.ST.err?'<div class="err">'+esc(window.ST.err)+'</div>':'')+'<button class="btn am" data-a="xapply">اعتماد الجرد وتعديل المخزون</button></div>';
+  return h;
+ };
+ setTimeout(load,3000);
+})();
+</script>
 </body></html>
