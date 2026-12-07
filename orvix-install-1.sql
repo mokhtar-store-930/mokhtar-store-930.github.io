@@ -64,6 +64,18 @@ exception when others then
   raise notice 'units seed skipped: %', sqlerrm;
 end $$;
 
+-- 1f) admin_exists must answer from a real admin profile row,
+--     otherwise the "activate as admin" path is dead forever
+create or replace function public.admin_exists()
+returns boolean
+language sql
+security definer
+set search_path = public
+as $fn$
+  select exists (select 1 from public.profiles where role = 'admin' and active is not false);
+$fn$;
+grant execute on function public.admin_exists() to anon, authenticated;
+
 -- 1e) feature flags table
 create table if not exists public.app_flags (
   k text primary key,
@@ -482,4 +494,5 @@ union all select 'post_transfer', (select count(*)::text from pg_proc where pron
 union all select 'product_prices', (select count(*)::text from pg_proc where proname='product_prices')
 union all select 'products_public', (select count(*)::text from pg_views where viewname='products_public')
 union all select 'post_sale_v2', (select count(*)::text from pg_proc where proname='post_sale_v2')
-union all select 'units_v1 flag', (select v from public.app_flags where k='units_v1');
+union all select 'units_v1 flag', (select v from public.app_flags where k='units_v1')
+union all select 'admin_exists()', (select public.admin_exists()::text);
