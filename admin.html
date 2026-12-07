@@ -5796,7 +5796,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   if(T.from===T.to){T.err='مينفعش تحوّل لنفس المخزن';return paint()}
   if(!T.items.length){T.err='ضيف صنف الأول';return paint()}
   T.busy=true;T.err='';paint();
-  rpc('post_transfer',{from:T.from,to:T.to,items:T.items.map(function(x){return {pid:x.pid,pcs:Number(x.pcs)}}),note:((document.getElementById('tr_note')||{}).value||'')})
+  rpc('post_transfer',{p:{from:T.from,to:T.to,items:T.items.map(function(x){return {pid:x.pid,pcs:Number(x.pcs)}}),note:((document.getElementById('tr_note')||{}).value||'')}})
    .then(function(r){T.busy=false;T.last=(r&&r.no)||'—';T.items=[];T.q='';paint();try{toast('تم التحويل — سند '+(r&&r.no||''))}catch(e){};try{if(window.__WH&&__WH.load)__WH.load()}catch(e){}})
    .catch(function(e){T.busy=false;T.err=String(e&&e.message||e);paint()});
  };
