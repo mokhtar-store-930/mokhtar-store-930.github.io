@@ -6548,9 +6548,10 @@ function _pcost(){if(!ST.prods)return _PC;if(_PC._n===ST.prods.length)return _PC
 function _rts(x){if(x.created_at){var t=new Date(x.created_at);if(!isNaN(t.getTime()))return t}if(x.d){var u=new Date(x.d+'T23:59:59');if(!isNaN(u.getTime()))return u}return null}
 function _loc(iso){var d=new Date(iso);if(isNaN(d.getTime()))return '';var p=function(v){return('0'+v).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'T'+p(d.getHours())+':'+p(d.getMinutes())}
 window.vBudget=function(){
- if(!ST.mv||ST.mv===1){
-  if(ST.mv!==1){ST.mv=1;api('/rest/v1/stock_moves?select=product_id,delta,created_at&limit=20000').then(function(r){ST.mv=r||[];render()}).catch(function(e){ST.mv=null;ST.err='\u062a\u0639\u0630\u0631 \u062a\u062d\u0645\u064a\u0644 \u062d\u0631\u0643\u0627\u062a \u0627\u0644\u0645\u062e\u0632\u0648\u0646: '+String(e.message||e);render()})}
-  return '<div class="page"><h2>\u0627\u0644\u0645\u064a\u0632\u0627\u0646\u064a\u0629 \u0627\u0644\u0639\u0627\u0645\u0629</h2><div class="box mut">\u062c\u0627\u0631\u064a \u062d\u0633\u0627\u0628 \u0627\u0644\u0645\u0631\u0643\u0632...</div></div>'}
+ if(!Array.isArray(ST.mv)){
+  if(!window.__MVLOAD){window.__MVLOAD=1;setTimeout(function(){window.__MVLOAD=0},8000);
+   api('/rest/v1/stock_moves?select=product_id,delta,created_at&limit=20000').then(function(r){ST.mv=r||[];window.__MVLOAD=0;render()}).catch(function(e){window.__MVLOAD=0;ST.err='تعذر تحميل حركات المخزون: '+String(e&&e.message||e);render()})}
+  return '<div class="page"><h2>الميزانية العامة</h2><div class="box mut">جاري حساب المركز...</div></div>'}
  var cut=X.bgt?new Date(X.bgt):null;
  var after=function(x){if(!cut)return false;var t=_rts(x);return t?t>cut:false};
  var all=cashFlow('a');
