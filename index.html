@@ -112,6 +112,14 @@ font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;direction:rtl;
 .popb{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:34px 18px calc(18px + env(safe-area-inset-bottom,0px));text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff}
 .popb h2{margin:0 0 6px;font-size:19px;color:#fff}
 .popb .mut{margin-bottom:10px;color:#e5e7eb}
+.app{max-width:none;width:100%;overflow-x:hidden}
+.tabbar,.fbar{max-width:none}
+.sheet>div{max-width:720px}
+@media(min-width:600px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:900px){.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;padding:6px 22px}.hrow,.bn{padding-left:22px;padding-right:22px}.page{max-width:1000px;margin-left:auto;margin-right:auto}}
+@media(min-width:1200px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.page .row>.tag{position:static}
+.app{padding-bottom:150px}
 </style><link rel="manifest" href="manifest-customer.json"><meta name="theme-color" content="#1e2380"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="اورفكس"><link rel="icon" type="image/png" sizes="192x192" href="icons/cust-192.png"><link rel="apple-touch-icon" href="icons/cust-apple-180.png"><script src="brand.js"></script><script>(function(){
 var DEF={name:'المختار للتجارة',short:'المختار',primary:'#0f6b4f',accent:'#ffb938',letter:'م',logo:'',logoSm:''};
 var U=window.MK_BRAND||{},B=window.MKB={};for(var k in DEF)B[k]=(U[k]!==undefined&&U[k]!=='')?String(U[k]):DEF[k];
