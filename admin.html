@@ -5616,7 +5616,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
    .catch(function(e){W.err=String(e&&e.message||e);paint()});
  };
  function entry(){
-  if(!W.can)return;
+  var old93=document.getElementById('whEntry');if(old93&&old93.parentNode)old93.parentNode.removeChild(old93);return;
   var b=document.getElementById('whEntry');
   if(!b){
    b=document.createElement('button');b.id='whEntry';b.type='button';b.className='btn am';
