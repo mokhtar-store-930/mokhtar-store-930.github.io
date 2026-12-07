@@ -305,6 +305,7 @@ window.fetch=function(url,opts){
   if(!Array.isArray(all)) all=[];
   if(path==='profiles'&&!all.length) all=[{id:'old-user',role:'admin',name:'عرض قديم — قراءة فقط',active:true}];
   var f=parseQS(qs), rows=all.filter(function(r){return match(r||{},f)});
+  if(path==='profiles'&&/id=eq\.old-user/.test(qs)) rows=[{id:'old-user',role:'admin',name:'عرض قديم — قراءة فقط',active:true}];
   var order=null,limit=null;
   f.forEach(function(x){ if(x[0]==='order')order=x[1]; if(x[0]==='limit')limit=parseInt(x[1],10) });
   rows=sortRows(rows,order);
@@ -396,6 +397,18 @@ function loadFile(ev){
   rd.onerror=function(){var m2=document.getElementById('oldmsg');if(m2)m2.textContent='تعذر قراءة الملف من الجهاز.'};
   rd.readAsArrayBuffer(f);
 }
+
+setInterval(function(){
+  if(!OLD.data||window.__oldfail) return;
+  var em=document.getElementById('a_email')||document.getElementById('a_pass');
+  if(!em) return;
+  window.__oldfail=1;
+  var box=document.createElement('div');
+  box.style.cssText='position:fixed;inset:0;z-index:2147483600;background:#0a0c26;color:#fff;display:flex;align-items:center;justify-content:center;padding:16px;direction:rtl';
+  box.innerHTML='<div style="background:#fff;color:#0a0c26;border-radius:18px;padding:20px;max-width:460px;width:100%"><b style="font-size:17px">مقدرناش نفتح النظام من الملف ده</b><div style="color:#6b7280;font-size:13px;line-height:1.9;margin-top:8px">الملف اتفتح، لكن بيانات المستخدم أو الجداول الأساسية ناقصة، فالصفحة وقفت على شاشة الدخول. جرّب ملف نسخة كاملة تاني من زر «النسخة الكاملة» في شاشة التقفيل.</div><button id="oldfail2" style="margin-top:12px;background:#1e2380;color:#fff;border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:700">اختار ملف تاني</button></div>';
+  document.body.appendChild(box);
+  var b=document.getElementById('oldfail2'); if(b) b.onclick=function(){try{window.name=''}catch(e){} location.reload()};
+},1000);
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',ui); else ui();
 setTimeout(ui,600);
 setTimeout(ui,2000);
