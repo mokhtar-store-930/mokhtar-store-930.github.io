@@ -6552,10 +6552,10 @@ window.vBudget=function(){
   if(!window.__MVLOAD){window.__MVLOAD=1;setTimeout(function(){window.__MVLOAD=0},8000);
    api('/rest/v1/stock_moves?select=product_id,delta,created_at&limit=20000').then(function(r){ST.mv=r||[];window.__MVLOAD=0;render()}).catch(function(e){window.__MVLOAD=0;ST.err='تعذر تحميل حركات المخزون: '+String(e&&e.message||e);render()})}
   return '<div class="page"><h2>الميزانية العامة</h2><div class="box mut">جاري حساب المركز...</div></div>'}
- var cut=X.bgt?new Date(X.bgt):null;
+ var _lk=(X.bgt||'now');if(!X.bgtL||X.bgtL.k!==_lk){if(!window.__BGL){window.__BGL=1;setTimeout(function(){window.__BGL=0},9000);api('/rest/v1/rpc/treasury_ledger',{method:'POST',body:{p_from:null,p_to:X.bgt?String(X.bgt).slice(0,10):null,p_limit:1}}).then(function(r){X.bgtL={k:_lk,d:r||null};window.__BGL=0;render()}).catch(function(e){window.__BGL=0;X.bgtL={k:_lk,d:null};ST.err='تعذر قراءة رصيد الخزينة: '+String(e&&e.message||e);render()})}return '<div class="page"><h2>الميزانية العامة</h2><div class="box mut">جاري حساب المركز...</div></div>'}var cut=X.bgt?new Date(X.bgt):null;
  var after=function(x){if(!cut)return false;var t=_rts(x);return t?t>cut:false};
  
- var S0=X.sales||[],B0=X.buys||[],P0=X.pays||[],E0=X.exps||[],RT0=X.rets||[];var _sm=function(a,f){return a.reduce(function(s,x){return s+Number(f(x)||0)},0)};var cashNow=_sm(S0,function(x){return x.cancelled?0:x.paid})+_sm(P0.filter(function(x){return x.kind==='c'}),function(x){return x.amount})- _sm(B0,function(x){return x.cancelled?0:x.paid})-_sm(P0.filter(function(x){return x.kind==='s'}),function(x){return x.amount})-_sm(E0,function(x){return x.amount})-_sm(RT0.filter(function(x){return x.kind==='s'&&x.refund==='cash'}),function(x){return x.total});
+ var cashNow=(X.bgtL&&X.bgtL.d&&X.bgtL.d.balance_all!=null)?Number(X.bgtL.d.balance_all):0;
  var dIn=0,dOut=0,dRecv=0,dPay=0,dInv=0;
  (X.sales||[]).forEach(function(x){if(x.cancelled||!after(x))return;dIn+=Number(x.paid||0);dRecv+=Number(x.total||0)-Number(x.paid||0)});
  (X.buys||[]).forEach(function(x){if(x.cancelled||!after(x))return;dOut+=Number(x.paid||0);dPay+=Number(x.total||0)-Number(x.paid||0)});
