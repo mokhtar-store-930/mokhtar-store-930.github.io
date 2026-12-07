@@ -5640,14 +5640,15 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
 /* purchase invoice OCR reader removed from the UI */
 (function(){
  function kill(){
-  ['ocrEntry','ocrTop'].forEach(function(id){var e=document.getElementById(id);if(e&&e.parentNode)e.parentNode.removeChild(e)});
-  var r=document.getElementById('ocrTopRow');
-  if(r){var b=r.querySelector('#ocrTop');if(b&&b.parentNode)b.parentNode.removeChild(b)}
+  var ids=['ocrEntry','ocrTop'];
+  for(var i=0;i<ids.length;i++){var e=document.getElementById(ids[i]);if(e&&e.parentNode)e.parentNode.removeChild(e)}
+  var all=document.querySelectorAll('[data-a="ocropen"],[data-a="OCRFile"],label[for="ocrf"],#ocrf');
+  for(var j=0;j<all.length;j++){var n=all[j];if(n&&n.parentNode)n.parentNode.removeChild(n)}
  }
- var t=null;function later(){if(t)clearTimeout(t);t=setTimeout(kill,150)}
- try{new MutationObserver(later).observe(document.body,{childList:true,subtree:true})}catch(e){}
- document.addEventListener('click',function(){later()},true);
- setTimeout(kill,500);setTimeout(kill,1500);
+ kill();
+ setInterval(kill,400);
+ try{new MutationObserver(kill).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ document.addEventListener('click',kill,true);
 })();
 </script>
 </body></html>
