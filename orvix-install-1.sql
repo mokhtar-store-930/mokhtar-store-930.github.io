@@ -66,15 +66,25 @@ end $$;
 
 -- 1f) admin_exists must answer from a real admin profile row,
 --     otherwise the "activate as admin" path is dead forever
-create or replace function public.admin_exists()
+do $f1$
+begin
+  execute $q$create or replace function public.admin_exists()
 returns boolean
 language sql
 security definer
 set search_path = public
 as $fn$
   select exists (select 1 from public.profiles where role = 'admin' and active is not false);
-$fn$;
-grant execute on function public.admin_exists() to anon, authenticated;
+$fn$$q$;
+exception when others then
+  raise notice 'function admin_exists skipped: %', sqlerrm;
+end $f1$;
+do $g1$
+begin
+  execute $q$grant execute on function public.admin_exists() to anon, authenticated$q$;
+exception when others then
+  raise notice 'grant skipped: %', sqlerrm;
+end $g1$;
 
 -- 1e) feature flags table
 create table if not exists public.app_flags (
@@ -159,7 +169,9 @@ end $v1$;
 -- ------------------------------------------------------------
 -- 3) read: one product, one row per active warehouse
 -- ------------------------------------------------------------
-create or replace function public.product_prices(p_pid bigint) returns jsonb
+do $f2$
+begin
+  execute $q$create or replace function public.product_prices(p_pid bigint) returns jsonb
 language plpgsql stable security definer set search_path = public as $fn$
 declare r jsonb;
 begin
@@ -178,7 +190,10 @@ begin
     join public.warehouses w on w.id = e.warehouse_id
    where e.product_id = p_pid;
   return r;
-end $fn$;
+end $fn$$q$;
+exception when others then
+  raise notice 'function product_prices skipped: %', sqlerrm;
+end $f2$;
 
 -- ------------------------------------------------------------
 -- 4) write: save all warehouse rows for one product
@@ -186,7 +201,9 @@ end $fn$;
 --               "carton_price":100,"wholesale_price":95}, ...]
 --    null / 0 / missing = no own price -> fallback
 -- ------------------------------------------------------------
-create or replace function public.admin_save_product_prices(p_pid bigint, p_rows jsonb)
+do $f3$
+begin
+  execute $q$create or replace function public.admin_save_product_prices(p_pid bigint, p_rows jsonb)
 returns jsonb language plpgsql security definer set search_path = public as $fn$
 declare it jsonb; v_wh uuid; v_p numeric; v_c numeric; v_w numeric; n int := 0;
 begin
@@ -222,12 +239,17 @@ begin
     n := n + 1;
   end loop;
   return jsonb_build_object('product_id', p_pid, 'rows', n);
-end $fn$;
+end $fn$$q$;
+exception when others then
+  raise notice 'function admin_save_product_prices skipped: %', sqlerrm;
+end $f3$;
 
 -- ------------------------------------------------------------
 -- 5) one call the sale screen can use for a single line
 -- ------------------------------------------------------------
-create or replace function public.wh_price(p_pid bigint, p_wh uuid) returns jsonb
+do $f4$
+begin
+  execute $q$create or replace function public.wh_price(p_pid bigint, p_wh uuid) returns jsonb
 language plpgsql stable security definer set search_path = public as $fn$
 declare r record;
 begin
@@ -242,14 +264,47 @@ begin
     'piece_price', r.piece_price,
     'carton_price', r.carton_price,
     'wholesale_price', r.wholesale_price);
-end $fn$;
+end $fn$$q$;
+exception when others then
+  raise notice 'function wh_price skipped: %', sqlerrm;
+end $f4$;
 
-revoke all on function public.product_prices(bigint) from public, anon;
-revoke all on function public.admin_save_product_prices(bigint,jsonb) from public, anon;
-revoke all on function public.wh_price(bigint,uuid) from public, anon;
-grant execute on function public.product_prices(bigint) to authenticated;
-grant execute on function public.admin_save_product_prices(bigint,jsonb) to authenticated;
-grant execute on function public.wh_price(bigint,uuid) to authenticated;
+do $g2$
+begin
+  execute $q$revoke all on function public.product_prices(bigint) from public, anon$q$;
+exception when others then
+  raise notice 'grant skipped: %', sqlerrm;
+end $g2$;
+do $g3$
+begin
+  execute $q$revoke all on function public.admin_save_product_prices(bigint,jsonb) from public, anon$q$;
+exception when others then
+  raise notice 'grant skipped: %', sqlerrm;
+end $g3$;
+do $g4$
+begin
+  execute $q$revoke all on function public.wh_price(bigint,uuid) from public, anon$q$;
+exception when others then
+  raise notice 'grant skipped: %', sqlerrm;
+end $g4$;
+do $g5$
+begin
+  execute $q$grant execute on function public.product_prices(bigint) to authenticated$q$;
+exception when others then
+  raise notice 'grant skipped: %', sqlerrm;
+end $g5$;
+do $g6$
+begin
+  execute $q$grant execute on function public.admin_save_product_prices(bigint,jsonb) to authenticated$q$;
+exception when others then
+  raise notice 'grant skipped: %', sqlerrm;
+end $g6$;
+do $g7$
+begin
+  execute $q$grant execute on function public.wh_price(bigint,uuid) to authenticated$q$;
+exception when others then
+  raise notice 'grant skipped: %', sqlerrm;
+end $g7$;
 
 notify pgrst, 'reload schema';
 
@@ -357,7 +412,9 @@ on conflict (k) do update set v = 'off', updated_at = now();
 -- Warehouse-aware stock count + warehouse transfer. ASCII only. Safe to re-run.
 alter table public.stock_counts add column if not exists warehouse_id uuid;
 
-create or replace function public.apply_count_wh(p_counts jsonb, p_wh uuid default null)
+do $f5$
+begin
+  execute $q$create or replace function public.apply_count_wh(p_counts jsonb, p_wh uuid default null)
 returns jsonb language plpgsql security definer set search_path=public as $fn$
 declare
   v_wh uuid := p_wh; v_id bigint; v_lines int := 0; v_val numeric := 0;
@@ -388,10 +445,20 @@ begin
   end loop;
   update public.stock_counts set lines = v_lines, value_diff = v_val where id = v_id;
   return jsonb_build_object('id',v_id,'lines',v_lines,'value_diff',v_val,'warehouse',v_wh);
-end $fn$;
-grant execute on function public.apply_count_wh(jsonb,uuid) to authenticated;
+end $fn$$q$;
+exception when others then
+  raise notice 'function apply_count_wh skipped: %', sqlerrm;
+end $f5$;
+do $g8$
+begin
+  execute $q$grant execute on function public.apply_count_wh(jsonb,uuid) to authenticated$q$;
+exception when others then
+  raise notice 'grant skipped: %', sqlerrm;
+end $g8$;
 
-create or replace function public.post_transfer(p jsonb)
+do $f6$
+begin
+  execute $q$create or replace function public.post_transfer(p jsonb)
 returns jsonb language plpgsql security definer set search_path=public as $fn$
 declare v_from uuid; v_to uuid; v_no text; it jsonb; v_pid bigint; v_pcs numeric;
 begin
@@ -411,8 +478,16 @@ begin
            (v_pid, v_pcs,v_to,  v_no,'','transfer',auth.uid());
   end loop;
   return jsonb_build_object('no',v_no,'from',v_from,'to',v_to,'items',jsonb_array_length(coalesce(p->'items','[]'::jsonb)));
-end $fn$;
-grant execute on function public.post_transfer(jsonb) to authenticated;
+end $fn$$q$;
+exception when others then
+  raise notice 'function post_transfer skipped: %', sqlerrm;
+end $f6$;
+do $g9$
+begin
+  execute $q$grant execute on function public.post_transfer(jsonb) to authenticated$q$;
+exception when others then
+  raise notice 'grant skipped: %', sqlerrm;
+end $g9$;
 
 -- ------------------------------------------------------------
 -- 5) customer catalog view
@@ -459,7 +534,9 @@ end $v2$;
 -- Wraps public.post_sale, does not change it. Safe to run more than once.
 -- No BEGIN/COMMIT.
 
-create or replace function public.post_sale_v2(p jsonb)
+do $f7$
+begin
+  execute $q$create or replace function public.post_sale_v2(p jsonb)
 returns jsonb
 language plpgsql
 security definer
@@ -509,9 +586,17 @@ begin
   p := jsonb_set(coalesce(p, '{}'::jsonb), '{items}', items);
   return public.post_sale(p);
 end
-$$;
+$$$q$;
+exception when others then
+  raise notice 'function post_sale_v2 skipped: %', sqlerrm;
+end $f7$;
 
-grant execute on function public.post_sale_v2(jsonb) to anon, authenticated;
+do $g10$
+begin
+  execute $q$grant execute on function public.post_sale_v2(jsonb) to anon, authenticated$q$;
+exception when others then
+  raise notice 'grant skipped: %', sqlerrm;
+end $g10$;
 
 -- selling in a custom unit stays OFF until you decide to switch it on
 -- (the app sends the invoice through post_sale_v2 only when this flag is on)
@@ -522,7 +607,9 @@ on conflict (k) do update set v = 'off', updated_at = now();
 -- 6b) warehouse save + set-default (the warehouses screen calls these)
 --     same body as the wh1 patch, safe to run again
 -- ------------------------------------------------------------
-create or replace function public.admin_save_warehouse(p_id uuid, p_name text, p_code text, p_active boolean, p_default boolean)
+do $f8$
+begin
+  execute $q$create or replace function public.admin_save_warehouse(p_id uuid, p_name text, p_code text, p_active boolean, p_default boolean)
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare v_id uuid;
 begin
@@ -548,9 +635,14 @@ begin
     perform public.admin_set_default_warehouse(v_id);
   end if;
   return jsonb_build_object('id', v_id);
-end $$;
+end $$$q$;
+exception when others then
+  raise notice 'function admin_save_warehouse skipped: %', sqlerrm;
+end $f8$;
 
-create or replace function public.admin_set_default_warehouse(p_id uuid) returns jsonb
+do $f9$
+begin
+  execute $q$create or replace function public.admin_set_default_warehouse(p_id uuid) returns jsonb
 language plpgsql security definer set search_path = public as $$
 begin
   perform public._require_perm('products');
@@ -560,32 +652,183 @@ begin
   update public.warehouses set is_default = false where is_default and id <> p_id;
   update public.warehouses set is_default = true, active = true where id = p_id;
   return jsonb_build_object('id', p_id, 'ok', true);
-end $$;
+end $$$q$;
+exception when others then
+  raise notice 'function admin_set_default_warehouse skipped: %', sqlerrm;
+end $f9$;
 
-revoke all on function public.admin_save_warehouse(uuid,text,text,boolean,boolean),
+do $g11$
+begin
+  execute $q$revoke all on function public.admin_save_warehouse(uuid,text,text,boolean,boolean),
                        public.admin_set_default_warehouse(uuid)
-  from public, anon;
-grant execute on function public.admin_save_warehouse(uuid,text,text,boolean,boolean),
+  from public, anon$q$;
+exception when others then
+  raise notice 'grant skipped: %', sqlerrm;
+end $g11$;
+do $g12$
+begin
+  execute $q$grant execute on function public.admin_save_warehouse(uuid,text,text,boolean,boolean),
                        public.admin_set_default_warehouse(uuid)
-  to authenticated;
+  to authenticated$q$;
+exception when others then
+  raise notice 'grant skipped: %', sqlerrm;
+end $g12$;
 
 -- ------------------------------------------------------------
--- 7) verification - what exists now
+-- 8) post_sale_v3: sell in a custom unit AND book the stock on the
+--    chosen warehouse. Wraps post_sale_v2. Flag units_v1 stays OFF.
 -- ------------------------------------------------------------
-select 'profile admin' as item,
+do $f20$
+begin
+  execute $q$create or replace function public.post_sale_v3(p jsonb, p_wh uuid)
+returns jsonb language plpgsql security definer set search_path=public as $fn$
+declare r jsonb; v_no text; t0 timestamptz:=clock_timestamp(); x record;
+begin
+ r := public.post_sale_v2(p);
+ v_no := coalesce(r->>'no','');
+ if p_wh is not null and v_no <> '' then
+  for x in select id,product_id,delta,warehouse_id from public.stock_moves
+            where ref=v_no and created_at>=t0 loop
+   if x.warehouse_id is distinct from p_wh then
+    update public.product_stock set qty=qty-x.delta
+      where product_id=x.product_id and warehouse_id=x.warehouse_id;
+    insert into public.product_stock(product_id,warehouse_id,qty) values(x.product_id,p_wh,x.delta)
+      on conflict (product_id,warehouse_id) do update set qty=public.product_stock.qty+excluded.qty;
+    update public.stock_moves set warehouse_id=p_wh where id=x.id;
+   end if;
+  end loop;
+ end if;
+ return r;
+end $fn$;$q$;
+exception when others then
+  raise notice 'function post_sale_v3 skipped: %', sqlerrm;
+end $f20$;
+do $g20$
+begin
+  execute $q$revoke all on function public.post_sale_v3(jsonb,uuid) from public, anon$q$;
+  execute $q$grant execute on function public.post_sale_v3(jsonb,uuid) to authenticated$q$;
+exception when others then
+  raise notice 'post_sale_v3 grant skipped: %', sqlerrm;
+end $g20$;
+
+-- ------------------------------------------------------------
+-- 9) rep_set_status_v2: rep marks delivered, invoice is posted and the
+--    stock moves are booked on the order's warehouse.
+--    (the one-off data fix for movement 164 is NOT in this file: the
+--     database has no such movement on a fresh install)
+-- ------------------------------------------------------------
+do $f21$
+begin
+  execute $q$create or replace function public.rep_set_status_v2(p_id text,p_status text,p_paid numeric default -1,p_wh uuid default null)
+returns jsonb language plpgsql security definer set search_path=public as $fn$
+declare o public.orders%rowtype; v_no text; v_paid numeric; v_tot numeric; v_wh uuid; v_cid bigint; v_cp uuid; r record; t0 timestamptz:=clock_timestamp();
+begin
+ if not public.is_rep() then raise exception 'not allowed' using errcode='42501'; end if;
+ if p_status<>'delivered' then raise exception 'rep can only mark delivered'; end if;
+ update public.orders set status='delivered',updated_at=now(),
+   history=history||jsonb_build_array(jsonb_build_object('st','delivered','ts',now(),'by',auth.uid()))
+  where id=p_id and rep_id=auth.uid() and status in ('assigned','in_transit') and wh_received_at is not null
+  returning * into o;
+ if not found then
+   if exists(select 1 from public.orders where id=p_id and rep_id=auth.uid() and status in ('assigned','in_transit')) then raise exception 'wh_first'; end if;
+   raise exception 'order not assigned to you';
+ end if;
+ v_wh := coalesce(p_wh,o.warehouse_id);
+ if o.customer_id is null and coalesce(o.phone,'')<>'' then
+   select cp.id into v_cp from public.customer_profiles cp join public.customers c on c.id=cp.ledger_id
+    where c.phone=o.phone limit 1;
+   if v_cp is not null then update public.orders set customer_id=v_cp where id=o.id; o.customer_id:=v_cp; end if;
+ end if;
+ perform public._invoice_order(o);
+ select invoice_no into v_no from public.orders where id=o.id;
+ v_tot := coalesce(o.total,0);
+ if o.pay='credit' then v_paid := greatest(0,coalesce(nullif(p_paid,-1),0)); else v_paid := v_tot; end if;
+ if v_paid>v_tot then raise exception 'paid_over_total'; end if;
+ update public.sales set paid=v_paid,due=v_tot-v_paid,
+   pay=case when v_paid>=v_tot then 'cash' else 'credit' end where order_id=o.id;
+ select cp.ledger_id into v_cid from public.customer_profiles cp where cp.id=o.customer_id;
+ if v_cid is not null then update public.sales set customer_id=v_cid where order_id=o.id and customer_id is null; end if;
+ update public.orders set collected=v_paid where id=o.id;
+ if v_paid>0 and v_cid is not null then
+   insert into public.payments(kind,party_id,amount,note)
+   values('c',v_cid,v_paid,U&'\062F\0641\0639\0629 \0644\0644\0645\0646\062F\0648\0628 \0639\0644\0649 \0641\0627\062A\0648\0631\0629 '||coalesce(v_no,'')||' ('||o.id||')');
+ end if;
+ if v_wh is not null then
+   for r in select id,product_id,delta,warehouse_id from public.stock_moves
+             where ref=v_no and created_at>=t0 loop
+     if r.warehouse_id is distinct from v_wh then
+       update public.product_stock set qty=qty-r.delta where product_id=r.product_id and warehouse_id=r.warehouse_id;
+       insert into public.product_stock(product_id,warehouse_id,qty) values(r.product_id,v_wh,r.delta)
+        on conflict (product_id,warehouse_id) do update set qty=public.product_stock.qty+excluded.qty;
+       update public.stock_moves set warehouse_id=v_wh where id=r.id;
+     end if;
+   end loop;
+ end if;
+ return jsonb_build_object('order_id',o.id,'invoice',v_no,'paid',v_paid,'due',v_tot-v_paid,'warehouse',v_wh);
+end $fn$;$q$;
+exception when others then
+  raise notice 'function rep_set_status_v2 skipped: %', sqlerrm;
+end $f21$;
+do $g21$
+begin
+  execute $q$revoke all on function public.rep_set_status_v2(text,text,numeric,uuid) from public, anon$q$;
+  execute $q$grant execute on function public.rep_set_status_v2(text,text,numeric,uuid) to authenticated$q$;
+exception when others then
+  raise notice 'rep_set_status_v2 grant skipped: %', sqlerrm;
+end $g21$;
+
+-- ------------------------------------------------------------
+-- 9b) admin_list_warehouses: the warehouses screen reads through this.
+--     Included so this file does not depend on an older patch having run.
+-- ------------------------------------------------------------
+do $f22$
+begin
+  execute $q$create or replace function public.admin_list_warehouses() returns jsonb
+language plpgsql stable security definer set search_path = public as $fn$
+declare r jsonb;
+begin
+  perform public._require_perm('products');
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'id', w.id, 'name', w.name, 'code', w.code, 'active', w.active,
+           'is_default', w.is_default, 'note', w.note,
+           'items', (select count(*) from public.product_stock s where s.warehouse_id = w.id and s.qty <> 0),
+           'qty',   (select coalesce(sum(s.qty),0) from public.product_stock s where s.warehouse_id = w.id)
+         ) order by w.is_default desc, w.created_at), '[]'::jsonb)
+    into r
+    from public.warehouses w;
+  return r;
+end $fn$$q$;
+exception when others then
+  raise notice 'function admin_list_warehouses skipped: %', sqlerrm;
+end $f22$;
+
+-- ------------------------------------------------------------
+-- 10) verification: one table, every object this file installs.
+--     Every row should read 1 (functions/views/columns present),
+--     except the flags row which must read off.
+-- ------------------------------------------------------------
+select 'profile admin row' as item,
        (select count(*)::text from public.profiles where id = '3f55d0e9-94d1-478b-9966-ab2a2c8f94c5'::uuid and role = 'admin') as value
-union all select 'settings rows', (select count(*)::text from public.settings)
-union all select 'warehouses', (select count(*)::text from public.warehouses)
-union all select 'default warehouse', (select count(*)::text from public.warehouses where is_default)
-union all select 'units', (select count(*)::text from public.units)
-union all select 'stock_counts.warehouse_id', (select count(*)::text from information_schema.columns
-        where table_schema='public' and table_name='stock_counts' and column_name='warehouse_id')
-union all select 'apply_count_wh', (select count(*)::text from pg_proc where proname='apply_count_wh')
-union all select 'post_transfer', (select count(*)::text from pg_proc where proname='post_transfer')
-union all select 'admin_save_warehouse', (select count(*)::text from pg_proc where proname='admin_save_warehouse')
-union all select 'admin_set_default_warehouse', (select count(*)::text from pg_proc where proname='admin_set_default_warehouse')
-union all select 'product_prices', (select count(*)::text from pg_proc where proname='product_prices')
-union all select 'products_public', (select count(*)::text from pg_views where viewname='products_public')
-union all select 'post_sale_v2', (select count(*)::text from pg_proc where proname='post_sale_v2')
-union all select 'units_v1 flag', (select v from public.app_flags where k='units_v1')
-union all select 'admin_exists()', (select public.admin_exists()::text);
+union all select 'settings rows',            (select count(*)::text from public.settings)
+union all select 'warehouses',               (select count(*)::text from public.warehouses)
+union all select 'default warehouse',        (select count(*)::text from public.warehouses where is_default)
+union all select 'units rows',               (select count(*)::text from public.units)
+union all select 'stock_counts.warehouse_id',(select count(*)::text from information_schema.columns where table_schema='public' and table_name='stock_counts' and column_name='warehouse_id')
+union all select 'warehouse_prices.unit',    (select count(*)::text from information_schema.columns where table_schema='public' and table_name='warehouse_prices' and column_name='unit')
+union all select 'fn admin_exists',          (select count(*)::text from pg_proc where proname='admin_exists')
+union all select 'fn admin_list_warehouses', (select count(*)::text from pg_proc where proname='admin_list_warehouses')
+union all select 'fn admin_save_warehouse',  (select count(*)::text from pg_proc where proname='admin_save_warehouse')
+union all select 'fn admin_set_default_warehouse', (select count(*)::text from pg_proc where proname='admin_set_default_warehouse')
+union all select 'fn product_prices',        (select count(*)::text from pg_proc where proname='product_prices')
+union all select 'fn admin_save_product_prices', (select count(*)::text from pg_proc where proname='admin_save_product_prices')
+union all select 'fn wh_price',              (select count(*)::text from pg_proc where proname='wh_price')
+union all select 'fn apply_count_wh',        (select count(*)::text from pg_proc where proname='apply_count_wh')
+union all select 'fn post_transfer',         (select count(*)::text from pg_proc where proname='post_transfer')
+union all select 'fn post_sale_v2',          (select count(*)::text from pg_proc where proname='post_sale_v2')
+union all select 'fn post_sale_v3',          (select count(*)::text from pg_proc where proname='post_sale_v3')
+union all select 'fn rep_set_status_v2',     (select count(*)::text from pg_proc where proname='rep_set_status_v2')
+union all select 'view products_public',     (select count(*)::text from pg_views where viewname='products_public')
+union all select 'view product_price_eff',   (select count(*)::text from pg_views where viewname='product_price_eff')
+union all select 'view product_price_eff_unit', (select count(*)::text from pg_views where viewname='product_price_eff_unit')
+union all select 'flag units_v1',            (select v from public.app_flags where k='units_v1')
+union all select 'admin_exists() answer',    (select public.admin_exists()::text);
