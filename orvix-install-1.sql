@@ -468,15 +468,61 @@ $$;
 
 grant execute on function public.post_sale_v2(jsonb) to anon, authenticated;
 
-insert into public.app_flags (k, v) values ('units_v1', 'on')
-on conflict (k) do update set v = 'on', updated_at = now();
-
--- after this runs, the app allows selling in a custom unit and sends the
--- invoice through post_sale_v2 (pieces stay correct in stock).
-
 -- selling in a custom unit stays OFF until you decide to switch it on
+-- (the app sends the invoice through post_sale_v2 only when this flag is on)
 insert into public.app_flags (k, v) values ('units_v1', 'off')
 on conflict (k) do update set v = 'off', updated_at = now();
+
+-- ------------------------------------------------------------
+-- 6b) warehouse save + set-default (the warehouses screen calls these)
+--     same body as the wh1 patch, safe to run again
+-- ------------------------------------------------------------
+create or replace function public.admin_save_warehouse(p_id uuid, p_name text, p_code text, p_active boolean, p_default boolean)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare v_id uuid;
+begin
+  perform public._require_perm('products');
+  if coalesce(trim(p_name),'') = '' then raise exception 'bad name'; end if;
+  if coalesce(trim(p_code),'') = '' then raise exception 'bad code'; end if;
+  if p_id is null then
+    insert into public.warehouses (name, code, active, is_default)
+    values (trim(p_name), upper(trim(p_code)), coalesce(p_active,true), false)
+    returning id into v_id;
+    insert into public.product_stock (product_id, warehouse_id, qty)
+    select p.id, v_id, 0 from public.products p
+    on conflict (product_id, warehouse_id) do nothing;
+  else
+    update public.warehouses
+       set name = trim(p_name), code = upper(trim(p_code)),
+           active = coalesce(p_active, active)
+     where id = p_id
+     returning id into v_id;
+    if v_id is null then raise exception 'unknown warehouse'; end if;
+  end if;
+  if coalesce(p_default,false) then
+    perform public.admin_set_default_warehouse(v_id);
+  end if;
+  return jsonb_build_object('id', v_id);
+end $$;
+
+create or replace function public.admin_set_default_warehouse(p_id uuid) returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public._require_perm('products');
+  if not exists (select 1 from public.warehouses where id = p_id) then
+    raise exception 'unknown warehouse';
+  end if;
+  update public.warehouses set is_default = false where is_default and id <> p_id;
+  update public.warehouses set is_default = true, active = true where id = p_id;
+  return jsonb_build_object('id', p_id, 'ok', true);
+end $$;
+
+revoke all on function public.admin_save_warehouse(uuid,text,text,boolean,boolean),
+                       public.admin_set_default_warehouse(uuid)
+  from public, anon;
+grant execute on function public.admin_save_warehouse(uuid,text,text,boolean,boolean),
+                       public.admin_set_default_warehouse(uuid)
+  to authenticated;
 
 -- ------------------------------------------------------------
 -- 7) verification - what exists now
@@ -491,6 +537,8 @@ union all select 'stock_counts.warehouse_id', (select count(*)::text from inform
         where table_schema='public' and table_name='stock_counts' and column_name='warehouse_id')
 union all select 'apply_count_wh', (select count(*)::text from pg_proc where proname='apply_count_wh')
 union all select 'post_transfer', (select count(*)::text from pg_proc where proname='post_transfer')
+union all select 'admin_save_warehouse', (select count(*)::text from pg_proc where proname='admin_save_warehouse')
+union all select 'admin_set_default_warehouse', (select count(*)::text from pg_proc where proname='admin_set_default_warehouse')
 union all select 'product_prices', (select count(*)::text from pg_proc where proname='product_prices')
 union all select 'products_public', (select count(*)::text from pg_views where viewname='products_public')
 union all select 'post_sale_v2', (select count(*)::text from pg_proc where proname='post_sale_v2')
