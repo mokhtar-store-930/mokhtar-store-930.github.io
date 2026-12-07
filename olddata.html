@@ -354,7 +354,58 @@ window.fetch=function(url,opts){
     if(fn==='treasury_ledger') return respond({rows:[],closing:0,opening:0,complete:true,total_in:0,total_out:0,balance_ip:0,balance_vf:0,balance_all:0,balance_cash:0});
     if(/^admin_list_closings/.test(fn)) return respond([]);
     if(/^rep_payment_state/.test(fn)) return respond({order_id:'',pay:'',collected:0,unlinked:false,recorded_on_account:false});
-    return respond({});
+    /* patch121: read-only answers computed from the opened backup file */
+    var o121T=function(t){var a=(OLD.data||{})[t];return Array.isArray(a)?a:[]};
+    var o121N=function(v){var x=Number(v);return isFinite(x)?x:0};
+    if(fn==='admin_item_card'){
+      var o121b={};try{o121b=JSON.parse(String(opts.body||'{}'))}catch(e){}
+      var o121pid=String(o121b.p_pid);
+      var o121pr=null;o121T('products').forEach(function(x){if(String(x.id)===o121pid)o121pr=x});
+      if(!o121pr)return respond({error:'الصنف ده مش موجود في النسخة المفتوحة'});
+      var o121cn={},o121sn={};
+      o121T('customer_balances').forEach(function(c){o121cn[String(c.id)]=c.name||''});
+      o121T('customer_profiles').forEach(function(c){o121cn[String(c.id)]=c.name||'';if(c.ledger_id!=null)o121cn[String(c.ledger_id)]=c.name||''});
+      o121T('suppliers').forEach(function(c){o121sn[String(c.id)]=c.name||''});
+      var o121rows=[],o121sold=0,o121bought=0,o121now=Date.now(),o121d90=90*86400000;
+      var o121pcs=function(l){return String(l.u||'p')==='c'?(o121N(l.pcs)||o121N(o121pr.per)||1):1};
+      var o121add=function(s,kind,party,docf){
+        if(String(s.cancelled)==='true')return;
+        var t=Date.parse(s.created_at||s.d||'')||0;
+        (s.items||[]).forEach(function(l){
+          if(String(l.pid)!==o121pid)return;
+          var qp=o121N(l.q)*o121pcs(l);
+          if(o121now-t<o121d90){if(kind==='sale')o121sold+=qp;else if(kind==='buy')o121bought+=qp}
+          o121rows.push({kind:kind,ref:s.no||('#'+s.id),q:o121N(l.q),u:l.u||'p',price:o121N(l.price),d:s.d||'',party:party,doc_id:docf(s),t:t});
+        });
+      };
+      o121T('sales').forEach(function(s){o121add(s,'sale',o121cn[String(s.customer_id)]||'كاش',function(x){return x.id})});
+      o121T('buys').forEach(function(s){o121add(s,'buy',o121sn[String(s.supplier_id)]||'مورد',function(x){return x.id})});
+      o121T('returns').forEach(function(r){
+        var kb=String(r.kind||'s')==='b';
+        o121add(r,kb?'bret':'sret',kb?(o121sn[String(r.party_id)]||'مورد'):(o121cn[String(r.party_id)]||'كاش'),function(x){return kb?(x.source_buy_id||x.id):(x.source_sale_id||x.id)});
+      });
+      o121rows.sort(function(a,b){return b.t-a.t});
+      return respond({product:o121pr,rows:o121rows,sold90:o121sold,bought90:o121bought});
+    }
+    if(fn==='admin_list_users')return respond(o121T('profiles').map(function(p){return {id:p.id,name:p.name||'',email:p.email||'',phone:p.phone||'',role:p.role||'',perms:p.perms||[],commission:p.commission||0,active:p.active!==false,last_sign_in:p.last_sign_in||null,shop:p.shop||'',gov:p.gov||'',activity:p.activity||''}}));
+    if(fn==='admin_list_warehouses')return respond(o121T('warehouses'));
+    if(fn==='admin_list_invites')return respond([]);
+    if(fn==='admin_list_backups')return respond([]);
+    if(fn==='admin_list_payment_requests')return respond([]);
+    if(fn==='admin_rep_custody')return respond({reps:o121T('profiles').filter(function(p){return p.role==='rep'}),collections:[],handins:[]});
+    if(fn==='admin_db_usage')return respond({});
+    if(fn==='admin_product_stats')return respond({});
+    if(fn==='product_prices')return respond([]);
+    if(fn==='shift54_list')return respond([]);
+    if(fn==='shift54_report')return respond({});
+    if(fn==='shift56_search')return respond({rows:[],cashiers:[],has_more:false});
+    if(fn==='admin_print_preferences68')return respond({});
+    if(fn==='get_invoice_print_options74')return respond({sales_copies:1,purchase_copies:1,color_mode:'color'});
+    if(fn==='get_user_print_preferences')return respond({});
+    if(fn==='dunning_config'){var o121st=o121T('settings')[0]||{};return respond({days:o121N(o121st.dunning_days)||30,amount:o121N(o121st.dunning_amount)||500})}
+    if(fn==='admin_invoice_print_options74')return respond({});
+    if(fn==='admin_export57')return respond({app:'almokhtar',export_version:57,tables:OLD.data||{},auth_users_metadata:[],ts:Date.now()});
+    return respond({message:'وضع العرض القديم — قراءة فقط: مفيش تعديل أو حفظ أو تقفيل مسموح من هنا'},403);
   }
   if(method!=='GET') return respond({message:'عرض بيانات قديمة — قراءة فقط: مفيش أي تعديل أو حفظ مسموح'},403);
   var all=(OLD.data&&OLD.data[path])||[];
@@ -4132,7 +4183,7 @@ function vItemCard(){var q=(RR.cq||'').trim();
   return '<div class="box mut">كارت الصنف: كل حركات صنف واحد (بيع وشراء ومرتجعات) بالتواريخ والتكلفة. اختار الصنف:</div><input id="rcq" placeholder="ابحث بالاسم أو الباركود" value="'+esc(RR.cq||'')+'" style="margin:8px 0">'+(l.map(function(p){return '<div class="box" style="padding:12px;cursor:pointer" data-a="xcard" data-id="'+p.id+'"><div class="row"><b class="sp">'+esc(p.name)+'</b><span class="mut">'+n(p.stock)+' قطعة</span></div><div class="mut">'+esc(p.cat)+' • قطعة '+n(p.piece_price)+' • كرتونة '+n(p.carton_price)+'</div></div>'}).join('')||(q?'<div class="empty">مفيش صنف بالاسم ده</div>':''))}
  var c=RR.card;if(!c)return '<button class="pill" style="background:#1e2380;border:0;margin-bottom:10px" data-a="xcardback">‹ صنف تاني</button><div class="empty">جاري تحميل كارت الصنف…</div>';
  if(c.error)return '<button class="pill" style="background:#1e2380;border:0;margin-bottom:10px" data-a="xcardback">‹ صنف تاني</button><div class="err">'+esc(c.error)+'</div>';
- var p=c.product,per=Number(p.per||1),stock=Number(p.stock||0),cartons=Math.floor(stock/per),rem=stock%per;
+ var p=c.product;if(!p)return '<button class="pill" style="background:#1e2380;border:0;margin-bottom:10px" data-a="xcardback">‹ صنف تاني</button><div class="mut" style="padding:16px">كارت الصنف ده مش متاح في وضع العرض.</div>';var per=Number(p.per||1)||1,stock=Number(p.stock||0),cartons=Math.floor(stock/per),rem=stock%per;
  var K={sale:'بيع',buy:'شراء',sret:'مرتجع بيع',bret:'مرتجع شراء'};
  var rows=(c.rows||[]).map(function(r){var tap=r.kind==='sale'||r.kind==='buy';return '<div class="box" style="padding:12px'+(tap?';cursor:pointer':'')+'"'+(tap?' data-a="xdoc" data-k="'+(r.kind==='sale'?'s':'b')+'" data-id="'+r.doc_id+'"':'')+'><div class="row"><b class="sp">'+K[r.kind]+' '+esc(r.ref||'')+'</b><b>'+n(r.q*r.price)+' ج</b></div><div class="mut">'+esc(r.d||'')+' • '+esc(r.party||'')+' • '+n(r.q)+' '+(r.u==='c'?'كرتونة':'قطعة')+' × '+n(r.price)+' ج'+(tap?' • اضغط لفتح الفاتورة':'')+'</div></div>'}).join('');
  return '<button class="pill" style="background:#1e2380;border:0;margin-bottom:10px" data-a="xcardback">‹ صنف تاني</button><div class="box"><div class="row"><b class="sp">'+esc(p.name)+'</b><span class="st '+(stock<=0?'s-cancelled':'s-delivered')+'">'+(stock<=0?'نفد':'متوفر')+'</span></div><div class="mut">'+esc(p.cat||'')+'</div><div class="hr"></div><div class="row"><span class="sp">المخزون</span><b>'+n(stock)+' قطعة'+(per>1?' ('+n(cartons)+' كرتونة'+(rem?' + '+n(rem)+' قطعة':'')+')':'')+'</b></div><div class="row"><span class="sp">التكلفة</span><b>'+n(p.cost)+' ج / قطعة'+(per>1?' • '+n(p.cost*per)+' ج / كرتونة':'')+'</b></div><div class="row"><span class="sp">سعر البيع</span><b>قطعة '+n(typeof WP==='function'?WP(p,'p'):p.piece_price)+' ج • كرتونة '+n(typeof WP==='function'?WP(p,'c'):p.carton_price)+' ج</b></div><div class="row"><span class="sp">قيمة المخزون بالتكلفة</span><b>'+n(stock*Number(p.cost||0))+' ج</b></div><div class="row mut"><span class="sp">مبيعات آخر 90 يوم</span><span>'+n(c.sold90||0)+' قطعة</span></div><div class="row mut"><span class="sp">مشتريات آخر 90 يوم</span><span>'+n(c.bought90||0)+' قطعة</span></div></div><h3 style="margin:12px 4px 6px">الحركة ('+(c.rows||[]).length+')</h3>'+(rows||'<div class="empty">مفيش حركة مسجلة للصنف ده</div>')}
@@ -6816,5 +6867,34 @@ window.vBudget=function(){
  return h};
 window.A.bgset=function(){var v=val('bg_t');X.bgt=v?new Date(v).toISOString():null;ST.err='';render()};
 window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
+})();
+</script><style id="offerr121">.err,.err *{color:#5b6079!important;background:#f2f3f8!important;border-color:#e3e5ef!important;font-weight:600!important}</style>
+<script id="offguard121">
+(function(){
+ try{
+  function o121box(t){
+   try{
+    var b=document.getElementById('offguard121box');
+    if(!b){
+     b=document.createElement('div');b.id='offguard121box';
+     b.style.cssText='position:fixed;left:10px;right:10px;bottom:80px;z-index:2147483000;background:#f5f6fb;color:#3b3f5c;border:1px solid #dcdfee;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.7;direction:rtl;box-shadow:0 6px 18px rgba(10,12,38,.10);display:none';
+     b.innerHTML='<div>الشاشة دي مش متاحة في وضع العرض دلوقتي، وباقي الشاشات شغالة عادي.</div><div data-oe style="font-size:10px;color:#9096ad;margin-top:4px;direction:ltr;text-align:left;word-break:break-word"></div>';
+     document.body.appendChild(b);
+    }
+    b.style.display='block';
+    var d=b.querySelector('[data-oe]');if(d)d.textContent=String(t||'');
+   }catch(e){}
+  }
+  window.__offErr121=o121box;
+  var R=window.render;
+  if(typeof R==='function'){
+   var W2=function(){
+    var b=document.getElementById('offguard121box');if(b)b.style.display='none';
+    try{return R.apply(this,arguments)}catch(e){try{console.error('[olddata]',(e&&e.message)||e)}catch(x){}o121box((e&&e.message)||e);return ''}
+   };
+   window.render=W2;
+   try{render=W2}catch(e){}
+  }
+ }catch(e){}
 })();
 </script></body></html>
