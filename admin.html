@@ -6498,4 +6498,46 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   return _xs95(d);
  };
 }catch(e){}})();
+</script><script id="paycollect95">
+(function(){try{
+ var A=window.A;if(!A||typeof A.deliver!=='function')return;
+ var _del95=A.deliver;
+ function lid95(o){var c=((window.ST&&ST.cacc)||[]).filter(function(x){return String(x.id)===String(o.customer_id)})[0];return c?c.ledger_id:null}
+ function close95(){var m=document.getElementById('pay95');if(m)m.remove()}
+ A.deliver=function(d){
+  var o=((window.ST&&ST.orders)||[]).filter(function(x){return String(x.id)===String(d.id)})[0];
+  if(!o||o.pay!=='credit')return _del95(d);
+  var due=Math.max(0,Number(o.total||0)-Number(o.collected||0));
+  close95();
+  var m=document.createElement('div');
+  m.id='pay95';
+  m.style.cssText='position:fixed;inset:0;background:rgba(10,12,38,.55);z-index:99999;display:flex;align-items:flex-end;justify-content:center;padding:12px';
+  m.innerHTML='<div style="background:#fff;border-radius:16px;padding:16px;width:100%;max-width:460px;font-family:inherit">'
+   +'<div style="font-weight:800;font-size:16px;margin-bottom:6px">تحصيل عند التسليم</div>'
+   +'<div style="font-size:13px;color:#666;line-height:1.8;margin-bottom:10px">الطلب '+String(o.id)+' • الإجمالي '+o.total+' ج • المتبقي '+due+' ج</div>'
+   +'<input id="pay95amt" inputmode="decimal" value="0" style="width:100%;min-height:46px;font-size:16px;padding:8px;border:1px solid #ccc;border-radius:10px;box-sizing:border-box">'
+   +'<div style="display:flex;gap:8px;margin:10px 0">'
+   +'<button type="button" class="p95q" data-p="0" style="flex:1;min-height:40px;border:1px solid #ccc;background:#f5f5f5;border-radius:10px">آجل بالكامل</button>'
+   +'<button type="button" class="p95q" data-p="half" style="flex:1;min-height:40px;border:1px solid #ccc;background:#f5f5f5;border-radius:10px">نص المتبقي</button>'
+   +'<button type="button" class="p95q" data-p="all" style="flex:1;min-height:40px;border:1px solid #ccc;background:#f5f5f5;border-radius:10px">المتبقي كله</button>'
+   +'</div>'
+   +'<button id="pay95ok" style="width:100%;min-height:48px;background:#1e2380;color:#fff;border:0;border-radius:12px;font-weight:800;font-size:15px">تأكيد التسليم</button>'
+   +'<button id="pay95no" style="width:100%;min-height:42px;margin-top:8px;background:#eee;border:0;border-radius:12px;font-size:14px">إلغاء</button>'
+   +'</div>';
+  document.body.appendChild(m);
+  var inp=m.querySelector('#pay95amt');
+  [].slice.call(m.querySelectorAll('.p95q')).forEach(function(b){b.onclick=function(){var v=b.getAttribute('data-p');inp.value=(v==='all')?due:((v==='half')?Math.round(due/2):0)}});
+  m.querySelector('#pay95no').onclick=close95;
+  m.querySelector('#pay95ok').onclick=function(){
+   var amt=Number(inp.value)||0;
+   if(amt<0){inp.value=0;return}
+   if(amt>due){inp.value=due;return}
+   close95();
+   var pr=_del95(d);
+   Promise.resolve(pr).then(function(){
+    if(amt>0){var lid=lid95(o);if(lid)return api('/rest/v1/payments',{method:'POST',body:{kind:'c',party_id:lid,amount:amt,note:'تحصيل عند التسليم '+String(o.id)}})}
+   }).then(function(){try{render()}catch(e){}}).catch(function(){try{render()}catch(e){}});
+  };
+ };
+}catch(e){}})();
 </script></body></html>
