@@ -277,10 +277,15 @@ function sortRows(rows,order){
     return 0;
   });
 }
-function respond(body,status){
+function respond(body,status,total,offset){
   status=status||200;
   var t=JSON.stringify(body==null?null:body);
-  return Promise.resolve({ok:status<400,status:status,text:function(){return Promise.resolve(t)},json:function(){return Promise.resolve(body)}});
+  var cnt=Array.isArray(body)?body.length:0;
+  var off=offset||0;
+  var cr=(total==null)?null:(off+'-'+(off+Math.max(0,cnt-1))+'/'+total);
+  return Promise.resolve({ok:status<400,status:status,
+    headers:{get:function(k){var kk=String(k||'').toLowerCase();if(kk==='content-range')return cr;if(kk==='content-type')return 'application/json';return null}},
+    text:function(){return Promise.resolve(t)},json:function(){return Promise.resolve(body)}});
 }
 
 function rNum(x){var v=Number(x);return isFinite(v)?v:0}
@@ -320,7 +325,9 @@ function rp80(sec,from,to){
   var low=0;rTbl('products').forEach(function(p){if(p&&p.active!==false&&rNum(p.stock)<=rNum(p.min_stock))low++});
   var no=0,wo=0;
   rTbl('orders').forEach(function(o){if(!o)return;var st=String(o.status||'');if(st==='new'||st==='pending')no++;if(st!=='delivered'&&st!=='cancelled')wo++});
-  return {complete:true,rev:rev,cogs:cg,exp:ex,profit:profit,gross:gross,customer_debt:cd,supplier_debt:sd,days:days,stock_value:sv,low_stock:low,new_orders:no,waiting_orders:wo};
+  var buysR=rTbl('buys').filter(function(x){return x&&x.cancelled!==true&&rIn(x.d,from,to)});
+  var ordsR=rTbl('orders').filter(function(x){return x&&rIn(String(x.created_at||'').slice(0,10),from,to)});
+  return {complete:true,rev:rev,cogs:cg,exp:ex,profit:profit,gross:gross,customer_debt:cd,supplier_debt:sd,days:days,stock_value:sv,low_stock:low,new_orders:no,waiting_orders:wo,sales:sales,buys:buysR,orders:ordsR};
 }
 function rt80(kind,from,to){
   var t=rTbl(String(kind)==='b'?'buys':'sales').filter(function(x){return x&&x.cancelled!==true&&rIn(x.d,from,to)});
@@ -340,6 +347,7 @@ window.fetch=function(url,opts){
   if(path.indexOf('rpc/')===0){
     if(method!=='POST') return respond({message:'read only'},403);
     var fn=path.slice(4);
+    if(fn==='catalog_staff80'||fn==='catalog_staff79') return respond(rTbl('products'),200);
     if(fn==='get_opening') return respond({amount:0});
     if(fn==='report80'){var _b={};try{_b=JSON.parse(String(opts.body||'{}'))}catch(e){}return respond(rp80(String(_b.p_section||'home'),_b.p_from||null,_b.p_to||null))}
     if(fn==='invoice_totals80'){var _c={};try{_c=JSON.parse(String(opts.body||'{}'))}catch(e){}return respond(rt80(_c.p_kind,_c.p_from||null,_c.p_to||null))}
@@ -354,11 +362,13 @@ window.fetch=function(url,opts){
   if(path==='profiles'&&!all.length) all=[{id:'old-user',role:'admin',name:'عرض قديم — قراءة فقط',active:true}];
   var f=parseQS(qs), rows=all.filter(function(r){return match(r||{},f)});
   if(path==='profiles'&&/id=eq\.old-user/.test(qs)) rows=[{id:'old-user',role:'admin',name:'عرض قديم — قراءة فقط',active:true}];
-  var order=null,limit=null;
-  f.forEach(function(x){ if(x[0]==='order')order=x[1]; if(x[0]==='limit')limit=parseInt(x[1],10) });
+  var order=null,limit=null,offset=0;
+  f.forEach(function(x){ if(x[0]==='order')order=x[1]; if(x[0]==='limit')limit=parseInt(x[1],10); if(x[0]==='offset')offset=parseInt(x[1],10)||0 });
   rows=sortRows(rows,order);
+  var total=rows.length;
+  if(offset>0) rows=rows.slice(offset);
   if(limit&&rows.length>limit) rows=rows.slice(0,limit);
-  return respond(rows,200);
+  return respond(rows,200,total,offset);
 };
 (function(){
   var sess={access_token:'old-local',refresh_token:'old-local',token_type:'bearer',expires_in:3600,expires_at:Date.now()+86400000*365,user:{id:'old-user',email:'old@local'}};
