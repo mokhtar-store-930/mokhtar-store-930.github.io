@@ -5596,7 +5596,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  var W={list:[],id:null,loaded:false,busy:false};
  window.__WH=W;
  function norm(l){return (l||[]).filter(function(w){return w.active!==false}).map(function(w){return {id:w.id,name:w.name,code:w.code||'',d:!!w.is_default}})}
- function choose(){if(!W.list.length){W.id=null;return}var s=null;try{s=localStorage.getItem('mk_wh')}catch(e){}
+ function choose(){if(!W.list.length){W.id=null;return}if(W.id&&W.list.filter(function(w){return w.id===W.id})[0])return;var s=null;try{s=localStorage.getItem('mk_wh')}catch(e){}
   var hit=W.list.filter(function(w){return w.id===s})[0];if(hit){W.id=hit.id;return}
   var d=W.list.filter(function(w){return w.d})[0]||W.list[0];W.id=d.id}
  function load(){return api('/rest/v1/warehouses?select=id,name,code,is_default,active&order=is_default.desc,name').then(function(l){W.list=norm(l);W.loaded=true;choose();var tr=0;(function tick(){try{paint()}catch(e){};if(++tr<25)setTimeout(tick,500)})()}).catch(function(){W.loaded=true})}
