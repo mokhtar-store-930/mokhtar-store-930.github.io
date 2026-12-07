@@ -5621,7 +5621,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
    var sel=box.querySelector("#cntwh86sel");
    if(sel&&sel.innerHTML!==opts())sel.innerHTML=opts();
    if(sel&&sel.value!==CW.id)sel.value=CW.id;
-   if(sel&&!sel.__b86){sel.__b86=1;sel.addEventListener("change",function(e){CW.id=e.target.value;CW.err="";try{window.__WH.id=CW.id;localStorage.setItem("mk_wh",CW.id)}catch(x){};sync()})}
+   if(sel&&!sel.__b86){sel.__b86=1;sel.addEventListener("change",function(e){CW.id=e.target.value;CW.err="";try{window.__WH.id=CW.id;localStorage.setItem("mk_wh",CW.id)}catch(x){};sync();try{render()}catch(x){};sync()})}
    var btn=p.querySelector("[data-a=\"xapply\"]");
    if(btn){if(!CW.id){btn.disabled=true;btn.style.opacity=".55";btn.title='\u0627\u062e\u062a\u0627\u0631 \u0627\u0644\u0645\u062e\u0632\u0646 \u0627\u0644\u0623\u0648\u0644'}else{btn.disabled=false;btn.style.opacity="";btn.title=""}}
   }
