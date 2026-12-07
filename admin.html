@@ -6149,8 +6149,9 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   }
 
   U.load=function(cb){
-   if(U.busy)return;
-   U.busy=true;U.err='';
+   var __u=Date.now();
+   if(U.busy&&(__u-(U.t0||0))<6000)return;
+   U.busy=true;U.t0=__u;U.err='';
    api('/rest/v1/units?select=*&order=sort_no.asc').then(function(rows){
     U.list=rows||[];U.loaded=true;U.busy=false;
     return api('/rest/v1/product_units?select=unit').then(function(pu){
