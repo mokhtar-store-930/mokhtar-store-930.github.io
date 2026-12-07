@@ -2825,7 +2825,7 @@ function vCount(){var l=ST.prods;return '<div class="page"><h2>جرد المخز
 function vProfit(){var c=cashFlow(X.per);return '<div class="page" style="padding-top:0"><div class="box"><b>الأرباح</b>'+pchips('per',X.per)+'<div class="row"><span class="sp">صافي المبيعات</span><b>'+n(c.rev)+'</b></div><div class="row mut"><span class="sp">تكلفة البضاعة المباعة</span><span>'+n(c.cogs)+'</span></div><div class="row mut"><span class="sp">مصروفات</span><span>'+n(c.exp)+'</span></div><div class="hr"></div><div class="row"><span class="sp">صافي الربح</span><b class="total" style="color:'+(c.profit<0?'#b91c1c':'#1e2380')+'">'+n(c.profit)+' ج</b></div></div></div>'}
 function printHtml(k,d){var items=d.items||[];var party=k==='b'?sname(d.supplier_id):cname(d.customer_id||d.party_id);
  return '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>'+esc(d.no)+'</title><style>body{font-family:Tahoma,Arial;padding:18px;color:#111}h1{margin:0;color:#0a0c26}table{width:100%;border-collapse:collapse;margin:14px 0}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:right}.t{font-size:20px;font-weight:bold}</style></head><body><h1>اورفكس Orvix</h1><div>'+(k==='b'?'فاتورة شراء':d.t==='r'?'مرتجع':'فاتورة بيع')+' رقم '+esc(d.no)+' • '+esc(d.d)+'</div><div>'+(k==='b'?'المورد':'العميل')+': '+esc(party)+'</div><table><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>'+items.map(function(l){return '<tr><td>'+esc(l.name)+'</td><td>'+n(l.q)+' '+(l.u==='c'?'كرتونة':'قطعة')+'</td><td>'+n(l.price)+'</td><td>'+n(l.q*l.price)+'</td></tr>'}).join('')+'</table>'+(Number(d.disc)>0?'<div>خصم: '+n(d.disc)+'</div>':'')+'<div class="t">الإجمالي: '+n(d.total)+' ج</div>'+(d.paid!==undefined?'<div>المدفوع: '+n(d.paid)+' • المتبقي: '+n(d.total-d.paid)+'</div>':'')+'<script>setTimeout(function(){window.print()},300)<\/script></body></html>'}
-function nvLine(p,level){var u=level==='w'?'c':'p';return{pid:p.id,name:p.name,u:u,q:1,price:Number(u==='c'?p.carton_price:p.piece_price)}}
+function nvLine(p,level){var u=level==='w'?'c':'p';return{pid:p.id,name:p.name,u:u,q:1,price:Number(typeof WP==='function'?WP(p,u):(u==='c'?p.carton_price:p.piece_price))}}
 function nbLine(p){return{pid:p.id,name:p.name,u:'c',q:1,price:Number(p.cost)*p.per,sp:Number(p.carton_price)||0,upd:false}}
 function pcsFix(l){var o={pid:l.pid,u:l.u,q:Number(l.q),price:Number(l.price)};if(l.pid==null)o.name=l.name;if(l.upd&&Number(l.sp)>0){o.upd=true;o.sp=Number(l.sp)}return o}
 function viewDoc(k,id,t){X.sv=Object.assign({t:t||'s'},k==='r'?X.rets.filter(function(x){return String(x.id)===String(id)})[0]:docOf(k,id));return X.sv}
@@ -2834,11 +2834,11 @@ var XA={
  xnew:function(){X.sub='new';X.nv={cust:null,items:[],pay:'cash',paid:0,disc:0,note:'',level:'w'};X.cq='';X.isq='';ST.err='';render()},
  xcc:function(){X.nv.cust=null;render()},xcs:function(d){X.nv.cust=ST.custs.filter(function(c){return String(c.id)===d.id})[0];X.cq='';render()},
  xnc:function(){var nm=val('ncn');if(!nm)return;api('/rest/v1/customers',{method:'POST',body:{name:nm,phone:val('ncp')},prefer:'return=representation'}).then(function(r){return api('/rest/v1/customer_balances?select=*&order=name').then(function(c){ST.custs=c||[];X.nv.cust=ST.custs.filter(function(x){return r&&x.id===r[0].id})[0]||null;render()})}).catch(fail)},
- xlvl:function(d){X.nv.level=d.v;X.nv.items.forEach(function(l){var p=ST.prods.filter(function(x){return x.id===l.pid})[0];if(p){l.u=d.v==='w'?'c':'p';l.price=Number(l.u==='c'?p.carton_price:p.piece_price)}});render()},
+ xlvl:function(d){X.nv.level=d.v;X.nv.items.forEach(function(l){var p=ST.prods.filter(function(x){return x.id===l.pid})[0];if(p){l.u=d.v==='w'?'c':'p';l.price=Number(typeof WP==='function'?WP(p,l.u):(l.u==='c'?p.carton_price:p.piece_price))}});render()},
  xpay:function(d){X.nv.pay=d.v;render()},xbpay:function(d){X.nb.pay=d.v;render()},
  xadd:function(d){var p=ST.prods.filter(function(x){return String(x.id)===d.id})[0];if(!p)return;var nl=d.k==='nv'?nvLine(p,X.nv.level):nbLine(p);var items=d.k==='nv'?X.nv.items:X.nb.items;var ex=items.filter(function(l){return String(l.pid)===String(nl.pid)&&l.u===nl.u})[0];if(ex)ex.q=Number(ex.q)+1;else items.push(nl);X.isq='';render()},
  xrm:function(d){var o=(d.k==='nv'?X.nv:X.nb);var ln=o.items[+d.i];if(d.k==='nv'&&ln&&!o.eid&&typeof voidLog==='function'){try{voidLog('item_removed',{payload:{line:{pid:ln.pid,name:ln.name,q:Number(ln.q)||0,price:Number(ln.price)||0},items:o.items.map(function(l){return{pid:l.pid,name:l.name,u:l.u,q:l.q,price:l.price}}),total:o.items.reduce(function(t,l){return t+Number(l.q||0)*Number(l.price||0)},0)}})}catch(e){}}o.items.splice(+d.i,1);render()},
- xu:function(d){var o=d.k==='nv'?X.nv:X.nb,l=o.items[+d.i],p=ST.prods.filter(function(x){return x.id===l.pid})[0];l.u=d.u;l.price=d.k==='nv'?Number(d.u==='c'?p.carton_price:p.piece_price):Number(p.cost)*(d.u==='c'?p.per:1);if(d.k==='nb')l.sp=Number(d.u==='c'?p.carton_price:p.piece_price)||0;render()},
+ xu:function(d){var o=d.k==='nv'?X.nv:X.nb,l=o.items[+d.i],p=ST.prods.filter(function(x){return x.id===l.pid})[0];l.u=d.u;l.price=d.k==='nv'?Number(typeof WP==='function'?WP(p,d.u):(d.u==='c'?p.carton_price:p.piece_price)):Number(p.cost)*(d.u==='c'?p.per:1);if(d.k==='nb')l.sp=Number(d.u==='c'?p.carton_price:p.piece_price)||0;render()},
  xsave:function(d){var nv=X.nv;if(!nv.items.length){ST.err='ضيف صنف الأول';return render()}if(nv.pay==='credit'&&!nv.cust){ST.err='الآجل لازم له عميل';return render()}
   rpc('post_sale',{customer_id:nv.cust?nv.cust.id:'',items:mkApplyOffers(nv.items).map(pcsFix),disc:Number(nv.disc)||0,pay:nv.pay,paid:Number(nv.paid)||0,note:nv.note}).then(function(r){ST.err='';var m=d.m;toast('تم حفظ الفاتورة '+(r&&r.no||''));if(m==='new'){XA.xnew()}else{X.sub='list';X.nv=null;render()}if(m==='print'&&r){return loadAll().then(function(){var s=X.sales.filter(function(x){return x.no===r.no})[0];if(s)XA.xprint({k:'s'},Object.assign({t:'s'},s))})}return loadAll().then(function(){render()})}).catch(fail)},
  xview:function(d){var v=viewDoc(d.t==='r'?'r':'s',d.id,d.t);X.sub='view';ST.err='';render();if(d.t!=='r')lazyItems('s',d.id)},xviewb:function(d){viewDoc('b',d.id,'b');X.bsub='view';ST.err='';render();lazyItems('b',d.id)},
@@ -5942,6 +5942,39 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
    });
   };
   window.WPBLOCK=function(p){try{return C.block(p)}catch(e){return ''}};
+ }catch(e){}
+})();
+</script>
+<script>
+(function(){
+ try{
+  var S={wh:null,map:null,busy:false,err:''};
+  window.__WPS=S;
+  S.sync=function(){
+   var wh=window.__WH&&__WH.id?__WH.id:null;
+   if(!wh||S.busy)return;
+   if(S.wh===wh&&S.map)return;
+   S.busy=true;S.wh=wh;S.map=null;
+   api('/rest/v1/product_price_eff?select=product_id,piece_price,carton_price,wholesale_price&warehouse_id=eq.'+wh).then(function(rows){
+     var m={};(rows||[]).forEach(function(r){m[r.product_id]={p:r.piece_price,c:r.carton_price,w:r.wholesale_price}});
+     S.map=m;S.busy=false;try{render()}catch(e){}
+   }).catch(function(){S.busy=false;S.map=null});
+  };
+  window.WP=function(p,u){
+   if(!p||!S.map)return u==='c'?p.carton_price:p.piece_price;
+   var r=S.map[p.id];
+   if(!r)return u==='c'?p.carton_price:p.piece_price;
+   var v=u==='c'?r.c:r.p;
+   if(v===null||v===undefined||Number(v)===0)return u==='c'?p.carton_price:p.piece_price;
+   return v;
+  };
+  var _r=render;
+  render=function(){
+   var o=_r.apply(null,arguments);
+   try{S.sync()}catch(e){}
+   return o;
+  };
+  if(window.__WH&&__WH.id)S.sync();
  }catch(e){}
 })();
 </script>
