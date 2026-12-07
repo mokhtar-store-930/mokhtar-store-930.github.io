@@ -5655,7 +5655,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
 <script>
 /* warehouse admin screen (add / rename / enable-disable / default) */
 (function(){
- var W={isOpen:false,list:[],edit:null,err:'',can:false,busy:false};
+ var W={isOpen:false,list:[],editing:null,err:'',can:false,busy:false};
  window.__WHA=W;
  function e2(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
  function box(){var el=document.getElementById('whadm');
@@ -5680,7 +5680,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
     +'<button class="pill" style="background:'+(w.active?'#b71c1c':'#2e7d32')+';border:0" onclick="__WHA.toggle(\''+w.id+'\','+(w.active?'false':'true')+')">'+(w.active?'إيقاف':'تفعيل')+'</button>'
     +'</div></div>';
   }).join('');
-  var ed=W.edit;
+  var ed=W.editing;
   h+='<div class="box"><b>'+(ed&&ed.id?'تعديل مخزن':'إضافة مخزن')+'</b>'
    +'<label class="lbl">اسم المخزن</label><input id="wh_name" value="'+e2(ed?ed.name:'')+'" placeholder="مثال: مخزن الفرع">'
    +'<label class="lbl">الكود</label><input id="wh_code" value="'+e2(ed?ed.code:'')+'" placeholder="مثال: BR1">'
@@ -5695,19 +5695,19 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   rpc('admin_list_warehouses').then(function(l){W.can=true;W.list=l||[];W.err='';paint();if(cb)cb()})
    .catch(function(e){W.can=false;W.err=String(e&&e.message||e).slice(0,120);paint();if(cb)cb()});
  }
- window.__WHA.open=function(){W.isOpen=true;W.edit=null;W.err='';paint();load()};
+ window.__WHA.open=function(){W.isOpen=true;W.editing=null;W.err='';paint();load()};
  window.__WHA.close=function(){W.isOpen=false;paint()};
- window.__WHA.cancel=function(){W.edit=null;paint()};
- window.__WHA.edit=function(id){var w=W.list.filter(function(x){return x.id===id})[0];if(!w)return;W.edit={id:w.id,name:w.name,code:w.code};paint()};
+ window.__WHA.cancel=function(){W.editing=null;paint()};
+ window.__WHA.edit=function(id){var w=W.list.filter(function(x){return x.id===id})[0];if(!w)return;W.editing={id:w.id,name:w.name,code:w.code};paint()};
  window.__WHA.save=function(){
   var nm=(document.getElementById('wh_name')||{}).value||'';
   var cd=(document.getElementById('wh_code')||{}).value||'';
   nm=nm.trim();cd=cd.trim().toUpperCase();
   if(!nm){W.err='اكتب اسم المخزن';return paint()}
   if(!cd){W.err='اكتب كود المخزن';return paint()}
-  var id=W.edit&&W.edit.id?W.edit.id:null;
+  var id=W.editing&&W.editing.id?W.editing.id:null;
   rpc('admin_save_warehouse',{p_id:id,p_name:nm,p_code:cd,p_active:true,p_default:false})
-   .then(function(){W.edit=null;W.err='';load(function(){try{if(window.__WH&&__WH.load)__WH.load()}catch(e){};try{toast('تم الحفظ')}catch(e){}})})
+   .then(function(){W.editing=null;W.err='';load(function(){try{if(window.__WH&&__WH.load)__WH.load()}catch(e){};try{toast('تم الحفظ')}catch(e){}})})
    .catch(function(e){W.err=String(e&&e.message||e);paint()});
  };
  window.__WHA.toggle=function(id,act){
@@ -5734,6 +5734,85 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  }
  setTimeout(function(){load(entry)},2500);
  setTimeout(entry,4000);
+})();
+</script>
+<script>
+/* warehouse transfer screen (receipt number like ت-0001) */
+(function(){
+ var T={isOpen:false,from:null,to:null,q:'',items:[],err:'',busy:false,last:null};
+ window.__WHT=T;
+ function e2(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+ function box(){var el=document.getElementById('whtr');
+  if(!el){el=document.createElement('div');el.id='whtr';
+   el.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:920;background:#f4f6f5;overflow:auto;padding:14px;display:none';
+   document.body.appendChild(el)}
+  return el}
+ function whs(){var l=(window.__WH&&__WH.list)||[];return l.filter(function(w){return w})}
+ function paint(){
+  var el=box();
+  if(!T.isOpen){el.style.display='none';return}
+  el.style.display='block';
+  var L=whs();
+  if(!T.from&&L.length)T.from=L[0].id;
+  if(!T.to&&L.length)T.to=(L[1]||L[0]).id;
+  var h='<div class="page"><button class="pill" style="background:#1e2380;border:0;margin-bottom:10px" onclick="__WHT.close()">رجوع</button><h2>تحويل بين المخازن</h2>';
+  if(T.err)h+='<div class="err">'+e2(T.err)+'</div>';
+  if(T.last)h+='<div class="box" style="background:#e8f5e9"><b>تم التحويل — سند '+e2(T.last)+'</b></div>';
+  h+='<div class="box"><label class="lbl">من مخزن</label><select id="tr_from" onchange="__WHT.setFrom(this.value)">'
+   +L.map(function(w){return '<option value="'+w.id+'" '+(w.id===T.from?'selected':'')+'>'+e2(w.name)+'</option>'}).join('')+'</select>'
+   +'<label class="lbl">إلى مخزن</label><select id="tr_to" onchange="__WHT.setTo(this.value)">'
+   +L.map(function(w){return '<option value="'+w.id+'" '+(w.id===T.to?'selected':'')+'>'+e2(w.name)+'</option>'}).join('')+'</select>'
+   +'</div>';
+  h+='<div class="box"><label class="lbl" style="margin-top:0">أضف صنف</label><input id="tr_q" value="'+e2(T.q)+'" placeholder="اسم الصنف أو الباركود" oninput="__WHT.search(this.value)">';
+  if(T.q){
+   var q=T.q.trim();
+   var res=((window.ST&&ST.prods)||[]).filter(function(p){return (p.name||'').indexOf(q)>=0||((p.barcode||'').indexOf(q)>=0&&q)}).slice(0,6);
+   h+=res.map(function(p){return '<div class="box" style="padding:10px;margin:6px 0" onclick="__WHT.add('+p.id+')"><b>'+e2(p.name)+'</b> <span class="mut">'+e2(p.barcode||'')+'</span></div>'}).join('')||'<div class="empty">مفيش نتائج</div>';
+  }
+  h+='</div>';
+  h+='<div class="box"><b>الأصناف</b>'+(T.items.length?T.items.map(function(it,i){
+    return '<div class="row" style="margin-top:8px"><span class="sp">'+e2(it.name)+'</span><input style="width:90px" inputmode="numeric" value="'+it.pcs+'" onchange="__WHT.qty('+i+',this.value)"><button class="pill" style="background:#b71c1c;border:0" onclick="__WHT.del('+i+')">حذف</button></div>';
+   }).join(''):'<div class="empty">لسه مفيش أصناف</div>')+'</div>';
+  h+='<div class="box"><label class="lbl">ملاحظة</label><input id="tr_note" value=""><br><button class="btn am" onclick="__WHT.save()">'+(T.busy?'جاري الحفظ…':'حفظ التحويل')+'</button></div></div>';
+  el.innerHTML=h;
+ }
+ window.__WHT.open=function(){T.isOpen=true;T.err='';T.last=null;T.items=[];T.q='';paint()};
+ window.__WHT.close=function(){T.isOpen=false;paint()};
+ window.__WHT.setFrom=function(v){T.from=v;paint()};
+ window.__WHT.setTo=function(v){T.to=v;paint()};
+ window.__WHT.search=function(v){T.q=v;paint();var i=document.getElementById('tr_q');if(i){i.focus();try{i.setSelectionRange(v.length,v.length)}catch(e){}}};
+ window.__WHT.add=function(pid){
+  var p=((window.ST&&ST.prods)||[]).filter(function(x){return String(x.id)===String(pid)})[0];
+  if(!p)return;
+  var ex=T.items.filter(function(x){return String(x.pid)===String(pid)})[0];
+  if(ex)ex.pcs=Number(ex.pcs)+1;else T.items.push({pid:p.id,name:p.name,pcs:1});
+  T.q='';paint();
+ };
+ window.__WHT.qty=function(i,v){var n=parseInt(v,10);if(!(n>0)){T.err='الكمية لازم تكون أكبر من صفر';return paint()}T.items[i].pcs=n;paint()};
+ window.__WHT.del=function(i){T.items.splice(i,1);paint()};
+ window.__WHT.save=function(){
+  if(T.busy)return;
+  if(!T.from||!T.to){T.err='اختار المخزنين';return paint()}
+  if(T.from===T.to){T.err='مينفعش تحوّل لنفس المخزن';return paint()}
+  if(!T.items.length){T.err='ضيف صنف الأول';return paint()}
+  T.busy=true;T.err='';paint();
+  rpc('post_transfer',{from:T.from,to:T.to,items:T.items.map(function(x){return {pid:x.pid,pcs:Number(x.pcs)}}),note:((document.getElementById('tr_note')||{}).value||'')})
+   .then(function(r){T.busy=false;T.last=(r&&r.no)||'—';T.items=[];T.q='';paint();try{toast('تم التحويل — سند '+(r&&r.no||''))}catch(e){};try{if(window.__WH&&__WH.load)__WH.load()}catch(e){}})
+   .catch(function(e){T.busy=false;T.err=String(e&&e.message||e);paint()});
+ };
+ function entry(){
+  var w=document.getElementById('whadm');
+  if(!w||w.style.display==='none')return;
+  if(document.getElementById('trEntry'))return;
+  var b=document.createElement('button');
+  b.id='trEntry';b.type='button';b.className='btn ghost';
+  b.style.cssText='width:auto;padding:10px 14px;margin:0 0 10px 8px';
+  b.textContent='🔁 تحويل بين المخازن';
+  b.onclick=function(){window.__WHT.open()};
+  var pg=w.querySelector('.page');
+  if(pg&&pg.firstChild)pg.insertBefore(b,pg.firstChild);else w.appendChild(b);
+ }
+ setInterval(entry,700);
 })();
 </script>
 </body></html>
