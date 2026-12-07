@@ -6293,7 +6293,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
     var pcs=num94((document.getElementById('pu_pcs_'+i)||{}).value);
     var prc=num94((document.getElementById('pu_prc_'+i)||{}).value);
     if(pcs===null||pcs<=0){bad='عدد القطع لازم يكون أكبر من صفر';return}
-    rows.push({unit:r.unit,pieces:pcs,price:(prc===null?null:prc),active:true});
+    if(!(Number(prc)>0)){var _pp=(ST.prods||[]).filter(function(x){return String(x.id)===String(PB.pid)})[0]||{};prc=r.unit==='p'?Number(_pp.piece_price||0):(r.unit==='c'?Number(_pp.carton_price||0):Number(_pp.piece_price||0)*pcs)}if(!(Number(prc)>0)){bad='سعر '+nm(r.unit)+' لازم يكون أكبر من صفر';return}rows.push({unit:r.unit,pieces:pcs,price:Number(prc),active:true});
    });
    if(bad){PB.err=bad;try{render()}catch(e){}return}
    PB.saving=true;PB.err='';PB.msg='';
@@ -6488,7 +6488,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   }).join('');
  };
  try{api('/rest/v1/app_flags?select=v&k=eq.units_v1').then(function(r){if(r&&r.length&&r[0]&&r[0].v==='on'){window.__UN95READY=true}}).catch(function(){})}catch(e){}
- try{var _rpc95=window.rpc;if(typeof _rpc95==='function'){window.rpc=function(n,b){var nn=(n==='post_sale'&&window.__UN95READY)?'post_sale_v2':n;return _rpc95(nn,b).catch(function(err){var m=String((err&&err.message)||err||'');if(n==='post_sale'&&b&&b.items&&b.items.length&&/رصيد|stock|كمية/i.test(m)){var bad=[];b.items.forEach(function(l){var p=((window.ST&&ST.prods)||[]).filter(function(x){return String(x.id)===String(l.pid)})[0];if(!p)return;var pc=(typeof posPcs95==='function'?(posPcs95(p,l.u)||1):1);var need=Number(l.q)*(l.u==='c'?(Number(p.per)||1):pc);var have=Number(p.stock||0);if(need>have)bad.push(p.name+': المتاح '+have+' قطعة، المطلوب '+need);});if(bad.length)throw new Error('الرصيد مش كفاية — '+bad.join(' • '));}throw err;})}};}catch(e){}
+ try{var _rpc95=window.rpc;if(typeof _rpc95==='function'){window.rpc=function(n,b){if(window.__UN95READY&&n==='post_sale_pos'&&b&&b.p&&(b.p.items||[]).some(function(l){return l.u&&l.u!=='p'&&l.u!=='c'})){return _rpc95('post_sale_v2',{p:b.p}).catch(function(){return _rpc95('post_sale_pos',b)})}var nn=(n==='post_sale'&&window.__UN95READY)?'post_sale_v2':n;return _rpc95(nn,b).catch(function(err){var m=String((err&&err.message)||err||'');if(n==='post_sale'&&b&&b.items&&b.items.length&&/رصيد|stock|كمية/i.test(m)){var bad=[];b.items.forEach(function(l){var p=((window.ST&&ST.prods)||[]).filter(function(x){return String(x.id)===String(l.pid)})[0];if(!p)return;var pc=(typeof posPcs95==='function'?(posPcs95(p,l.u)||1):1);var need=Number(l.q)*(l.u==='c'?(Number(p.per)||1):pc);var have=Number(p.stock||0);if(need>have)bad.push(p.name+': المتاح '+have+' قطعة، المطلوب '+need);});if(bad.length)throw new Error('الرصيد مش كفاية — '+bad.join(' • '));}throw err;})}};}catch(e){}
  var _xs95=window.A&&window.A.xsave;
  if(window.A&&typeof _xs95==='function')window.A.xsave=function(d){
   var nv=X.nv;
