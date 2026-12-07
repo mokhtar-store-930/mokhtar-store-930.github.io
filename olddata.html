@@ -282,6 +282,45 @@ function respond(body,status){
   var t=JSON.stringify(body==null?null:body);
   return Promise.resolve({ok:status<400,status:status,text:function(){return Promise.resolve(t)},json:function(){return Promise.resolve(body)}});
 }
+
+function rNum(x){var v=Number(x);return isFinite(v)?v:0}
+function rTbl(n){var a=(OLD.data&&OLD.data[n])||[];return Array.isArray(a)?a:[]}
+function rIn(d,f,t){if(!d)return false;var x=String(d).slice(0,10);if(f&&x<f)return false;if(t&&x>t)return false;return true}
+function rCost(it){var t=0;(it||[]).forEach(function(x){t+=rNum(x.q)*rNum(x.cost)});return t}
+function rp80(sec,from,to){
+  var sales=rTbl('sales').filter(function(s){return s&&s.cancelled!==true&&rIn(s.d,from,to)});
+  var rets=rTbl('returns').filter(function(r){return r&&String(r.kind||'')==='s'&&rIn(r.d,from,to)});
+  var exps=rTbl('expenses').filter(function(e){return e&&rIn(e.d,from,to)});
+  var gross=0,cogs=0,ret=0,retCost=0;
+  sales.forEach(function(s){gross+=rNum(s.total);cogs+=rCost(s.items)});
+  rets.forEach(function(r){ret+=rNum(r.total);retCost+=rCost(r.items)});
+  var rev=gross-ret, cg=cogs-retCost, ex=0;
+  exps.forEach(function(e){ex+=rNum(e.amount)});
+  var profit=rev-cg-ex;
+  var cd=0; rTbl('customer_balances').forEach(function(c){cd+=rNum(c.balance)});
+  var sd=0; rTbl('buys').filter(function(b){return b&&b.cancelled!==true}).forEach(function(b){sd+=rNum(b.total)-rNum(b.paid)});
+  rTbl('payments').filter(function(p){return p&&String(p.kind||'')==='p'}).forEach(function(p){sd-=rNum(p.amount)});
+  if(sd<0)sd=0;
+  var map={};
+  sales.forEach(function(x){map[x.d]=(map[x.d]||0)+rNum(x.total)});
+  rets.forEach(function(x){map[x.d]=(map[x.d]||0)-rNum(x.total)});
+  var days=[];Object.keys(map).sort().forEach(function(k){days.push({d:k,total:map[k]})});
+  if(sec==='flow') return {complete:true,rev:rev,cogs:cg,exp:ex,profit:profit};
+  if(sec==='summary'){
+    var t=to||'',shop=0,online=0,all=0,cnt=0;
+    rTbl('sales').forEach(function(x){if(x&&x.cancelled!==true&&String(x.d).slice(0,10)===t){all+=rNum(x.total);cnt++;if(String(x.channel||'')==='shop')shop+=rNum(x.total);else online+=rNum(x.total)}});
+    var ords=rTbl('orders').filter(function(o){return o&&String(o.created_at||'').slice(0,10)===t});
+    var pend=rTbl('customer_profiles').filter(function(c){return c&&c.active===false});
+    return {complete:true,online:online,shop:shop,gross_sales:all,rev:all,count:cnt,orders_today:ords.length,pending_customers:pend.length};
+  }
+  return {complete:true,rev:rev,cogs:cg,exp:ex,profit:profit,gross:gross,customer_debt:cd,supplier_debt:sd,days:days};
+}
+function rt80(kind,from,to){
+  var t=rTbl(String(kind)==='b'?'buys':'sales').filter(function(x){return x&&x.cancelled!==true&&rIn(x.d,from,to)});
+  var tot=0;t.forEach(function(x){tot+=rNum(x.total)});
+  return {complete:true,total:tot,count:t.length};
+}
+
 var REAL_FETCH=window.fetch?window.fetch.bind(window):null;
 window.fetch=function(url,opts){
   url=String(url||''); opts=opts||{};
@@ -295,6 +334,8 @@ window.fetch=function(url,opts){
     if(method!=='POST') return respond({message:'read only'},403);
     var fn=path.slice(4);
     if(fn==='get_opening') return respond({amount:0});
+    if(fn==='report80'){var _b={};try{_b=JSON.parse(String(opts.body||'{}'))}catch(e){}return respond(rp80(String(_b.p_section||'home'),_b.p_from||null,_b.p_to||null))}
+    if(fn==='invoice_totals80'){var _c={};try{_c=JSON.parse(String(opts.body||'{}'))}catch(e){}return respond(rt80(_c.p_kind,_c.p_from||null,_c.p_to||null))}
     if(fn==='treasury_ledger') return respond({rows:[],closing:0,opening:0,complete:true,total_in:0,total_out:0,balance_ip:0,balance_vf:0,balance_all:0,balance_cash:0});
     if(/^admin_list_closings/.test(fn)) return respond([]);
     if(/^rep_payment_state/.test(fn)) return respond({order_id:'',pay:'',collected:0,unlinked:false,recorded_on_account:false});
@@ -4522,8 +4563,8 @@ function missing80(section,from,to){if(!can80())return '';var key=reportKey80(se
 function kv80(label,value){return '<div class="row" style="padding:7px 0"><span class="sp">'+esc(label)+'</span><b>'+n(value)+' ج</b></div>'}
 var flowBefore80=cashFlow;cashFlow=function(p){var range=perRange(p),r=AG80.data[reportKey80('flow',range[0],range[1])];return r||flowBefore80(p)};
 vProfit=function(){var range=perRange(X.per),r=needReport80('flow',range[0],range[1]);return '<div class="page"><div class="box"><h2>الأرباح</h2>'+pchips('per',X.per)+(r?'<div class="mut">كل حركات الفترة، مع خصم تكلفة البضاعة المرتجعة</div>'+kv80('صافي المبيعات',r.rev)+kv80('تكلفة البضاعة بعد المرتجعات',r.cogs)+kv80('المصروفات',r.exp)+kv80('صافي الربح',r.profit):missing80('flow',range[0],range[1]))+'</div></div>'};
-var vHomeBefore80=vHome;vHome=function(){if(!can80())return vHomeBefore80();var today=dsr(new Date()),from=today.slice(0,7)+'-01',r=needReport80('home',from,today),d=needReport80('home',today,today);if(!r||!d)return '<div class="page"><h2>الرئيسية</h2>'+missing80('home',from,today)+'</div>';return '<div class="page"><h2>الرئيسية</h2><div class="box"><div class="mut">إجماليات كاملة من القاعدة</div>'+kv80('صافي مبيعات اليوم',d.rev)+kv80('صافي مبيعات الشهر',r.rev)+kv80('صافي ربح الشهر',r.profit)+kv80('ديون العملاء',r.customer_debt)+kv80('مستحق للموردين',r.supplier_debt)+kv80('قيمة المخزون بالتكلفة',r.stock_value)+'</div><div class="box">طلبات جديدة: '+n(r.new_orders)+' • لم تسلم: '+n(r.waiting_orders)+'<br>أصناف ناقصة: '+n(r.low_stock)+'</div><div class="box"><h2>مبيعات آخر 7 أيام</h2>'+(r.days||[]).map(function(x){return kv80(x.d,x.total)}).join('')+'</div><div class="box"><button class="btn" data-a="xnewgo">فاتورة بيع</button><button class="btn ghost" data-a="xnewbgo">فاتورة شراء</button></div></div>'};
-vSum=function(){var t=dsr(new Date()),r=needReport80('summary',t,t);return '<div class="page"><h2>ملخص التطبيق</h2>'+(r?'<div class="box"><div class="mut">كامل من القاعدة</div>'+kv80('مبيعات اليوم أونلاين',r.online)+kv80('مبيعات اليوم من المحل',r.shop)+kv80('الإجمالي قبل المرتجعات',r.gross_sales)+kv80('الصافي بعد المرتجعات',r.rev)+'<div>عدد فواتير اليوم: '+n(r.count)+'<br>طلبات اليوم: '+n(r.orders_today)+'<br>محلات تنتظر التفعيل: '+n(r.pending_customers)+'</div></div>':missing80('summary',t,t))+'</div>'};
+var vHomeBefore80=vHome;vHome=function(){if(!can80())return vHomeBefore80();var today=dsr(new Date()),from=today.slice(0,7)+'-01',r=needReport80('home',from,today),d=needReport80('home',today,today);if(!r||!d)return '<div class="page"><h2>الرئيسية</h2>'+missing80('home',from,today)+'</div>';return '<div class="page"><h2>الرئيسية</h2><div class="box"><div class="mut">محسوب من ملف النسخة</div>'+kv80('صافي مبيعات اليوم',d.rev)+kv80('صافي مبيعات الشهر',r.rev)+kv80('صافي ربح الشهر',r.profit)+kv80('ديون العملاء',r.customer_debt)+kv80('مستحق للموردين',r.supplier_debt)+kv80('قيمة المخزون بالتكلفة',r.stock_value)+'</div><div class="box">طلبات جديدة: '+n(r.new_orders)+' • لم تسلم: '+n(r.waiting_orders)+'<br>أصناف ناقصة: '+n(r.low_stock)+'</div><div class="box"><h2>مبيعات آخر 7 أيام</h2>'+(r.days||[]).map(function(x){return kv80(x.d,x.total)}).join('')+'</div><div class="box"><button class="btn" data-a="xnewgo">فاتورة بيع</button><button class="btn ghost" data-a="xnewbgo">فاتورة شراء</button></div></div>'};
+vSum=function(){var t=dsr(new Date()),r=needReport80('summary',t,t);return '<div class="page"><h2>ملخص التطبيق</h2>'+(r?'<div class="box"><div class="mut">محسوب من ملف النسخة</div>'+kv80('مبيعات اليوم أونلاين',r.online)+kv80('مبيعات اليوم من المحل',r.shop)+kv80('الإجمالي قبل المرتجعات',r.gross_sales)+kv80('الصافي بعد المرتجعات',r.rev)+'<div>عدد فواتير اليوم: '+n(r.count)+'<br>طلبات اليوم: '+n(r.orders_today)+'<br>محلات تنتظر التفعيل: '+n(r.pending_customers)+'</div></div>':missing80('summary',t,t))+'</div>'};
 var loadBefore80=loadAll;loadAll=function(){AG80.data={};AG80.errors={};COMPLETE80={};INVT80.s=null;INVT80.b=null;INVT80.err={};return loadBefore80.apply(this,arguments)};
 var oldRpt80=vRpt;vRpt=function(){var sub=RR.sub;if(sub==='sup'&&!COMPLETE80.supplier_balances)return '<div class="page"><h2>التقارير</h2>'+rrHead(true)+statusBox80('أرصدة الموردين لم تكتمل. اضغط تحديث قبل اعتماد الإجمالي.',true)+'</div>';if((sub==='debt'&&!COMPLETE80.customer_balances)||(['inv','items'].indexOf(sub)>=0&&!COMPLETE80.products))return '<div class="page"><h2>التقارير</h2>'+rrHead(false)+statusBox80('بيانات التقرير لم تكتمل. اضغط تحديث قبل اعتماد الإجمالي.',true)+'</div>';if(sub==='ov')return '<div class="page"><h2>التقارير</h2>'+rrHead(false)+'</div>'+vProfit();if(['debt','inv','items','card'].indexOf(sub)<0&&RR.error80)return '<div class="page"><h2>التقارير</h2>'+rrHead(true)+statusBox80('التقرير غير مكتمل: '+RR.error80,true)+'</div>';return oldRpt80()};
 loadRR=function(){var section=RR.sub,from=RR.from,to=RR.to;RR.loaded=false;RR.error80='';RR.sales=[];RR.buys=[];RR.orders=[];render();return fetchReport80(section,from,to).then(function(r){if(RR.sub!==section||RR.from!==from||RR.to!==to)return;RR.sales=r.sales||[];RR.buys=r.buys||[];RR.orders=r.orders||[];RR.loaded=true;render()}).catch(function(e){if(RR.sub!==section)return;RR.loaded=false;RR.error80=tr(e.message);render()})};
