@@ -6119,9 +6119,9 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
    if(!allowed()||!W.loaded||(W.list||[]).length<2){if(old&&old.parentNode)old.parentNode.removeChild(old);return}
    var b=document.querySelector('[data-a="pgprint"]');
    if(!b||!b.parentNode)return;
-   if(old&&old.parentNode===b.parentNode){var cur=W.id||'';if(old.value!==cur)old.value=cur;return}
+   if(old&&old.parentNode===b.parentNode){var cur=W.id||'';if(old.value!==cur)old.value=cur;b.style.display='inline-block';b.style.verticalAlign='middle';return}
    if(old&&old.parentNode)old.parentNode.removeChild(old);
-   b.parentNode.insertBefore(build(),b);
+   var nw=build();b.style.display='inline-block';b.style.verticalAlign='middle';nw.style.margin='0 0 10px 6px';nw.style.verticalAlign='middle';b.parentNode.insertBefore(nw,b);
   }
   setInterval(tick,600);
  }catch(e){}
