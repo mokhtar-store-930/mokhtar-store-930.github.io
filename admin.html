@@ -6402,6 +6402,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  try{
   var U=window.__UN=window.__UN||{};
   U.view=U.view||'list';
+  try{var st2=document.createElement('style');st2.textContent='#tr_q,#tr_note{width:100%!important;min-height:44px!important;box-sizing:border-box;display:block!important;margin:0 0 8px 0!important}';document.head.appendChild(st2)}catch(e){}
   function e2(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
   function rows(){
    var l=(U.list||[]).slice().sort(function(a,b){return (a.sort_no||0)-(b.sort_no||0)});
@@ -6440,7 +6441,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
    h+='<label class="lbl">اسم الوحدة</label><input id="u_name" value="'+e2(e.name||'')+'" placeholder="مثال: دستة">';
    if(e.new)h+='<label class="lbl">الكود (حروف إنجليزي قصيرة)</label><input id="u_code" value="'+e2(e.code||'')+'" placeholder="dz">';
    h+='<label class="lbl">كام قطعة في الوحدة</label><input id="u_pieces" inputmode="decimal" value="'+e2(e.pieces==null?'':e.pieces)+'" placeholder="12">';
-   h+='<label class="lbl">الحالة</label><select id="u_active"><option value="1"'+(e.active!==false?' selected':'')+'>مفعّلة</option><option value="0"'+(e.active===false?' selected':'')+'>موقوفة</option></select>';
+   h+='<label class="lbl">الحالة</label><select id="u_active"><option value="1"'+((e.new||e.active!==false)?' selected':'')+'>مفتوحة (تظهر في البيع)</option><option value="0"'+(e.new?'':(e.active===false?' selected':''))+'>مقفلة</option></select>';
    if(U.err)h+='<div class="err">'+e2(U.err)+'</div>';
    h+='<button type="button" class="btn am" style="margin-top:12px" data-a="unitsSave94">حفظ الوحدة</button>';
    h+='</div></div>';
