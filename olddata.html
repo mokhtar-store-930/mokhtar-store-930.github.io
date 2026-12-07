@@ -313,7 +313,14 @@ function rp80(sec,from,to){
     var pend=rTbl('customer_profiles').filter(function(c){return c&&c.active===false});
     return {complete:true,online:online,shop:shop,gross_sales:all,rev:all,count:cnt,orders_today:ords.length,pending_customers:pend.length};
   }
-  return {complete:true,rev:rev,cogs:cg,exp:ex,profit:profit,gross:gross,customer_debt:cd,supplier_debt:sd,days:days};
+  var cost={};rTbl('products').forEach(function(p){cost[p.id]=rNum(p.cost)});
+  var sv=0,seen={};
+  rTbl('product_stock').forEach(function(r){if(!r)return;seen[r.product_id]=1;sv+=rNum(r.qty)*rNum(cost[r.product_id])});
+  rTbl('products').forEach(function(p){if(!p||seen[p.id])return;sv+=rNum(p.stock)*rNum(p.cost)});
+  var low=0;rTbl('products').forEach(function(p){if(p&&p.active!==false&&rNum(p.stock)<=rNum(p.min_stock))low++});
+  var no=0,wo=0;
+  rTbl('orders').forEach(function(o){if(!o)return;var st=String(o.status||'');if(st==='new'||st==='pending')no++;if(st!=='delivered'&&st!=='cancelled')wo++});
+  return {complete:true,rev:rev,cogs:cg,exp:ex,profit:profit,gross:gross,customer_debt:cd,supplier_debt:sd,days:days,stock_value:sv,low_stock:low,new_orders:no,waiting_orders:wo};
 }
 function rt80(kind,from,to){
   var t=rTbl(String(kind)==='b'?'buys':'sales').filter(function(x){return x&&x.cancelled!==true&&rIn(x.d,from,to)});
