@@ -313,12 +313,13 @@ window.fetch=function(url,opts){
 };
 (function(){
   var sess={access_token:'old-local',refresh_token:'old-local',token_type:'bearer',expires_in:3600,expires_at:Date.now()+86400000*365,user:{id:'old-user',email:'old@local'}};
-  var fake={'mk_asess':JSON.stringify(sess),'mk_aat':String(Date.now())};
+  var ov={'mk_asess':JSON.stringify(sess),'mk_aat':String(Date.now())};
+  function mine(k){return String(k).indexOf('mk_')===0}
   try{
     var real=window.localStorage;
-    var sh={getItem:function(k){if(Object.prototype.hasOwnProperty.call(fake,k))return fake[k];try{return real.getItem(k)}catch(e){return null}},
-      setItem:function(k,v){if(Object.prototype.hasOwnProperty.call(fake,k)){fake[k]=v;return}try{real.setItem(k,v)}catch(e){}},
-      removeItem:function(k){if(Object.prototype.hasOwnProperty.call(fake,k)){delete fake[k];return}try{real.removeItem(k)}catch(e){}},
+    var sh={getItem:function(k){if(mine(k)&&Object.prototype.hasOwnProperty.call(ov,k))return ov[k];try{return real.getItem(k)}catch(e){return null}},
+      setItem:function(k,v){if(mine(k)){ov[k]=String(v);return}try{real.setItem(k,v)}catch(e){}},
+      removeItem:function(k){if(mine(k)){delete ov[k];return}try{real.removeItem(k)}catch(e){}},
       clear:function(){},
       key:function(i){try{return real.key(i)}catch(e){return null}}};
     Object.defineProperty(sh,'length',{get:function(){try{return real.length}catch(e){return 0}}});
