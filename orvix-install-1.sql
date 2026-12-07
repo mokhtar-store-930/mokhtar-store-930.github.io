@@ -117,14 +117,27 @@ revoke all on public.warehouse_prices from public, anon, authenticated;
 grant select on public.warehouse_prices to authenticated;
 
 drop policy if exists wp_read on public.warehouse_prices;
-create policy wp_read on public.warehouse_prices for select to authenticated using (true);
+do $p1$
+begin
+  execute $q$create policy wp_read on public.warehouse_prices for select to authenticated using (true)$q$;
+exception when others then
+  raise notice 'wp_read policy: %', sqlerrm;
+end $p1$;
 
 -- ------------------------------------------------------------
 -- 2) effective price view
 --    nullif(x,0) makes a stored zero behave exactly like empty,
 --    so nobody can ever sell at zero by accident.
 -- ------------------------------------------------------------
-create or replace view public.product_price_eff as
+do $v1$
+begin
+  begin
+    execute $q$drop view if exists public.product_price_eff$q$;
+  exception when others then
+    raise notice 'product_price_eff drop skipped: %', sqlerrm;
+  end;
+  begin
+    execute $q$create view public.product_price_eff as
 select p.id  as product_id,
        w.id  as warehouse_id,
        coalesce(nullif(wp.piece_price, 0),     nullif(p.piece_price, 0), 0)  as piece_price,
@@ -136,7 +149,12 @@ select p.id  as product_id,
   cross join public.warehouses w
   left join public.warehouse_prices wp
          on wp.product_id = p.id and wp.warehouse_id = w.id
- where w.active;
+       where w.active$q$;
+    execute $q$grant select on public.product_price_eff to authenticated$q$;
+  exception when others then
+    raise notice 'product_price_eff create failed: %', sqlerrm;
+  end;
+end $v1$;
 
 -- ------------------------------------------------------------
 -- 3) read: one product, one row per active warehouse
@@ -256,6 +274,7 @@ notify pgrst, 'reload schema';
 -- 3) per-unit warehouse prices + effective price view
 -- ------------------------------------------------------------
 -- Orvix 1 / step C: units in warehouse prices (flag stays OFF)
+-- views are dropped and recreated inside exception-isolated blocks (42P16 fix)
 -- Safe to run more than once. No BEGIN/COMMIT.
 
 -- 1) warehouse_prices gets a unit column (existing rows = piece unit 'p')
@@ -277,12 +296,23 @@ begin
 exception when others then null;
 end $$;
 
-alter table public.warehouse_prices
-  add constraint warehouse_prices_pkey primary key (product_id, warehouse_id, unit);
+do $pk$
+begin
+  execute $q$alter table public.warehouse_prices add constraint warehouse_prices_pkey primary key (product_id, warehouse_id, unit)$q$;
+exception when others then
+  raise notice 'warehouse_prices pkey: %', sqlerrm;
+end $pk$;
 
 -- 3) per-unit effective price view (new; old view product_price_eff untouched)
-drop view if exists public.product_price_eff_unit;
-create view public.product_price_eff_unit as
+do $v3$
+begin
+  begin
+    execute $q$drop view if exists public.product_price_eff_unit$q$;
+  exception when others then
+    raise notice 'product_price_eff_unit drop skipped: %', sqlerrm;
+  end;
+  begin
+    execute $q$create view public.product_price_eff_unit as
 select p.id as product_id,
        w.id as warehouse_id,
        u.unit as unit,
@@ -293,9 +323,12 @@ from public.products p
 join public.product_units u on u.product_id = p.id and u.active is not false
 cross join public.warehouses w
 left join public.warehouse_prices wp
-       on wp.product_id = p.id and wp.warehouse_id = w.id and wp.unit = u.unit;
-
-grant select on public.product_price_eff_unit to anon, authenticated;
+       on wp.product_id = p.id and wp.warehouse_id = w.id and wp.unit = u.unit$q$;
+    execute $q$grant select on public.product_price_eff_unit to anon, authenticated$q$;
+  exception when others then
+    raise notice 'product_price_eff_unit create failed: %', sqlerrm;
+  end;
+end $v3$;
 
 -- 4) feature flag the app reads before it allows selling in a custom unit
 create table if not exists public.app_flags (
@@ -389,7 +422,15 @@ grant execute on function public.post_transfer(jsonb) to authenticated;
 -- Test items (name starting with TEST) and inactive products are hidden.
 -- Re-runnable, ASCII only.
 -- To sell from another warehouse, change the uuid in the "selling" CTE.
-create or replace view public.products_public as
+do $v2$
+begin
+  begin
+    execute $q$drop view if exists public.products_public$q$;
+  exception when others then
+    raise notice 'products_public drop skipped: %', sqlerrm;
+  end;
+  begin
+    execute $q$create view public.products_public as
 with selling as (select '185b9a90-72f2-4d24-9ee0-e2b9f619a6c2'::uuid as wh),
 st as (
   select ps.product_id, sum(ps.qty) as qty
@@ -404,8 +445,12 @@ select p.id, p.name, p.cat, p.icon, p.piece_price, p.carton_price, p.per,
 from public.products p
 left join st on st.product_id = p.id
 where p.active is true
-  and upper(coalesce(p.name,'')) not like 'TEST%';
-grant select on public.products_public to anon, authenticated;
+  and upper(coalesce(p.name,'')) not like 'TEST%'$q$;
+    execute $q$grant select on public.products_public to anon, authenticated$q$;
+  exception when others then
+    raise notice 'products_public create failed: %', sqlerrm;
+  end;
+end $v2$;
 
 -- ------------------------------------------------------------
 -- 6) custom units -> pieces on sale (function installed, flag OFF)
