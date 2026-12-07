@@ -6646,4 +6646,57 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  }catch(e){}
 })();
 </script>
+<script id="patch132">
+(function(){
+ try{
+  function esc2(t){return String(t==null?'':t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function uid(){try{var ks=['mk_asess','mk_sess','zz_sess'];for(var i=0;i<ks.length;i++){var v=localStorage.getItem(ks[i]);if(v){var o=JSON.parse(v);if(o&&o.user&&o.user.id)return o.user.id}}}catch(e){}return ''}
+  window.__vNoProf=function(){
+   var u=uid();
+   var h='<div class="hero" style="padding-bottom:26px"><div class="top"><div class="brand"><b>اورفكس Orvix</b><small>محتاج تفعيل الحساب</small></div><span class="sp"></span><button class="pill" data-a="logout">خروج</button></div></div>';
+   h+='<div class="page"><div class="box"><p style="font-weight:700;margin-top:0">دخلت بحسابك، بس مفيش له صلاحيات مسجّلة في قاعدة البيانات.</p>';
+   h+='<p class="mut" style="line-height:1.9">يعني صف البروفايل بتاع الحساب ده مش موجود. ده بيحصل لو بيانات المشروع اتمسحت أو الإعداد لسه ما اتعملش.</p>';
+   if(u)h+='<div class="mut" dir="ltr" style="font-size:11px;text-align:left;color:#8a8fa8">profiles row missing for uid '+esc2(u)+'</div>';
+   h+='<div class="row" style="gap:8px;margin-top:12px"><button class="btn am" style="flex:1" data-a="retryprof">إعادة المحاولة</button><button class="btn ghost" style="flex:1" data-a="logout">تسجيل الخروج</button></div></div>';
+   h+='<div class="box mut" style="font-size:13px;line-height:1.9">الحل: المدير يشغّل ملف الإعداد <b>orvix-install-1.sql</b> من Supabase ← SQL Editor، وبعدها اضغط إعادة المحاولة. الملف بيضيف صلاحيات الحساب ده كمدير، وبيمشي بأمان لو اتشغل أكتر من مرة.</div></div>';
+   return h;
+  };
+  var A=window.__MK_A||{};
+  A.retryprof=function(){try{location.reload()}catch(e){}return Promise.resolve()};
+  window.__MK_A=A;
+  function busy(){try{return !!document.querySelector('[data-a="login"][data-loginbusy78]')}catch(e){return false}}
+  function reset(){try{var b=document.querySelectorAll('[data-a="login"]');for(var i=0;i<b.length;i++){b[i].disabled=false;b[i].removeAttribute('data-loginbusy78');b[i].textContent='دخول'}}catch(e){}}
+  function msg(t){
+   try{
+    var b=document.querySelector('[data-a="login"]');
+    if(!b||!b.parentNode)return;
+    var d=document.getElementById('loginerr132');
+    if(!d){d=document.createElement('div');d.id='loginerr132';d.style.cssText='margin:10px 0;padding:10px 12px;border-radius:10px;background:#fff4e5;color:#7a4a00;font:13px Tahoma;line-height:1.8';b.parentNode.insertBefore(d,b);}
+    d.textContent=t;
+   }catch(e){}
+  }
+  window.__loginCheck132=function(hard){
+   try{
+    if(!busy())return 'ok';
+    if(hard){reset();msg('وقفنا المحاولة لأن الرد مش راجع. القاعدة ممكن تكون فاضية أو الإعداد لسه ما اتعملش — اضغط دخول تاني بعد شوية، ولو كررت بلّغ المدير.');return 'stuck'}
+    msg('الدخول لسه شغال... لو الشاشة وقفت كده أكتر من شوية يبقى القاعدة مش راجعة بيانات.');return 'slow';
+   }catch(e){return 'err'}
+  };
+  var base=A.login;
+  if(typeof base==='function'){
+   A.login=function(){
+    var p=base.apply(this,arguments);
+    if(p&&p.then){
+     p.then(function(){
+      setTimeout(function(){window.__loginCheck132(false)},10000);
+      setTimeout(function(){window.__loginCheck132(true)},16000);
+     },function(){reset()});
+    }
+    return p;
+   };
+  }
+  window.__MK_A=A;
+ }catch(e){}
+})();
+</script>
 </body></html>
