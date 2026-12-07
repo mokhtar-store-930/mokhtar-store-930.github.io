@@ -5655,7 +5655,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
 <script>
 /* warehouse admin screen (add / rename / enable-disable / default) */
 (function(){
- var W={open:false,list:[],edit:null,err:'',can:false,busy:false};
+ var W={isOpen:false,list:[],edit:null,err:'',can:false,busy:false};
  window.__WHA=W;
  function e2(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
  function box(){var el=document.getElementById('whadm');
@@ -5665,7 +5665,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   return el}
  function paint(){
   var el=box();
-  if(!W.open){el.style.display='none';return}
+  if(!W.isOpen){el.style.display='none';return}
   el.style.display='block';
   var h='<div class="page"><button class="pill" style="background:#1e2380;border:0;margin-bottom:10px" onclick="__WHA.close()">رجوع</button><h2>المخازن</h2>';
   if(W.err)h+='<div class="err">'+e2(W.err)+'</div>';
@@ -5695,8 +5695,8 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   rpc('admin_list_warehouses').then(function(l){W.can=true;W.list=l||[];W.err='';paint();if(cb)cb()})
    .catch(function(e){W.can=false;W.err=String(e&&e.message||e).slice(0,120);paint();if(cb)cb()});
  }
- window.__WHA.open=function(){W.open=true;W.edit=null;W.err='';paint();load()};
- window.__WHA.close=function(){W.open=false;paint()};
+ window.__WHA.open=function(){W.isOpen=true;W.edit=null;W.err='';paint();load()};
+ window.__WHA.close=function(){W.isOpen=false;paint()};
  window.__WHA.cancel=function(){W.edit=null;paint()};
  window.__WHA.edit=function(id){var w=W.list.filter(function(x){return x.id===id})[0];if(!w)return;W.edit={id:w.id,name:w.name,code:w.code};paint()};
  window.__WHA.save=function(){
