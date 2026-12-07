@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=5">
+<title>عرض البيانات القديمة — اورفكس</title>
+<style>
+:root{--ink:#0a0c26;--acc:#1e2380;--cy:#22d3ee;--mut:#6b7280;--bg:#f4f6fb;--line:#e5e7ef;--red:#b91c1c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;font-size:15px;line-height:1.6}
+header{background:linear-gradient(135deg,#0a0c26,#1e2380);color:#fff;padding:14px 16px}
+header h1{margin:0;font-size:18px}
+header .sub{color:#bfe9d8;font-size:12px;margin-top:2px}
+.wrap{padding:12px;max-width:1400px;margin:0 auto}
+.box{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(10,12,38,.04)}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sp{flex:1}
+.mut{color:var(--mut);font-size:12.5px}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+.btn.gh{background:#eef1fb;color:var(--acc)}
+.btn:disabled{opacity:.55;cursor:default}
+input[type=file]{display:none}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}
+.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.err{background:#fee2e2;color:#7f1d1d;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13.5px}
+.ok{background:#dcfce7;color:#14532d;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13.5px}
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px;display:block;overflow:auto;max-height:62vh}
+.tbl table{width:100%;border-collapse:collapse;min-width:520px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:right;white-space:nowrap}
+.tbl th{background:#f8f9ff;position:sticky;top:0;font-size:12px;color:var(--acc)}
+.tbl tr:hover td{background:#fafbff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.kpi b{display:block;font-size:17px;color:var(--acc)}
+.kpi span{font-size:11.5px;color:var(--mut)}
+.ro{position:fixed;left:8px;bottom:8px;background:#0a0c26;color:#fff;font-size:11.5px;padding:5px 10px;border-radius:999px;opacity:.9}
+@media(max-width:520px){body{font-size:14px}.wrap{padding:8px}.box{padding:11px;border-radius:12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>عرض البيانات القديمة</h1>
+  <div class="sub">نسخة التقفيل — للعرض فقط. مفيش أي اتصال بالسيرفر ومفيش أي حفظ أو تعديل.</div>
+</header>
+<div class="wrap">
+  <div class="box">
+    <div class="row">
+      <div class="sp">
+        <b>اختار ملف النسخة الكاملة (ZIP)</b>
+        <div class="mut">الملف اللي بيتنزّل وقت التقفيل، اسمه زي almokhtar-full-YYYY-MM-DD-HH-MM.zip</div>
+      </div>
+      <button class="btn" id="pick">اختار الملف</button>
+      <input type="file" id="file" accept=".zip,application/zip,application/x-zip-compressed">
+    </div>
+    <div class="mut" id="status" style="margin-top:8px">لسه مفيش ملف.</div>
+  </div>
+  <div id="msg"></div>
+  <div id="kpis" class="kpis"></div>
+  <div class="chips" id="tabs"></div>
+  <div class="box" id="view" style="resize:both;overflow:auto;min-height:180px">
+    <div class="mut">ارفع ملف النسخة عشان تبدأ.</div>
+  </div>
+</div>
+<div class="ro">قراءة فقط • مفيش اتصال بالشبكة</div>
+<script>
+(function(){
+"use strict";
+var DATA=null, FILES=[], CUR='';
+
+/* ---- ZIP reader: stored entries only (that is what the backup writes) ---- */
+function u16(b,o){return b[o]|(b[o+1]<<8)}
+function u32(b,o){return (b[o]|(b[o+1]<<8)|(b[o+2]<<16)|(b[o+3]<<24))>>>0}
+function readZip(buf){
+  var b=new Uint8Array(buf), out=[], o=0, n=b.length;
+  while(o+30<=n){
+    if(u32(b,o)!==0x04034b50) break;
+    var method=u16(b,o+8), csize=u32(b,o+18), usize=u32(b,o+22), nlen=u16(b,o+26), elen=u16(b,o+28);
+    var name='';
+    for(var i=0;i<nlen;i++) name+=String.fromCharCode(b[o+30+i]);
+    var dstart=o+30+nlen+elen;
+    var data=b.subarray(dstart, dstart+(csize||usize));
+    out.push({name:name, method:method, data:data, size:(csize||usize)});
+    o=dstart+(csize||usize);
+  }
+  return out;
+}
+function textOf(e){ return new TextDecoder('utf-8').decode(e.data) }
+
+/* ---- helpers ---- */
+function n(v){var x=Number(v);if(!isFinite(x))return String(v==null?'':v);return x.toLocaleString('en-US',{maximumFractionDigits:2})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]})}
+var LAB={
+ id:'#',no:'رقم',d:'التاريخ',created_at:'اتعمل في',updated_at:'اتعدل في',total:'الإجمالي',sub:'قبل الخصم',disc:'خصم',
+ paid:'مدفوع',due:'الباقي',pay:'طريقة الدفع',pay_method:'طريقة الدفع',customer_id:'العميل',supplier_id:'المورد',
+ name:'الاسم',phone:'التليفون',addr:'العنوان',email:'الإيميل',stock:'المخزون',qty:'الكمية',cost:'التكلفة',
+ piece_price:'سعر القطعة',carton_price:'سعر الكرتونة',per:'قطعة/كرتونة',amount:'المبلغ',kind:'النوع',party_id:'الطرف',
+ note:'ملاحظة',items:'الأصناف',cat:'التصنيف',price:'السعر',delta:'الحركة',type:'النوع',ref:'مرجع',warehouse_id:'المخزن',
+ status:'الحالة',rep_id:'المندوب',invoice_no:'الفاتورة',collected:'المحصّل',cancelled:'ملغية',refund:'الاسترداد',
+ products:'الأصناف',units:'الوحدات',cat_id:'التصنيف',expires_at:'ينتهي',barcode:'الباركود',active:'مفعّل'
+};
+function label(k){return LAB[k]||k}
+function cell(v){
+  if(v==null) return '';
+  if(Array.isArray(v)) return '['+v.length+']';
+  if(typeof v==='object') { var s=JSON.stringify(v); return s.length>60?s.slice(0,60)+'…':s }
+  if(typeof v==='boolean') return v?'نعم':'لا';
+  return String(v);
+}
+
+/* ---- tables ---- */
+function rowsOf(key){
+  if(!DATA) return [];
+  var v=DATA[key];
+  if(Array.isArray(v)) return v;
+  if(v&&Array.isArray(v.rows)) return v.rows;
+  return [];
+}
+function table(rows,cols){
+  if(!rows.length) return '<div class="mut">مفيش صفوف في الجدول ده في النسخة دي.</div>';
+  var keys=cols||[];
+  if(!keys.length){
+    var seen={}; rows.slice(0,40).forEach(function(r){Object.keys(r||{}).forEach(function(k){if(!seen[k]){seen[k]=1;keys.push(k)}})});
+  }
+  var h='<div class="tbl"><table><thead><tr>'+keys.map(function(k){return '<th>'+esc(label(k))+'</th>'}).join('')+'</tr></thead><tbody>';
+  h+=rows.slice(0,800).map(function(r){return '<tr>'+keys.map(function(k){return '<td>'+esc(cell(r[k]))+'</td>'}).join('')+'</tr>'}).join('');
+  h+='</tbody></table></div>';
+  if(rows.length>800) h+='<div class="mut" style="margin-top:6px">بيتعرض أول 800 صف من '+n(rows.length)+'.</div>';
+  return h;
+}
+function kpi(label,val){return '<div class="kpi"><b>'+esc(val)+'</b><span>'+esc(label)+'</span></div>'}
+function sum(rows,f){return rows.reduce(function(s,r){return s+(Number(f(r))||0)},0)}
+
+var VIEWS={
+ sales:function(){var r=rowsOf('sales');return table(r,['no','d','customer_id','total','paid','due','pay','note'])},
+ buys:function(){var r=rowsOf('buys');return table(r,['no','d','supplier_id','total','paid','due','pay','note'])},
+ customers:function(){var r=rowsOf('customers');return table(r,['id','name','phone','addr','credit_limit','credit_allowed','blocked'])},
+ products:function(){var r=rowsOf('products');return table(r,['id','name','cat','stock','cost','piece_price','carton_price','per'])},
+ payments:function(){var r=rowsOf('payments');return table(r,['id','no','kind','party_id','amount','d','note'])},
+ expenses:function(){var r=rowsOf('expenses');return table(r,['id','no','cat','amount','d','note'])},
+ all:function(){
+   if(!DATA) return '';
+   var ks=Object.keys(DATA).filter(function(k){return Array.isArray(DATA[k])});
+   if(!ks.length) return '<div class="mut">الملف مفتوح بس مفيش جداول صفوف جواه.</div>';
+   return ks.map(function(k){return '<div style="margin-bottom:14px"><b>'+esc(k)+'</b> <span class="mut">('+n(DATA[k].length)+' صف)</span>'+table(DATA[k].slice(0,25))+'</div>'}).join('');
+ }
+};
+var TABNAMES=[['sales','المبيعات'],['buys','المشتريات'],['customers','العملاء'],['products','المخزون'],['payments','سندات'],['expenses','مصروفات'],['all','كل الجداول']];
+
+function paintTabs(){
+  var t=document.getElementById('tabs');
+  t.innerHTML=TABNAMES.map(function(x){return '<button class="chip '+(CUR===x[0]?'on':'')+'" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('');
+  Array.prototype.forEach.call(t.querySelectorAll('[data-v]'),function(b){b.onclick=function(){CUR=b.getAttribute('data-v');paintTabs();paintView()}});
+}
+function paintView(){
+  var v=document.getElementById('view');
+  if(!DATA){v.innerHTML='<div class="mut">ارفع ملف النسخة عشان تبدأ.</div>';return}
+  if(!CUR)CUR='sales';
+  v.innerHTML=(VIEWS[CUR]||function(){return ''})()||'<div class="mut">مفيش بيانات.</div>';
+}
+function paintKpis(){
+  var s=rowsOf('sales'),b=rowsOf('buys'),c=rowsOf('customers'),p=rowsOf('products');
+  var k=[];
+  k.push(kpi('فواتير بيع',n(s.length)));
+  k.push(kpi('إجمالي المبيعات',n(sum(s,function(r){return r.total}))+' ج'));
+  k.push(kpi('فواتير شراء',n(b.length)));
+  k.push(kpi('إجمالي المشتريات',n(sum(b,function(r){return r.total}))+' ج'));
+  k.push(kpi('عملاء',n(c.length)));
+  k.push(kpi('أصناف',n(p.length)));
+  k.push(kpi('قيمة المخزون بالتكلفة',n(sum(p,function(r){return Number(r.stock||0)*Number(r.cost||0)}))+' ج'));
+  document.getElementById('kpis').innerHTML=k.join('');
+}
+function msg(html,cls){document.getElementById('msg').innerHTML=html?'<div class="'+(cls||'err')+'">'+html+'</div>':''}
+
+/* ---- load ---- */
+function load(ev){
+  var f=ev.target.files&&ev.target.files[0];
+  if(!f) return;
+  msg(''); DATA=null; FILES=[]; CUR=''; document.getElementById('kpis').innerHTML=''; document.getElementById('tabs').innerHTML='';
+  document.getElementById('status').textContent='بيفتح '+f.name+' …';
+  var rd=new FileReader();
+  rd.onload=function(){
+    try{
+      var entries=readZip(rd.result);
+      if(!entries.length) throw new Error('zip');
+      FILES=entries.map(function(e){return e.name});
+      var dj=entries.filter(function(e){return /(^|\/)data\.json$/i.test(e.name)})[0];
+      if(!dj) throw new Error('nodata');
+      var txt=textOf(dj);
+      var parsed;
+      try{ parsed=JSON.parse(txt) }catch(e){ throw new Error('badjson') }
+      if(parsed&&parsed.tables&&typeof parsed.tables==='object'&&!Array.isArray(parsed.tables)) parsed=parsed.tables;
+      if(!parsed||typeof parsed!=='object') throw new Error('badjson');
+      DATA=parsed;
+      var tables=Object.keys(DATA).filter(function(k){return Array.isArray(DATA[k])});
+      if(!tables.length) throw new Error('emptydata');
+      document.getElementById('status').textContent='اتفتح: '+f.name+' • '+n(FILES.length)+' ملف جوه النسخة • '+n(tables.length)+' جدول';
+      msg('النسخة اتقرأت صح. كل اللي تحت للعرض فقط — مفيش أي حفظ ولا تعديل ولا اتصال بالسيرفر.','ok');
+      paintKpis(); paintTabs(); paintView();
+    }catch(e){
+      var m=String(e&&e.message||e);
+      var t=m==='zip'?'الملف مش ZIP صالح. اختار ملف النسخة الكاملة اللي اتنزّل وقت التقفيل.':
+            m==='nodata'?'الملف مفتوح بس مفيش جواه data.json — يمكن يكون نسخة صور بس أو ملف تاني.':
+            m==='badjson'?'data.json جوه الملف تالف أو مش JSON صالح.':
+            m==='emptydata'?'النسخة مفتوحة بس مفيش جداول بيانات جواها.':('تعذر فتح الملف: '+m);
+      document.getElementById('status').textContent='فشل فتح الملف.';
+      msg(esc(t));
+      document.getElementById('view').innerHTML='<div class="mut">ارفع ملف النسخة عشان تبدأ.</div>';
+    }
+  };
+  rd.onerror=function(){msg('تعذر قراءة الملف من الجهاز. جرّب تختاره تاني.');document.getElementById('status').textContent='فشل القراءة.'};
+  rd.readAsArrayBuffer(f);
+}
+document.getElementById('pick').onclick=function(){document.getElementById('file').click()};
+document.getElementById('file').addEventListener('change',load);
+/* read-only guard: nothing in this page writes anywhere */
+window.addEventListener('beforeunload',function(){});
+})();
+</script>
+</body>
+</html>
