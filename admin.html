@@ -5168,6 +5168,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   if(page){page.outerHTML=h}else{document.body.insertAdjacentHTML('beforeend',h)}
  }
  function addBtn(){
+  return;
   if(!canOcr()){var e0=document.getElementById('ocrEntry');if(e0)e0.style.display='none';return}
   if(window.OCRS&&window.OCRS.open){var e1=document.getElementById('ocrEntry');if(e1)e1.style.display='none';return}
   var pg0=document.querySelector('.page');
@@ -5634,6 +5635,20 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  };
  if(ST&&ST.sess)load();
  }catch(e){}
+})();
+</script>
+<script>
+/* purchase invoice OCR reader removed from the UI */
+(function(){
+ function kill(){
+  ['ocrEntry','ocrTop'].forEach(function(id){var e=document.getElementById(id);if(e&&e.parentNode)e.parentNode.removeChild(e)});
+  var r=document.getElementById('ocrTopRow');
+  if(r){var b=r.querySelector('#ocrTop');if(b&&b.parentNode)b.parentNode.removeChild(b)}
+ }
+ var t=null;function later(){if(t)clearTimeout(t);t=setTimeout(kill,150)}
+ try{new MutationObserver(later).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ document.addEventListener('click',function(){later()},true);
+ setTimeout(kill,500);setTimeout(kill,1500);
 })();
 </script>
 </body></html>
