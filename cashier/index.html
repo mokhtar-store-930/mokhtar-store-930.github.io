@@ -5588,4 +5588,51 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
 })();
 
 </script>
+<script>
+(function(){
+ try{
+ var W={list:[],id:null,loaded:false,busy:false};
+ window.__WH=W;
+ function norm(l){return (l||[]).filter(function(w){return w.active!==false}).map(function(w){return {id:w.id,name:w.name,code:w.code||'',d:!!w.is_default}})}
+ function choose(){if(!W.list.length){W.id=null;return}var s=null;try{s=localStorage.getItem('mk_wh')}catch(e){}
+  var hit=W.list.filter(function(w){return w.id===s})[0];if(hit){W.id=hit.id;return}
+  var d=W.list.filter(function(w){return w.d})[0]||W.list[0];W.id=d.id}
+ function load(){return api('/rest/v1/warehouses?select=id,name,code,is_default,active&order=is_default.desc,name').then(function(l){W.list=norm(l);W.loaded=true;choose();setTimeout(function(){try{render()}catch(e){}},20)}).catch(function(){W.loaded=true})}
+ W.load=load;
+ var _rpc=rpc;
+ rpc=function(f,b){
+  var J={post_sale:'post_sale_wh',post_purchase:'post_purchase_wh',post_return:'post_return_wh'};
+  var N={post_sale_pos:'post_sale_pos_wh',post_purchase_pos:'post_purchase_pos_wh',apply_count:'apply_count_wh',stock_adjust:'stock_adjust_wh',admin_add_opening_stock:'admin_add_opening_stock_wh'};
+  if(W.id){
+   if(J[f])return _rpc(J[f],{p:b,p_wh:W.id});
+   if(N[f])return _rpc(N[f],Object.assign({},b||{},{p_wh:W.id}));
+  }
+  return _rpc(f,b);
+ };
+ function paint(){
+  if(!W.loaded||W.list.length<2)return;
+  var pgs=[].slice.call(document.querySelectorAll('.page')).filter(function(e){return e.offsetParent!==null&&(e.innerText||'').trim().length>0});
+  pgs.sort(function(a,b){return (b.innerText||'').length-(a.innerText||'').length});
+  var pg=pgs[0]||null;
+  if(!pg||document.getElementById('whbar'))return;
+  var d=document.createElement('div');
+  d.id='whbar';d.className='box';
+  d.style.cssText='padding:10px;margin-bottom:10px;display:flex;align-items:center;gap:8px';
+  d.innerHTML='<span class="mut" style="font-size:13px;white-space:nowrap">المخزن</span><select id="whsel" style="margin:0;flex:1">'+W.list.map(function(w){return '<option value="'+w.id+'" '+(w.id===W.id?'selected':'')+'>'+w.name+(w.code?' ('+w.code+')':'')+'</option>'}).join('')+'</select>';
+  pg.insertBefore(d,pg.firstChild);
+  d.querySelector('#whsel').addEventListener('change',function(e){W.id=e.target.value;try{localStorage.setItem('mk_wh',W.id)}catch(x){};render()});
+ }
+ var _render=render;
+ render=function(){
+  var out=_render.apply(null,arguments);
+  try{
+   if(!W.loaded&&!W.busy&&ST&&ST.sess){W.busy=true;load().then(function(){W.busy=false;setTimeout(function(){try{render()}catch(e){}},20)})}
+   paint();
+  }catch(e){}
+  return out;
+ };
+ if(ST&&ST.sess)load();
+ }catch(e){}
+})();
+</script>
 </body></html>
