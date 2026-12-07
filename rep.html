@@ -10452,7 +10452,7 @@ var A={tab:function(d){if(d.v==='users')loadUsers();if(d.v==='coup')loadCoup();i
  claim:function(){rpc('claim_admin').then(function(ok){if(!ok){ST.adminExists=true;ST.err='فيه مدير بالفعل'}return loadRole().then(loadAll)}).then(render).catch(fail)},
  st:function(d){var b={p_id:d.id,p_status:d.v};if(d.v==='approved'){var sl=val('slot_'+d.id);if(sl)b.p_slot=sl}rpc('admin_set_order',b).then(function(){return done('تم')}).catch(fail)},
  assign:function(d){var r=val('rep_'+d.id);if(!r){ST.err='اختار مندوب';return render()}rpc('admin_set_order',{p_id:d.id,p_status:'assigned',p_rep:r}).then(function(){return done('تم التعيين')}).catch(fail)},
-A.chrep=function(d){var r=val('chrep_'+d.id);if(!r){ST.err='اختار مندوب';return render()}var o=ST.orders.filter(function(x){return x.id===d.id})[0];if(o&&o.rep_id===r){toast('الطلب مع المندوب ده بالفعل');return}rpc('admin_set_order',{p_id:d.id,p_status:'assigned',p_rep:r}).then(function(){return done('تم تغيير المندوب')}).catch(fail)},
+chrep:function(d){var r=val('chrep_'+d.id);if(!r){ST.err='اختار مندوب';return render()}var o=ST.orders.filter(function(x){return x.id===d.id})[0];if(o&&o.rep_id===r){toast('الطلب مع المندوب ده بالفعل');return}rpc('admin_set_order',{p_id:d.id,p_status:'assigned',p_rep:r}).then(function(){return done('تم تغيير المندوب')}).catch(fail)},
  deliver:function(d){rpc('rep_set_status',{p_id:d.id,p_status:'delivered'}).then(function(){return done('تم التسليم')}).catch(fail)},
  newprod:function(){ST.edit={name:'',cat:'عام',piece_price:'',carton_price:'',per:1,cost:'',min_stock:0};ST.err='';render()},
  editprod:function(d){ST.edit=ST.prods.filter(function(p){return String(p.id)===d.id})[0];ST.err='';render()},
