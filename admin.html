@@ -5871,10 +5871,12 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   P.loadAll=function(){
    if(P.busy||P.rows)return;
    P.busy=true;P.err='';
-   Promise.all([api('/rest/v1/product_stock?select=product_id,warehouse_id,qty'),api('/rest/v1/warehouses?select=id,name,code,active,is_default&order=is_default.desc,name')]).then(function(r){
-    P.rows=r[0]||[];
-    P.whs=(r[1]||[]).filter(function(x){return x.active!==false}).map(function(x){return {id:x.id,name:x.name,code:x.code||''}});
-    P.busy=false;try{render()}catch(e){}
+   api('/rest/v1/warehouses?select=id,name,code,active,is_default&order=is_default.desc,name').then(function(ws){
+    P.whs=(ws||[]).filter(function(x){return x.active!==false}).map(function(x){return {id:x.id,name:x.name,code:x.code||''}});
+    return Promise.all(P.whs.map(function(x){return api('/rest/v1/product_stock?select=product_id,qty&warehouse_id=eq.'+x.id).catch(function(){return []})}));
+   }).then(function(lists){
+    var all=[];(P.whs||[]).forEach(function(x,i){(lists[i]||[]).forEach(function(r){all.push({product_id:r.product_id,warehouse_id:x.id,qty:r.qty})})});
+    P.rows=all;P.busy=false;try{render()}catch(e){}
    }).catch(function(e){P.busy=false;P.err=String((e&&e.message)||e);try{render()}catch(x){}});
   };
   window.WHBAL=function(p){try{return P.block(p)}catch(e){return ''}};
