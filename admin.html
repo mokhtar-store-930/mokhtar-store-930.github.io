@@ -6084,4 +6084,47 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  }catch(e){}
 })();
 </script>
+
+<script id="whsel91">
+/* patch91: compact warehouse picker next to the screen print button (sale / purchase / price print) */
+(function(){
+ try{
+  var W=window.__WH=window.__WH||{};
+  function allowed(){
+   var t=String((window.ST||{}).tab||'');
+   if(t==='sale'||t==='buy')return true;
+   if(t==='rpt'){try{return String((window.RR||{}).sub||'')==='price'}catch(e){return false}}
+   return false;
+  }
+  function build(){
+   var sel=document.createElement('select');
+   sel.className='whs90';sel.id='whs90sel';
+   sel.style.cssText='width:auto;max-width:200px;margin:0 6px 10px 0;padding:10px 8px;font-size:13px';
+   var l=W.list||[],cur=W.id||'',i;
+   for(i=0;i<l.length;i++){
+    var o=document.createElement('option');
+    o.value=String(l[i].id);o.textContent=String(l[i].name||'');
+    if(l[i].id===cur)o.selected=true;
+    sel.appendChild(o);
+   }
+   sel.addEventListener('change',function(e){
+    W.id=e.target.value;
+    try{localStorage.setItem('mk_wh',W.id)}catch(x){}
+    try{if(typeof render==='function')render()}catch(x){}
+   });
+   return sel;
+  }
+  function tick(){
+   var old=document.getElementById('whs90sel');
+   if(!allowed()||!W.loaded||(W.list||[]).length<2){if(old&&old.parentNode)old.parentNode.removeChild(old);return}
+   var b=document.querySelector('[data-a="pgprint"]');
+   if(!b||!b.parentNode)return;
+   if(old&&old.parentNode===b.parentNode){var cur=W.id||'';if(old.value!==cur)old.value=cur;return}
+   if(old&&old.parentNode)old.parentNode.removeChild(old);
+   b.parentNode.insertBefore(build(),b);
+  }
+  setInterval(tick,600);
+ }catch(e){}
+})();
+</script>
 </body></html>
