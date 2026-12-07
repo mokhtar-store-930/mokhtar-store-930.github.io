@@ -303,7 +303,6 @@ window.fetch=function(url,opts){
   if(method!=='GET') return respond({message:'عرض بيانات قديمة — قراءة فقط: مفيش أي تعديل أو حفظ مسموح'},403);
   var all=(OLD.data&&OLD.data[path])||[];
   if(!Array.isArray(all)) all=[];
-  if(path==='profiles'&&/id=eq\.old-user/.test(qs)) return respond([{id:'old-user',role:'admin',name:'عرض قديم — قراءة فقط',active:true}],200);
   if(path==='profiles'&&!all.length) all=[{id:'old-user',role:'admin',name:'عرض قديم — قراءة فقط',active:true}];
   var f=parseQS(qs), rows=all.filter(function(r){return match(r||{},f)});
   var order=null,limit=null;
@@ -312,11 +311,20 @@ window.fetch=function(url,opts){
   if(limit&&rows.length>limit) rows=rows.slice(0,limit);
   return respond(rows,200);
 };
-try{
-  var s={access_token:'old-local',refresh_token:'old-local',token_type:'bearer',expires_in:3600,expires_at:Date.now()+86400000*365,user:{id:'old-user',email:'old@local'}};
-  localStorage.setItem('mk_asess',JSON.stringify(s));
-  localStorage.setItem('mk_aat',String(Date.now()));
-}catch(e){}
+(function(){
+  var sess={access_token:'old-local',refresh_token:'old-local',token_type:'bearer',expires_in:3600,expires_at:Date.now()+86400000*365,user:{id:'old-user',email:'old@local'}};
+  var fake={'mk_asess':JSON.stringify(sess),'mk_aat':String(Date.now())};
+  try{
+    var real=window.localStorage;
+    var sh={getItem:function(k){if(Object.prototype.hasOwnProperty.call(fake,k))return fake[k];try{return real.getItem(k)}catch(e){return null}},
+      setItem:function(k,v){if(Object.prototype.hasOwnProperty.call(fake,k)){fake[k]=v;return}try{real.setItem(k,v)}catch(e){}},
+      removeItem:function(k){if(Object.prototype.hasOwnProperty.call(fake,k)){delete fake[k];return}try{real.removeItem(k)}catch(e){}},
+      clear:function(){},
+      key:function(i){try{return real.key(i)}catch(e){return null}}};
+    Object.defineProperty(sh,'length',{get:function(){try{return real.length}catch(e){return 0}}});
+    Object.defineProperty(window,'localStorage',{configurable:true,get:function(){return sh}});
+  }catch(e){}
+})();
 
 /* ---------- start panel + banner ---------- */
 function el(t,c,h){var d=document.createElement(t);if(c)d.className=c;if(h!=null)d.innerHTML=h;return d}
