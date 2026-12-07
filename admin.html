@@ -6475,7 +6475,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
 (function(){try{
  var C=window.__PU95||(window.__PU95={map:{},busy:{},cur:'p'});
  function rows(pid){var k=String(pid);if(C.map[k]!==undefined)return C.map[k];if(!C.busy[k]){C.busy[k]=1;api('/rest/v1/product_units?select=unit,pieces,price,active&product_id=eq.'+encodeURIComponent(pid)).then(function(r){C.map[k]=(r||[]).filter(function(x){return x.active!==false});delete C.busy[k];try{render()}catch(e){}}).catch(function(){C.map[k]=[];delete C.busy[k]})}return null}
- function nm(code){var l=(window.__UN&&__UN.list)||[];var u=l.filter(function(x){return x.code===code})[0];if(u)return u.name||u.code;if(window.__UN&&!__UN.loaded&&typeof __UN.load==='function'){try{__UN.load()}catch(e){}}return code==='c'?'كرتونة':(code==='p'?'قطعة':code)}
+ function nm(code){var l=(window.__UN&&__UN.list)||[];var u=l.filter(function(x){return x.code===code})[0];if(u&&u.name)return u.name;if(window.__UN&&!__UN.loaded&&typeof __UN.load==='function'){try{__UN.load()}catch(e){}}return code==='c'?'كرتونة':(code==='p'?'قطعة':code)}
  window.unitsChips95=function(l,kind,i){
   var p=((window.ST&&ST.prods)||[]).filter(function(x){return x.id===l.pid})[0];
   var list=p?rows(p.id):null;
