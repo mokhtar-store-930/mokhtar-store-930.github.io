@@ -5642,6 +5642,56 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   }catch(e){}},700);
  }catch(e){}
 })();
+</script><script id="ui88">
+/* patch88: no floating boxes on the count screen; draft card only on the sale screen; install banner inline and shown once */
+(function(){
+ try{
+  var seen=false;try{seen=localStorage.getItem("mk_inst88")==="1"}catch(e){}
+  function isCount(){return !!document.getElementById("cntwh86")}
+  function isSale(){return String((window.ST||{}).tab||"")==="sale"}
+  function tick(){
+   if(isCount()){
+    var b=document.querySelector(".app .page [data-a=\"xapply\"]");
+    if(b&&b.parentNode){var p=b.parentNode;if(p.style&&p.style.position==="sticky"){p.style.position="static";p.style.boxShadow="none";p.style.marginTop="10px"}}
+   }
+   var d=document.getElementById("draftrestore80");
+   if(d&&!isSale()){d.style.display="none"}
+   var i=document.getElementById("installbanner73");
+   if(i){
+    if(seen){if(i.parentNode)i.parentNode.removeChild(i)}
+    else{
+     if(i.style.position==="fixed"){i.style.position="static";i.style.zIndex="auto";i.style.left="auto";i.style.right="auto";i.style.bottom="auto";i.style.margin="10px 8px"}
+     try{localStorage.setItem("mk_inst88","1")}catch(e){}
+    }
+   }
+  }
+  setInterval(tick,600);
+ }catch(e){}
+})();
 </script>
+<script id="postype87">
+/* patch87: keep the fast-typing value and caret in the POS search input across renders */
+(function(){
+ try{
+  var _r=window.render;
+  if(typeof _r!=="function"||_r.__pt87)return;
+  var wrap=function(){
+   var el=document.getElementById("pos_scan");
+   var focused=!!(el&&document.activeElement===el);
+   var val=el?el.value:"";
+   var car=el?el.selectionStart:0;
+   var res=_r.apply(this,arguments);
+   if(focused){
+    var n=document.getElementById("pos_scan");
+    if(n){try{if(val&&n.value!==val)n.value=val;n.focus();if(car!=null)n.setSelectionRange(car,car)}catch(e){}}
+   }
+   return res;
+  };
+  wrap.__pt87=1;
+  window.render=wrap;
+ }catch(e){}
+})();
+</script>
+
 
 </body></html>
