@@ -6092,6 +6092,8 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   var W=window.__WH=window.__WH||{};
   function allowed(){
    var t=String((window.ST||{}).tab||'');
+   if(document.getElementById('whinv98'))return false;
+   if(document.getElementById('tr_from'))return false;
    if(t==='sale'||t==='buy')return true;
    if(t==='rpt'){try{return String((window.RR||{}).sub||'')==='price'}catch(e){return false}}
    return false;
@@ -6390,6 +6392,81 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   var st=document.createElement('style');
   st.textContent='#tr_from,#tr_to{width:100%!important;min-height:44px;display:block!important;margin:0 0 8px 0!important;box-sizing:border-box}';
   document.head.appendChild(st);
+ }catch(e){}
+})();
+</script>
+
+<script id="units94b">
+/* patch100: units admin as a full page (list + form) */
+(function(){
+ try{
+  var U=window.__UN=window.__UN||{};
+  U.view=U.view||'list';
+  function e2(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function rows(){
+   var l=(U.list||[]).slice().sort(function(a,b){return (a.sort_no||0)-(b.sort_no||0)});
+   return l.map(function(u){
+    var used=U.used[u.code]||0;
+    var nm=u.name||u.code;
+    var h='<div class="box" style="padding:12px;margin-bottom:8px">';
+    h+='<div class="row"><b class="sp" style="font-size:15px">'+e2(nm)+(u.is_base?' <span class="mut" style="font-size:11px">(الأساس)</span>':'')+'</b><span class="mut" style="font-size:12px">'+e2(u.code)+'</span></div>';
+    h+='<div class="mut" style="font-size:12px;margin-top:4px">'+(u.pieces==null?'—':e2(u.pieces))+' قطعة · مستخدمة في '+used+' صنف</div>';
+    h+='<div class="row" style="gap:8px;margin-top:10px">';
+    h+='<button type="button" class="btn ghost" style="width:auto;padding:8px 14px;font-size:13px" data-a="unitsEdit94" data-code="'+e2(u.code)+'">تعديل</button>';
+    if(u.is_base){h+='<span class="mut" style="font-size:12px">مقفولة</span>'}
+    else{h+='<button type="button" class="btn ghost" style="width:auto;padding:8px 14px;font-size:13px" data-a="unitsDel94" data-code="'+e2(u.code)+'" data-used="'+used+'">حذف</button>'}
+    h+='</div></div>';
+    return h;
+   }).join('');
+  }
+  function listPage(){
+   var h='<div class="page">';
+   h+='<button type="button" class="pill" style="background:#1e2380;border:0;margin-bottom:10px" data-a="unitsBack94">رجوع</button>';
+   h+='<h2>إدارة الوحدات</h2>';
+   if(U.err)h+='<div class="box"><div class="err">'+e2(U.err)+'</div>'+(U.err.indexOf('شغّل')>=0?'<div class="mut" style="margin-top:6px">بعد ما الملف يتنفّذ اضغط «تحديث البيانات» فوق.</div>':'')+'</div>';
+   if(!U.loaded&&!U.err)h+='<div class="box mut">جاري تحميل الوحدات...</div>';
+   if(U.loaded)h+=rows()||'<div class="box mut">مفيش وحدات. اضغط «إضافة وحدة».</div>';
+   if(U.msg)h+='<div class="mut" style="margin:8px 0">'+e2(U.msg)+'</div>';
+   h+='<button type="button" class="btn am" style="margin-top:10px" data-a="unitsAdd94">+ إضافة وحدة</button>';
+   h+='</div>';
+   return h;
+  }
+  function formPage(){
+   var e=U.editing||{};
+   var h='<div class="page">';
+   h+='<button type="button" class="pill" style="background:#1e2380;border:0;margin-bottom:10px" data-a="unitsCancel94">رجوع للوحدات</button>';
+   h+='<h2>'+(e.new?'وحدة جديدة':'تعديل وحدة')+'</h2>';
+   h+='<div class="box">';
+   h+='<label class="lbl">اسم الوحدة</label><input id="u_name" value="'+e2(e.name||'')+'" placeholder="مثال: دستة">';
+   if(e.new)h+='<label class="lbl">الكود (حروف إنجليزي قصيرة)</label><input id="u_code" value="'+e2(e.code||'')+'" placeholder="dz">';
+   h+='<label class="lbl">كام قطعة في الوحدة</label><input id="u_pieces" inputmode="decimal" value="'+e2(e.pieces==null?'':e.pieces)+'" placeholder="12">';
+   h+='<label class="lbl">الحالة</label><select id="u_active"><option value="1"'+(e.active!==false?' selected':'')+'>مفعّلة</option><option value="0"'+(e.active===false?' selected':'')+'>موقوفة</option></select>';
+   if(U.err)h+='<div class="err">'+e2(U.err)+'</div>';
+   h+='<button type="button" class="btn am" style="margin-top:12px" data-a="unitsSave94">حفظ الوحدة</button>';
+   h+='</div></div>';
+   return h;
+  }
+  window.unitsTab94=function(){
+   if(!U.loaded&&!U.busy&&!U.err&&typeof U.load==='function')U.load();
+   if(U.view==='form'&&U.editing)return formPage();
+   return listPage();
+  };
+  A.unitsAdd94=function(){U.msg='';U.err='';U.view='form';U.editing={new:true,code:'',name:'',pieces:'',active:true};try{render()}catch(e){}};
+  A.unitsEdit94=function(d){
+   var code=(d&&(d.code||(d.getAttribute&&d.getAttribute('data-code'))))||'';
+   var u=(U.list||[]).filter(function(x){return x.code===code})[0];if(!u)return;
+   U.msg='';U.err='';U.view='form';
+   U.editing={new:false,code:u.code,name:u.name||'',pieces:u.pieces==null?'':u.pieces,active:u.active!==false};
+   try{render()}catch(e){}
+  };
+  A.unitsCancel94=function(){U.view='list';U.err='';try{render()}catch(e){}};
+  A.unitsSave94=function(){U.msg='';try{U.save()}catch(e){U.err=String(e&&e.message||e)}};
+  A.unitsDel94=function(d){
+   var code=(d&&(d.code||(d.getAttribute&&d.getAttribute('data-code'))))||'';
+   var used=Number((d&&(d.used||(d.getAttribute&&d.getAttribute('data-used'))))||0);
+   U.msg='';try{U.del(code,used)}catch(e){U.err=String(e&&e.message||e)}
+  };
+  A.unitsBack94=function(){try{A.xgo({v:'prod'})}catch(e){}}
  }catch(e){}
 })();
 </script>
