@@ -5668,7 +5668,28 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   setInterval(tick,600);
  }catch(e){}
 })();
+</script><script id="kbd89">
+/* patch89: keyboard shortcut bar is desktop-only */
+(function(){
+ try{
+  function coarse(){try{return window.matchMedia("(hover:none) and (pointer:coarse)").matches||window.innerWidth<1024}catch(e){return window.innerWidth<1024}}
+  function hide(){
+   if(!coarse())return;
+   var els=document.querySelectorAll("div");
+   for(var i=0;i<els.length;i++){
+    var e=els[i];
+    if(e.__h89)continue;
+    var t=e.textContent||"";
+    if(t.length<400&&t.indexOf("Alt+4")>=0&&t.indexOf("F1")>=0&&!e.querySelector("button,input,select")){
+     e.style.display="none";e.__h89=1;
+    }
+   }
+  }
+  setInterval(hide,500);
+ }catch(e){}
+})();
 </script>
+
 <script id="postype87">
 /* patch87: keep the fast-typing value and caret in the POS search input across renders */
 (function(){
