@@ -5652,4 +5652,88 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  document.addEventListener('click',kill,true);
 })();
 </script>
+<script>
+/* warehouse admin screen (add / rename / enable-disable / default) */
+(function(){
+ var W={open:false,list:[],edit:null,err:'',can:false,busy:false};
+ window.__WHA=W;
+ function e2(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+ function box(){var el=document.getElementById('whadm');
+  if(!el){el=document.createElement('div');el.id='whadm';
+   el.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;z-index:900;background:#f4f6f5;overflow:auto;padding:14px;display:none';
+   document.body.appendChild(el)}
+  return el}
+ function paint(){
+  var el=box();
+  if(!W.open){el.style.display='none';return}
+  el.style.display='block';
+  var h='<div class="page"><button class="pill" style="background:#1e2380;border:0;margin-bottom:10px" onclick="__WHA.close()">رجوع</button><h2>المخازن</h2>';
+  if(W.err)h+='<div class="err">'+e2(W.err)+'</div>';
+  h+=W.list.map(function(w){
+   return '<div class="box"><div class="row"><b class="sp">'+e2(w.name)+' <span class="mut" style="font-size:12px">'+e2(w.code)+'</span></b>'
+    +(w.is_default?'<span style="background:#e8f5e9;color:#1b5e20;padding:2px 8px;border-radius:8px;font-size:12px">رئيسي</span>':'')
+    +(w.active?'':'<span style="background:#ffebee;color:#b71c1c;padding:2px 8px;border-radius:8px;font-size:12px">موقوف</span>')
+    +'</div><div class="mut">'+w.items+' صنف • '+w.qty+' قطعة</div>'
+    +'<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">'
+    +'<button class="pill" style="background:#1e2380;border:0" onclick="__WHA.edit(\''+w.id+'\')">تعديل</button>'
+    +(w.is_default?'':'<button class="pill" style="background:#00695c;border:0" onclick="__WHA.setDefault(\''+w.id+'\')">تعيين رئيسي</button>')
+    +'<button class="pill" style="background:'+(w.active?'#b71c1c':'#2e7d32')+';border:0" onclick="__WHA.toggle(\''+w.id+'\','+(w.active?'false':'true')+')">'+(w.active?'إيقاف':'تفعيل')+'</button>'
+    +'</div></div>';
+  }).join('');
+  var ed=W.edit;
+  h+='<div class="box"><b>'+(ed&&ed.id?'تعديل مخزن':'إضافة مخزن')+'</b>'
+   +'<label class="lbl">اسم المخزن</label><input id="wh_name" value="'+e2(ed?ed.name:'')+'" placeholder="مثال: مخزن الفرع">'
+   +'<label class="lbl">الكود</label><input id="wh_code" value="'+e2(ed?ed.code:'')+'" placeholder="مثال: BR1">'
+   +'<div class="mut" style="margin-top:6px">الكود حروف إنجليزي أو أرقام، ومينفعش يتكرر.</div>'
+   +'<br><button class="btn am" onclick="__WHA.save()">'+(ed&&ed.id?'حفظ التعديل':'إضافة المخزن')+'</button>'
+   +(ed&&ed.id?' <button class="btn ghost" style="margin-top:8px" onclick="__WHA.cancel()">إلغاء</button>':'')
+   +'</div></div>';
+  el.innerHTML=h;
+ }
+ function load(cb){
+  if(typeof rpc!=='function'){if(cb)cb();return}
+  rpc('admin_list_warehouses').then(function(l){W.can=true;W.list=l||[];W.err='';paint();if(cb)cb()})
+   .catch(function(e){W.can=false;W.err=String(e&&e.message||e).slice(0,120);paint();if(cb)cb()});
+ }
+ window.__WHA.open=function(){W.open=true;W.edit=null;W.err='';paint();load()};
+ window.__WHA.close=function(){W.open=false;paint()};
+ window.__WHA.cancel=function(){W.edit=null;paint()};
+ window.__WHA.edit=function(id){var w=W.list.filter(function(x){return x.id===id})[0];if(!w)return;W.edit={id:w.id,name:w.name,code:w.code};paint()};
+ window.__WHA.save=function(){
+  var nm=(document.getElementById('wh_name')||{}).value||'';
+  var cd=(document.getElementById('wh_code')||{}).value||'';
+  nm=nm.trim();cd=cd.trim().toUpperCase();
+  if(!nm){W.err='اكتب اسم المخزن';return paint()}
+  if(!cd){W.err='اكتب كود المخزن';return paint()}
+  var id=W.edit&&W.edit.id?W.edit.id:null;
+  rpc('admin_save_warehouse',{p_id:id,p_name:nm,p_code:cd,p_active:true,p_default:false})
+   .then(function(){W.edit=null;W.err='';load(function(){try{if(window.__WH&&__WH.load)__WH.load()}catch(e){};try{toast('تم الحفظ')}catch(e){}})})
+   .catch(function(e){W.err=String(e&&e.message||e);paint()});
+ };
+ window.__WHA.toggle=function(id,act){
+  var w=W.list.filter(function(x){return x.id===id})[0];if(!w)return;
+  if(!act&&w.is_default){W.err='مينفعش توقف المخزن الرئيسي. عيّن مخزن تاني رئيسي الأول.';return paint()}
+  rpc('admin_save_warehouse',{p_id:id,p_name:w.name,p_code:w.code,p_active:!!act,p_default:false})
+   .then(function(){W.err='';load(function(){try{if(window.__WH&&__WH.load)__WH.load()}catch(e){};try{toast(act?'تم تفعيل المخزن':'تم إيقاف المخزن')}catch(e){}})})
+   .catch(function(e){W.err=String(e&&e.message||e);paint()});
+ };
+ window.__WHA.setDefault=function(id){
+  rpc('admin_set_default_warehouse',{p_id:id})
+   .then(function(){W.err='';load(function(){try{if(window.__WH&&__WH.load)__WH.load()}catch(e){};try{toast('تم تعيين المخزن الرئيسي')}catch(e){}})})
+   .catch(function(e){W.err=String(e&&e.message||e);paint()});
+ };
+ function entry(){
+  if(!W.can)return;
+  var b=document.getElementById('whEntry');
+  if(!b){
+   b=document.createElement('button');b.id='whEntry';b.type='button';b.className='btn am';
+   b.style.cssText='position:fixed;bottom:78px;left:14px;z-index:60;width:auto;padding:12px 16px;border-radius:16px;box-shadow:0 6px 18px #0003;font-weight:800';
+   b.textContent='🏬 المخازن';b.onclick=function(){window.__WHA.open()};
+   document.body.appendChild(b);
+  }
+ }
+ setTimeout(function(){load(entry)},2500);
+ setTimeout(entry,4000);
+})();
+</script>
 </body></html>
