@@ -5748,7 +5748,6 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  window.__WHT.del=function(i){T.items.splice(i,1);paint()};
  window.__WHT.save=function(){
   if(T.busy)return;
-  T.items.forEach(function(it,i){var ci=document.getElementById('tr_c_'+i),pi=document.getElementById('tr_p_'+i);if(ci){var cv=parseInt(ci.value,10);it.c=cv>0?cv:0}if(pi){var pv=parseInt(pi.value,10);it.p=pv>0?pv:0}});
   if(!T.from||!T.to){T.err='اختار المخزنين';return paint()}
   if(T.from===T.to){T.err='مينفعش تحوّل لنفس المخزن';return paint()}
   if(!T.items.length){T.err='ضيف صنف الأول';return paint()}
@@ -6411,6 +6410,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
    return x?(Number(x.pieces)||1):null;
   };
   window.posPrice95=function(p,u){
+   try{var _w=window.whuPrice?window.whuPrice(p,u):null;if(_w!=null)return _w}catch(e){}
    var r=rows(p&&p.id);
    if(r&&r.length){
     var x=r.filter(function(y){return y.unit===u})[0];
@@ -9277,34 +9277,12 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     var on=!!window.__UN95READY;
     var box='<div class="box"><div class="row"><b class="sp">البيع بالوحدات</b><b style="color:'+(on?'#0f9d58':'#b91c1c')+'">'+(on?'شغال':'مقفول')+'</b></div>'
      +'<div class="mut" style="font-size:12px;margin-top:6px">'+(on?'الكاشير بيختار الوحدة (كرتونة/دستة/قطعة) في سطر البيع، والفاتورة بتتسجل بالوحدة.':'البيع دلوقتي بالقطعة/الكرتونة بس. لما يتشغّل، أي وحدة متعرّفة على الصنف تبقى قابلة للبيع.')+'</div>'
-     +(on?'':'<button class="btn" style="margin-top:8px" data-a="unitson148">تشغيل البيع بالوحدات</button>')
+     +(on?'':'')
      +'</div>';
     var i=h.indexOf('</h2>');
     if(i<0)return h;
     return h.slice(0,i+5)+box+h.slice(i+5);
    }catch(e){return h}
-  };
-  function apply148(){
-   window.__UN95READY=true;
-   try{toast('اتشغّل البيع بالوحدات')}catch(e){}
-   try{render()}catch(e){}
-  }
-  window.__MK_A.unitson148=function(){
-   try{
-    if(ST.role!=='admin')return;
-    ST.err='';
-    api('/rest/v1/app_flags?k=eq.units_v1',{method:'PATCH',prefer:'return=representation',body:{v:'on'}}).then(function(r){
-     if(r&&r.length)return r;
-     return api('/rest/v1/app_flags',{method:'POST',prefer:'return=representation',body:{k:'units_v1',v:'on'}});
-    }).then(function(r){
-     if(!r||!r.length)throw new Error('no_row');
-     apply148();
-    }).catch(function(){
-     ST.err='مقدرناش نشغّله من هنا (صلاحية السيرفر). لازم يتضاف صف units_v1 = on في جدول app_flags.';
-     try{toast('مقدرناش نشغّله من هنا. محتاج سطر SQL يضيف units_v1 = on')}catch(e){}
-     try{render()}catch(e){}
-    });
-   }catch(e){}
   };
  }catch(e){}
 })();
@@ -9528,7 +9506,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    var on=!!window.__UN95READY;
    h+='<div class="box" style="margin-top:10px;padding:14px"><div class="row"><b class="sp" style="font-size:13px">البيع بالوحدات</b><b style="font-size:12px;color:'+(on?'#0f9d58':'#b91c1c')+'">'+(on?'شغال':'مقفول')+'</b></div>';
    h+='<div class="mut" style="font-size:12px;margin-top:6px">'+(on?'الكاشير بيختار الوحدة في سطر البيع، والفاتورة بتتحسب بسعر الوحدة.':'البيع بيستخدم سعر القطعة/الكرتونة القديم.')+'</div>';
-   if(!on)h+='<button class="btn" style="margin-top:8px" data-a="unitson148">تشغيل البيع بالوحدات</button>';
+   if(!on)h+='';
    h+='</div>';
    h+='</div>';
    return h;
@@ -9952,6 +9930,41 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   render=function(){var out=_r.apply(this,arguments);try{setTimeout(build,0)}catch(e){}return out};
   render.__cw155=1;
   try{setInterval(function(){try{build()}catch(e){}},500)}catch(e){}
+ }catch(e){}
+})();
+/* patch156: unit price follows the invoice warehouse (wh_unit_prices) */
+(function(){
+ try{
+  var W=window.__WHUP=window.__WHUP||{map:{},busy:{},done:{}};
+  function norm(r){
+   var a=r;
+   if(typeof a==='string'){try{a=JSON.parse(a)}catch(e){a=[]}}
+   if(a&&!Array.isArray(a)&&Array.isArray(a.data))a=a.data;
+   if(a&&!Array.isArray(a)&&Array.isArray(a.rows))a=a.rows;
+   return Array.isArray(a)?a:[];
+  }
+  window.whuRows=function(pid){
+   var k=String(pid==null?'':pid);
+   if(!k)return null;
+   if(W.done[k])return W.map[k]||[];
+   if(W.busy[k])return null;
+   W.busy[k]=1;
+   rpc('wh_unit_prices',{p_pid:Number(pid)}).then(function(r){
+    W.map[k]=norm(r);W.done[k]=1;delete W.busy[k];
+    try{render()}catch(e){}
+   }).catch(function(){W.map[k]=[];W.done[k]=1;delete W.busy[k]});
+   return null;
+  };
+  window.whuPrice=function(p,u){
+   var wh=(window.__WH&&window.__WH.id)||null;
+   if(!wh||!p||p.id==null)return null;
+   var r=window.whuRows(p.id);
+   if(!r)return null;
+   var x=r.filter(function(y){return String(y.warehouse_id)===String(wh)&&String(y.unit||'p')===String(u)})[0];
+   if(!x)return null;
+   var v=Number(x.price);
+   return (isFinite(v)&&v>0)?v:null;
+  };
  }catch(e){}
 })();
 </script>
