@@ -5710,11 +5710,11 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
    +'<label class="lbl">إلى مخزن</label><select id="tr_to" onchange="__WHT.setTo(this.value)">'
    +L.map(function(w){return '<option value="'+w.id+'" '+(w.id===T.to?'selected':'')+'>'+e2(w.name)+'</option>'}).join('')+'</select>'
    +'</div>';
-  h+='<div class="box"><label class="lbl" style="margin-top:0">أضف صنف</label><input id="tr_q" value="'+e2(T.q)+'" placeholder="اسم الصنف أو الباركود" oninput="__WHT.search(this.value)">';
+  h+='<div class="box" style="overflow:visible"><label class="lbl" style="margin-top:0">أضف صنف</label><input id="tr_q" value="'+e2(T.q)+'" placeholder="اسم الصنف أو الباركود" oninput="__WHT.search(this.value)" style="position:relative;z-index:2;background:#fff">';
   if(T.q){
    var q=T.q.trim();
    var res=((window.ST&&ST.prods)||[]).filter(function(p){return (p.name||'').indexOf(q)>=0||((p.barcode||'').indexOf(q)>=0&&q)}).slice(0,6);
-   h+=res.map(function(p){return '<div class="box" style="padding:10px;margin:6px 0" onclick="__WHT.add('+p.id+')"><b>'+e2(p.name)+'</b> <span class="mut">'+e2(p.barcode||'')+'</span></div>'}).join('')||'<div class="empty">مفيش نتائج</div>';
+   h+='<div style="position:relative;z-index:3;margin-top:10px;background:#fff;border-radius:14px;box-shadow:0 10px 24px rgba(10,12,38,.22);padding:6px">';h+=res.map(function(p){return '<div class="box" style="padding:10px;margin:4px 0" onclick="__WHT.add('+p.id+')"><b>'+e2(p.name)+'</b> <span class="mut">'+e2(p.barcode||'')+'</span></div>'}).join('')||'<div class="empty">مفيش نتائج</div>';h+='</div>';
   }
   h+='</div>';
   h+='<div class="box"><b>الأصناف</b>'+(T.items.length?T.items.map(function(it,i){
