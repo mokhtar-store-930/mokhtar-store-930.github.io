@@ -9830,9 +9830,11 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    var us=units(p);
    var whs=((window.__WH&&__WH.list)||[]).filter(function(w){return w&&w.active!==false});
    var h='';
+   h+='<div class="mut" style="font-weight:bold;font-size:12.5px;margin-bottom:4px">أسعار المخازن</div>';
    h+='<div class="mut" style="font-size:11px;margin-bottom:6px">سعر بيع كل وحدة في كل مخزن. الفاضي = سعر الصنف الأساسي.</div>';
-   if(!p.id){h+='<div class="mut">هيتفتح بعد ما تحفظ الصنف أول مرة.</div>';return h}
-   load(p);loadUnits(p);
+   var _isNew=!p.id;
+   if(_isNew){h+='<div class="mut" style="font-size:11px;margin-bottom:6px">دي صنف جديد، الأسعار دي هتتحفظ مع الصنف أول ما تحفظه.</div>'}
+   else{load(p);loadUnits(p);}
    if(S.err)h+='<div class="err">'+e6(S.err)+'</div>';
    if(!whs.length)h+='<div class="mut">مفيش مخازن.</div>';
    else if(!S.rows&&S.busy)h+='<div class="mut">جاري التحميل...</div>';
@@ -9842,14 +9844,14 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
      h+='<div style="display:flex;flex-wrap:wrap;gap:6px">';
      us.forEach(function(u){
       var k=String(w.id)+'|'+String(u);
-      var v=(S.vals[k]!==undefined)?S.vals[k]:saved(p.id,w.id,u);
+      var v=(S.vals[k]!==undefined)?S.vals[k]:(_isNew?'':saved(p.id,w.id,u));
       var wid=us.length>2?'33.33':'50';
       h+='<div style="width:calc('+wid+'% - 4px);min-width:88px"><div class="mut" style="font-size:10.5px">'+e6(nm(u))+'</div>';
       h+='<input class="wpuin" data-wh="'+e6(w.id)+'" data-unit="'+e6(u)+'" inputmode="decimal" value="'+e6(v)+'" placeholder="—" style="width:100%;box-sizing:border-box"></div>';
      });
      h+='</div></div>';
     });
-    h+='<button type="button" class="btn ghost" style="width:auto;padding:8px 14px;margin-top:10px" onclick="try{__WPU3.save() }catch(e){}">حفظ أسعار الوحدات</button>';
+    if(!_isNew)h+='<button type="button" class="btn ghost" style="width:auto;padding:8px 14px;margin-top:10px" onclick="try{__WPU3.save() }catch(e){}">حفظ أسعار الوحدات</button>';
    }
    if(S.msg)h+='<div class="mut" style="margin-top:6px">'+e6(S.msg)+'</div>';
    return h;
@@ -9948,6 +9950,30 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     S.vals[k]=t.value;
    });
   }
+  function flushNew(pid){
+   if(!pid)return Promise.resolve();
+   var vals=S.vals||{},jobs=[];
+   Object.keys(vals).forEach(function(k){
+    var parts=String(k).split('|'),wh=parts[0],unit=parts[1];
+    var raw=String(vals[k]==null?'':vals[k]).trim();
+    if(raw===''||!wh||!unit)return;
+    var v=Number(raw);
+    if(!isFinite(v)||v<0)return;
+    jobs.push(rpc('admin_save_unit_price',{p_pid:Number(pid),p_wh:wh,p_unit:unit,p_price:v}).catch(function(){}));
+   });
+   if(!jobs.length)return Promise.resolve();
+   return Promise.all(jobs).then(function(){S.vals={};S.msg='اتحفظت أسعار المخازن'}).catch(function(){});
+  }
+  try{
+   if(window.__U3&&typeof window.__U3.applyTo==='function'&&!window.__U3.__wp3p){
+    var _ap=window.__U3.applyTo;
+    window.__U3.applyTo=function(id){
+     var r=_ap.apply(this,arguments);
+     return Promise.resolve(r).then(function(){return flushNew(id)}).catch(function(){});
+    };
+    window.__U3.applyTo.__wp3p=1;
+   }
+  }catch(e){}
   S.save=function(){
    var pid=S.pid||((window.ST&&ST.edit&&ST.edit.id)||null);if(!pid||S.saving)return;
    var ins=[].slice.call(document.querySelectorAll('input.wpuin'));
