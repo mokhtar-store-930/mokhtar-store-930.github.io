@@ -9261,5 +9261,49 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   };
  }catch(e){}
 })();
+
+/* Orvix 1 - patch148: admin switch for units_v1 inside the units screen */
+(function(){
+ try{
+  var u0=window.unitsTab94;
+  if(typeof u0!=='function')return;
+  window.unitsTab94=function(){
+   var h=u0.apply(this,arguments);
+   try{
+    if(!h||h.indexOf('الوحدات')<0)return h;
+    var on=!!window.__UN95READY;
+    var box='<div class="box"><div class="row"><b class="sp">البيع بالوحدات</b><b style="color:'+(on?'#0f9d58':'#b91c1c')+'">'+(on?'شغال':'مقفول')+'</b></div>'
+     +'<div class="mut" style="font-size:12px;margin-top:6px">'+(on?'الكاشير بيختار الوحدة (كرتونة/دستة/قطعة) في سطر البيع، والفاتورة بتتسجل بالوحدة.':'البيع دلوقتي بالقطعة/الكرتونة بس. لما يتشغّل، أي وحدة متعرّفة على الصنف تبقى قابلة للبيع.')+'</div>'
+     +(on?'':'<button class="btn" style="margin-top:8px" data-a="unitson148">تشغيل البيع بالوحدات</button>')
+     +'</div>';
+    var i=h.indexOf('</h2>');
+    if(i<0)return h;
+    return h.slice(0,i+5)+box+h.slice(i+5);
+   }catch(e){return h}
+  };
+  function apply148(){
+   window.__UN95READY=true;
+   try{toast('اتشغّل البيع بالوحدات')}catch(e){}
+   try{render()}catch(e){}
+  }
+  window.__MK_A.unitson148=function(){
+   try{
+    if(ST.role!=='admin')return;
+    ST.err='';
+    api('/rest/v1/app_flags?k=eq.units_v1',{method:'PATCH',prefer:'return=representation',body:{v:'on'}}).then(function(r){
+     if(r&&r.length)return r;
+     return api('/rest/v1/app_flags',{method:'POST',prefer:'return=representation',body:{k:'units_v1',v:'on'}});
+    }).then(function(r){
+     if(!r||!r.length)throw new Error('no_row');
+     apply148();
+    }).catch(function(){
+     ST.err='مقدرناش نشغّله من هنا (صلاحية السيرفر). لازم يتضاف صف units_v1 = on في جدول app_flags.';
+     try{toast('مقدرناش نشغّله من هنا. محتاج سطر SQL يضيف units_v1 = on')}catch(e){}
+     try{render()}catch(e){}
+    });
+   }catch(e){}
+  };
+ }catch(e){}
+})();
 </script>
 </body></html>
