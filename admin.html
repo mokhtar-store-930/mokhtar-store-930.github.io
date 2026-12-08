@@ -9173,5 +9173,93 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   };
  }catch(e){}
 })();
+
+/* Orvix 1 - patch147: hide the bottom bar while the side menu is open; stop duplicate customers */
+(function(){
+ try{
+  var st=document.createElement('style');
+  st.id='mkdrawer148';
+  st.textContent='@media (max-width:1023px){body.mkdrawer148 .ovbn{display:none!important}}';
+  document.head.appendChild(st);
+  function sync(){
+   try{
+    var open=!!document.querySelector('.dov');
+    var b=document.body;
+    if(!b)return;
+    if(open){if(!b.classList.contains('mkdrawer148'))b.classList.add('mkdrawer148')}
+    else if(b.classList.contains('mkdrawer148'))b.classList.remove('mkdrawer148');
+   }catch(e){}
+  }
+  try{new MutationObserver(sync).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+  setInterval(sync,500);
+  sync();
+ }catch(e){}
+
+ try{
+  var rawF=window.fetch;
+  var inflight={};
+  var doneMap={};
+  function digits(v){return String(v==null?'':v).replace(/[^0-9]/g,'')}
+  function custs(){try{return (window.ST&&window.ST.custs)||[]}catch(e){return []}}
+  function findDup(b){
+   var ph=digits(b&&b.phone),nm=String((b&&b.name)||'').trim();
+   if(!ph&&!nm)return null;
+   var list=custs();
+   for(var i=0;i<list.length;i++){
+    var c=list[i]||{};
+    var cp=digits(c.phone);
+    if(ph&&cp&&cp===ph)return c;
+    if(!ph&&nm&&String(c.name||'').trim()===nm)return c;
+   }
+   return null;
+  }
+  function shim(t,status,ok){
+   return {ok:ok,status:status,
+    text:function(){return Promise.resolve(t)},
+    json:function(){try{return Promise.resolve(JSON.parse(t))}catch(e){return Promise.resolve(null)}},
+    headers:{get:function(){return null}}};
+  }
+  window.fetch=function(u,o){
+   try{
+    var s=typeof u==='string'?u:((u&&u.url)||'');
+    if(o&&String(o.method||'').toUpperCase()==='POST'&&/\/rest\/v1\/customers(\?|$)/.test(s)){
+     var body=typeof o.body==='string'?o.body:'';
+     var key='c:'+body;
+     var d0=doneMap[key];
+     if(d0&&Date.now()-d0.at<8000)return d0.rep;
+     if(inflight[key])return inflight[key].rep;
+     var b={};
+     try{b=JSON.parse(body)||{}}catch(e){}
+     var dup=findDup(b);
+     if(dup){
+      var err=new Error('العميل «'+String(dup.name||'')+'» موجود بالفعل بنفس الاسم أو الرقم. اختاره من القائمة.');
+      err.status=409;err.dup=dup;
+      return Promise.reject(err);
+     }
+     var pr=rawF.apply(window,arguments);
+     var first=pr.then(function(r){try{return r.clone()}catch(e){return r}});
+     var rep=pr.then(function(r){
+      return r.text().then(function(t){
+       try{
+        var rows=JSON.parse(t);
+        var row=rows&&rows[0];
+        if(row&&row.id!=null){
+         var L=custs();
+         if(!L.some(function(c){return String(c.id)===String(row.id)}))L.push(row);
+        }
+       }catch(e){}
+       return shim(t,r.status,r.ok);
+      });
+     });
+     inflight[key]={rep:rep};
+     var clr=function(){try{delete inflight[key]}catch(e){}};
+     pr.then(function(){doneMap[key]={at:Date.now(),rep:rep};clr()},clr);
+     return first;
+    }
+   }catch(e){}
+   return rawF.apply(window,arguments);
+  };
+ }catch(e){}
+})();
 </script>
 </body></html>
