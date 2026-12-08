@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أورفكس ١ — مخازن المستخدمين</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}
+.card{width:100%;max-width:640px;background:#1e293b;border:1px solid #334155;border-radius:18px;padding:22px}
+h1{font-size:20px;margin:0 0 6px;color:#fff}
+.sub{font-size:14px;color:#94a3b8;margin:0 0 18px;line-height:1.7}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:18px;font-size:19px;font-weight:700;font-family:inherit;background:linear-gradient(135deg,#2563eb,#1d4ed8);color:#fff;cursor:pointer}
+.btn:active{transform:scale(.985)}
+.btn.ok{background:linear-gradient(135deg,#059669,#047857)}
+.steps{margin:18px 0 0;padding:0;list-style:none;font-size:14px;line-height:1.9;color:#cbd5e1}
+.steps li{padding:8px 0;border-top:1px solid #334155}
+.steps b{color:#fff}
+a{color:#60a5fa}
+.meta{margin-top:14px;font-size:12px;color:#64748b;text-align:center}
+</style>
+</head>
+<body>
+<div class="card">
+<h1>أورفكس ١ — مخازن المستخدمين</h1>
+<p class="sub">الملف ده بيعمل جدول مخازن المستخدمين ودالة الحفظ. شغّله <b>مرة واحدة</b> بعد ملف الإعداد الكبير. لو شغلته تاني مش هيحصل حاجة.</p>
+<button class="btn" id="copy">انسخ كل الكود</button>
+<ol class="steps">
+<li><b>١</b> — دوس الزرار اللي فوق.</li>
+<li><b>٢</b> — افتح <a href="https://supabase.com/dashboard/project/zoexikmlibhtibyngwcy/sql/new" target="_blank">SQL Editor</a>.</li>
+<li><b>٣</b> — الصق في الخانة الكبيرة واضغط <b>Run</b>.</li>
+</ol>
+<div class="meta">2697 بايت · مفيهوش أي بيانات تجريبية</div>
+</div>
+<script>
+const B64="LS0gT3J2aXggMSA6IHBlci11c2VyIHdhcmVob3VzZXMgKGl0ZW0gNSkKLS0gUnVuIHRoaXMgT05DRSBpbiB0aGUgU3VwYWJhc2UgU1FMIGVkaXRvci4gSXQgaXMgc2FmZSB0byBydW4gYWdhaW4uCgotLSAxKSB0aGUgdGFibGUgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpjcmVhdGUgdGFibGUgaWYgbm90IGV4aXN0cyBwdWJsaWMudXNlcl93YXJlaG91c2VzICgKICB1c2VyX2lkICAgICAgdXVpZCBub3QgbnVsbCByZWZlcmVuY2VzIGF1dGgudXNlcnMoaWQpICAgICAgICAgIG9uIGRlbGV0ZSBjYXNjYWRlLAogIHdhcmVob3VzZV9pZCB1dWlkIG5vdCBudWxsIHJlZmVyZW5jZXMgcHVibGljLndhcmVob3VzZXMoaWQpICAgb24gZGVsZXRlIGNhc2NhZGUsCiAgY3JlYXRlZF9hdCAgIHRpbWVzdGFtcHR6IG5vdCBudWxsIGRlZmF1bHQgbm93KCksCiAgcHJpbWFyeSBrZXkgKHVzZXJfaWQsIHdhcmVob3VzZV9pZCkKKTsKCmNyZWF0ZSBpbmRleCBpZiBub3QgZXhpc3RzIHVzZXJfd2FyZWhvdXNlc193aF9pZHggb24gcHVibGljLnVzZXJfd2FyZWhvdXNlcyAod2FyZWhvdXNlX2lkKTsKCmFsdGVyIHRhYmxlIHB1YmxpYy51c2VyX3dhcmVob3VzZXMgZW5hYmxlIHJvdyBsZXZlbCBzZWN1cml0eTsKCi0tIDIpIHdobyBpcyBhbiBhZG1pbiAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCmNyZWF0ZSBvciByZXBsYWNlIGZ1bmN0aW9uIHB1YmxpYy5ta19pc19hZG1pbigpCnJldHVybnMgYm9vbGVhbgpsYW5ndWFnZSBzcWwKc3RhYmxlCnNlY3VyaXR5IGRlZmluZXIKc2V0IHNlYXJjaF9wYXRoID0gcHVibGljCmFzICQkCiAgc2VsZWN0IGV4aXN0cyAoCiAgICBzZWxlY3QgMSBmcm9tIHB1YmxpYy5wcm9maWxlcyBwCiAgICAgd2hlcmUgcC5pZCA9IGF1dGgudWlkKCkgYW5kIHAucm9sZSA9ICdhZG1pbicKICApOwokJDsKCmdyYW50IGV4ZWN1dGUgb24gZnVuY3Rpb24gcHVibGljLm1rX2lzX2FkbWluKCkgdG8gYXV0aGVudGljYXRlZDsKCi0tIDMpIHBvbGljaWVzIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCmRyb3AgcG9saWN5IGlmIGV4aXN0cyB1d19zZWxlY3Qgb24gcHVibGljLnVzZXJfd2FyZWhvdXNlczsKY3JlYXRlIHBvbGljeSB1d19zZWxlY3Qgb24gcHVibGljLnVzZXJfd2FyZWhvdXNlcwogIGZvciBzZWxlY3QgdG8gYXV0aGVudGljYXRlZAogIHVzaW5nICh1c2VyX2lkID0gYXV0aC51aWQoKSBvciBwdWJsaWMubWtfaXNfYWRtaW4oKSk7Cgpkcm9wIHBvbGljeSBpZiBleGlzdHMgdXdfd3JpdGVfYWRtaW4gb24gcHVibGljLnVzZXJfd2FyZWhvdXNlczsKY3JlYXRlIHBvbGljeSB1d193cml0ZV9hZG1pbiBvbiBwdWJsaWMudXNlcl93YXJlaG91c2VzCiAgZm9yIGFsbCB0byBhdXRoZW50aWNhdGVkCiAgdXNpbmcgKHB1YmxpYy5ta19pc19hZG1pbigpKQogIHdpdGggY2hlY2sgKHB1YmxpYy5ta19pc19hZG1pbigpKTsKCmdyYW50IHNlbGVjdCwgaW5zZXJ0LCB1cGRhdGUsIGRlbGV0ZSBvbiBwdWJsaWMudXNlcl93YXJlaG91c2VzIHRvIGF1dGhlbnRpY2F0ZWQ7CgotLSA0KSB0aGUgY2FsbCB0aGUgdXNlcnMgc2NyZWVuIG1ha2VzIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQpjcmVhdGUgb3IgcmVwbGFjZSBmdW5jdGlvbiBwdWJsaWMuYWRtaW5fc2V0X3VzZXJfd2FyZWhvdXNlcyhwX3VpZCB1dWlkLCBwX3docyBqc29uYikKcmV0dXJucyBqc29uYgpsYW5ndWFnZSBwbHBnc3FsCnNlY3VyaXR5IGRlZmluZXIKc2V0IHNlYXJjaF9wYXRoID0gcHVibGljCmFzICQkCmJlZ2luCiAgaWYgbm90IHB1YmxpYy5ta19pc19hZG1pbigpIHRoZW4KICAgIHJhaXNlIGV4Y2VwdGlvbiAnbm90X2F1dGhvcml6ZWQnOwogIGVuZCBpZjsKCiAgZGVsZXRlIGZyb20gcHVibGljLnVzZXJfd2FyZWhvdXNlcyB3aGVyZSB1c2VyX2lkID0gcF91aWQ7CgogIGlmIHBfd2hzIGlzIG5vdCBudWxsIGFuZCBqc29uYl90eXBlb2YocF93aHMpID0gJ2FycmF5JyB0aGVuCiAgICBpbnNlcnQgaW50byBwdWJsaWMudXNlcl93YXJlaG91c2VzICh1c2VyX2lkLCB3YXJlaG91c2VfaWQpCiAgICBzZWxlY3QgcF91aWQsIHg6OnV1aWQKICAgICAgZnJvbSBqc29uYl9hcnJheV9lbGVtZW50c190ZXh0KHBfd2hzKSBhcyB4CiAgICAgd2hlcmUgeCB+ICdeWzAtOWEtZkEtRi1dezM2fSQnCiAgICBvbiBjb25mbGljdCBkbyBub3RoaW5nOwogIGVuZCBpZjsKCiAgcmV0dXJuIGpzb25iX2J1aWxkX29iamVjdCgnb2snLCB0cnVlLCAnY291bnQnLAogICAgKHNlbGVjdCBjb3VudCgqKSBmcm9tIHB1YmxpYy51c2VyX3dhcmVob3VzZXMgd2hlcmUgdXNlcl9pZCA9IHBfdWlkKSk7CmVuZDsKJCQ7CgpncmFudCBleGVjdXRlIG9uIGZ1bmN0aW9uIHB1YmxpYy5hZG1pbl9zZXRfdXNlcl93YXJlaG91c2VzKHV1aWQsIGpzb25iKSB0byBhdXRoZW50aWNhdGVkOwoKLS0gNSkgY2hlY2sgaXQgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0Kc2VsZWN0ICd1c2VyX3dhcmVob3VzZXMgcmVhZHknIGFzIHN0YXR1cywKICAgICAgIChzZWxlY3QgY291bnQoKikgZnJvbSBwdWJsaWMudXNlcl93YXJlaG91c2VzKSBhcyByb3dzX25vdzsK";
+const bytes=Uint8Array.from(atob(B64),c=>c.charCodeAt(0));
+const SQL=new TextDecoder().decode(bytes);
+const btn=document.getElementById('copy');
+btn.addEventListener('click',async()=>{
+  let done=false;
+  try{await navigator.clipboard.writeText(SQL);done=true;}catch(e){}
+  if(!done){
+    const ta=document.createElement('textarea');
+    ta.value=SQL;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.focus();ta.select();
+    try{done=document.execCommand('copy');}catch(e){}
+    document.body.removeChild(ta);
+  }
+  btn.textContent=done?'اتنسخ \u2713':'اضغط مطولاً على الكود وانسخه يدوي';
+  btn.classList.toggle('ok',done);
+  setTimeout(()=>{btn.textContent='انسخ كل الكود';btn.classList.remove('ok');},2600);
+});
+</script>
+</body>
+</html>
