@@ -3179,21 +3179,21 @@ function ofPriceBoxes(){var e=ST.eofr||{},p=ofSel();if(!p)return '<div class="mu
  +'<div class="mut" style="margin:4px 0">لو مليت الاتنين، العرض هيشتغل على القطعة والكرتونة مع بعض بأسعار مختلفة.</div>'}
 function ofBody(o,over){var b={p_id:o.id,p_product:o.product_id,p_price:o.price!=null?Number(o.price):null,p_price_c:o.price_c!=null?Number(o.price_c):null,p_max_qty:o.max_qty||0,p_total_qty:o.total_qty||0,p_starts:o.starts_at||'',p_ends:o.ends_at||'',p_audience:o.audience||'both',p_show_top:!!o.show_top,p_active:!!o.active,p_unit:o.unit||'p'};return Object.assign(b,over||{})}
 document.addEventListener('input',function(ev){if(ev.target&&ev.target.id==='o_pq'&&ST.eofr){ST.eofr.pq=ev.target.value;ofPaint()}});
-var XC3={xslotadd:function(){var lbl=val('sl_lbl'),cap=parseInt(val('sl_cap'))||20;if(!lbl){ST.err='اكتب المعاد';return render()}rpc('admin_save_slot',{p_id:null,p_label:lbl,p_capacity:cap,p_active:true,p_sort:(ST.slots||[]).length+1}).then(function(){return loadSlots()}).then(function(){toast('تمت الإضافة')}).catch(fail)},
- xslottgl:function(d){var s=(ST.slots||[]).filter(function(x){return String(x.id)===d.id})[0];if(!s)return;rpc('admin_save_slot',{p_id:s.id,p_label:s.label,p_capacity:s.capacity,p_active:d.v==='1',p_sort:s.sort}).then(function(){return loadSlots()}).catch(fail)},
- xslotdel:function(d){if(!confirm('حذف المعاد ده؟'))return;rpc('admin_del_slot',{p_id:Number(d.id)}).then(function(){return loadSlots()}).catch(fail)},
+var XC3={xslotadd:function(){var lbl=val('sl_lbl'),cap=parseInt(val('sl_cap'))||20;if(!lbl){ST.err='اكتب المعاد';return render()}__SLSAVE({p_id:null,p_label:lbl,p_capacity:cap,p_active:true,p_sort:(ST.slots||[]).length+1}).then(function(){return loadSlots()}).then(function(){toast('تمت الإضافة')}).catch(fail)},
+ xslottgl:function(d){var s=(ST.slots||[]).filter(function(x){return String(x.id)===d.id})[0];if(!s)return;__SLSAVE({p_id:s.id,p_label:s.label,p_capacity:s.capacity,p_active:d.v==='1',p_sort:s.sort}).then(function(){return loadSlots()}).catch(fail)},
+ xslotdel:function(d){if(!confirm('حذف المعاد ده؟'))return;__SLDEL(Number(d.id)).then(function(){return loadSlots()}).catch(fail)},
  newofr:function(){ST.eofr={product_id:null,pq:'',unit:'p',price:'',max_qty:'',total_qty:'',starts_at:'',ends_at:'',audience:'both',show_top:false,active:true};ST.err='';render()},
  editofr:function(d){var o=ST.offers.filter(function(x){return String(x.id)===d.id})[0];if(!o)return;ST.eofr=Object.assign({},o,{pq:''});ST.err='';render()},
  closeofr:function(d,ev){if(ev.target.getAttribute('data-a')==='closeofr'){ST.eofr=null;render()}},
- saveofr:function(){var e=ST.eofr,s1=val('o_st'),s2=val('o_en');var pr=(val('o_price')||'').trim(),prc=(val('o_price_c')||'').trim();var b={p_id:e.id||null,p_product:Number(e.product_id)||0,p_price:pr?Number(pr):null,p_price_c:prc?Number(prc):null,p_max_qty:parseInt(val('o_max'))||0,p_total_qty:parseInt(val('o_total'))||0,p_starts:s1?new Date(s1).toISOString():'',p_ends:s2?new Date(s2).toISOString():'',p_audience:val('o_aud')||'both',p_show_top:!!$('#o_top').checked,p_active:!!$('#o_act').checked,p_unit:e.unit||'p'};if(!b.p_product){ST.err='اختار الصنف من البحث الأول';return render()}if(!b.p_price&&!b.p_price_c){ST.err='اكتب سعر العرض للقطعة أو الكرتونة على الأقل';return render()}rpc('admin_save_offer',b).then(function(){ST.eofr=null;return loadOfr()}).then(function(){toast('تم الحفظ')}).catch(fail)},
- delofr:function(){rpc('admin_del_offer',{p_id:ST.eofr.id}).then(function(){ST.eofr=null;return loadOfr()}).then(function(){toast('تم الحذف')}).catch(fail)},
+ saveofr:function(){var e=ST.eofr,s1=val('o_st'),s2=val('o_en');var pr=(val('o_price')||'').trim(),prc=(val('o_price_c')||'').trim();var b={p_id:e.id||null,p_product:Number(e.product_id)||0,p_price:pr?Number(pr):null,p_price_c:prc?Number(prc):null,p_max_qty:parseInt(val('o_max'))||0,p_total_qty:parseInt(val('o_total'))||0,p_starts:s1?new Date(s1).toISOString():'',p_ends:s2?new Date(s2).toISOString():'',p_audience:val('o_aud')||'both',p_show_top:!!$('#o_top').checked,p_active:!!$('#o_act').checked,p_unit:e.unit||'p'};if(!b.p_product){ST.err='اختار الصنف من البحث الأول';return render()}if(!b.p_price&&!b.p_price_c){ST.err='اكتب سعر العرض للقطعة أو الكرتونة على الأقل';return render()}__OFSAVE(b).then(function(){ST.eofr=null;return loadOfr()}).then(function(){toast('تم الحفظ')}).catch(fail)},
+ delofr:function(){__OFDEL(ST.eofr.id).then(function(){ST.eofr=null;return loadOfr()}).then(function(){toast('تم الحذف')}).catch(fail)},
  ofreload:function(){loadOfr()},
  ofpick:function(d){if(!ST.eofr)return;ST.eofr.product_id=Number(d.id);ST.eofr.pq='';ST.eofr.unit='p';var i=document.getElementById('o_pq');if(i)i.value='';ofPaint()},
  ofclear:function(){if(!ST.eofr)return;ST.eofr.product_id=null;ofPaint()},
  ofunit:function(d){if(!ST.eofr)return;ST.eofr.unit=d.v;render()},
- oftgl:function(d){var o=(ST.offers||[]).filter(function(x){return String(x.id)===d.id})[0];if(!o)return;rpc('admin_save_offer',ofBody(o,{p_active:!o.active})).then(function(){return loadOfr()}).then(function(){toast(o.active?'اتوقف العرض':'العرض شغّال تاني')}).catch(fail)},
- ofext:function(d){var o=(ST.offers||[]).filter(function(x){return String(x.id)===d.id})[0];if(!o)return;var base=Math.max(Date.now(),o.ends_at?+new Date(o.ends_at):0);rpc('admin_save_offer',ofBody(o,{p_ends:new Date(base+7*864e5).toISOString()})).then(function(){return loadOfr()}).then(function(){toast('اتمدد أسبوع')}).catch(fail)},
- ofdel:function(d){var o=(ST.offers||[]).filter(function(x){return String(x.id)===d.id})[0];if(!o)return;if(!confirm('حذف العرض ده نهائيًا؟'))return;rpc('admin_del_offer',{p_id:o.id}).then(function(){return loadOfr()}).then(function(){toast('تم الحذف')}).catch(fail)}};
+ oftgl:function(d){var o=(ST.offers||[]).filter(function(x){return String(x.id)===d.id})[0];if(!o)return;__OFSAVE(ofBody(o,{p_active:!o.active})).then(function(){return loadOfr()}).then(function(){toast(o.active?'اتوقف العرض':'العرض شغّال تاني')}).catch(fail)},
+ ofext:function(d){var o=(ST.offers||[]).filter(function(x){return String(x.id)===d.id})[0];if(!o)return;var base=Math.max(Date.now(),o.ends_at?+new Date(o.ends_at):0);__OFSAVE(ofBody(o,{p_ends:new Date(base+7*864e5).toISOString()})).then(function(){return loadOfr()}).then(function(){toast('اتمدد أسبوع')}).catch(fail)},
+ ofdel:function(d){var o=(ST.offers||[]).filter(function(x){return String(x.id)===d.id})[0];if(!o)return;if(!confirm('حذف العرض ده نهائيًا؟'))return;__OFDEL(o.id).then(function(){return loadOfr()}).then(function(){toast('تم الحذف')}).catch(fail)}};
 Object.keys(XC3).forEach(function(k){A[k]=XC3[k]});
 
 /* ===== rep: scan login QR with the camera ===== */
@@ -8824,6 +8824,39 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     return rpc('admin_save_product_prices',{p_pid:pid,p_rows:rows});
    });
   };
+ }catch(e){}
+})();
+
+
+/* patch143: offers and slots through their tables, RPC kept as fallback. */
+(function(){
+ try{
+  function ofMap(p){
+   var b={};
+   if(p.p_product!=null)b.product_id=p.p_product;
+   if(p.p_price!=null)b.price=p.p_price===''?null:Number(p.p_price);
+   if(p.p_price_c!=null)b.price_c=p.p_price_c===''?null:Number(p.p_price_c);
+   if(p.p_max_qty!=null)b.max_qty=Number(p.p_max_qty)||0;
+   if(p.p_total_qty!=null)b.total_qty=Number(p.p_total_qty)||0;
+   if(p.p_starts)b.starts_at=p.p_starts;
+   if(p.p_ends)b.ends_at=p.p_ends;
+   if(p.p_audience)b.audience=p.p_audience;
+   if(p.p_show_top!=null)b.show_top=!!p.p_show_top;
+   if(p.p_active!=null)b.active=!!p.p_active;
+   if(p.p_unit)b.unit=p.p_unit;
+   return b;
+  }
+  window.__OFSAVE=function(p){
+   if(p&&p.p_id)return api('/rest/v1/offers?id=eq.'+p.p_id,{method:'PATCH',body:ofMap(p)}).catch(function(e){return rpc('admin_save_offer',p)});
+   return api('/rest/v1/offers',{method:'POST',body:ofMap(p)}).catch(function(e){return rpc('admin_save_offer',p)});
+  };
+  window.__OFDEL=function(id){return api('/rest/v1/offers?id=eq.'+id,{method:'DELETE'}).catch(function(e){return rpc('admin_del_offer',{p_id:id})})};
+  window.__SLSAVE=function(p){
+   var b={label:p.p_label,capacity:Number(p.p_capacity)||0,active:!!p.p_active,sort:Number(p.p_sort)||0};
+   if(p&&p.p_id)return api('/rest/v1/slots?id=eq.'+p.p_id,{method:'PATCH',body:b}).catch(function(e){return rpc('admin_save_slot',p)});
+   return api('/rest/v1/slots',{method:'POST',body:b}).catch(function(e){return rpc('admin_save_slot',p)});
+  };
+  window.__SLDEL=function(id){return api('/rest/v1/slots?id=eq.'+id,{method:'DELETE'}).catch(function(e){return rpc('admin_del_slot',{p_id:id})})};
  }catch(e){}
 })();
 </script>
