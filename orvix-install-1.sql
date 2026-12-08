@@ -9,7 +9,10 @@
 --   3. adds per-warehouse prices (table + product_prices function)
 --   4. rebuilds products_public (customer catalog)
 --   5. installs post_sale_v2 (custom units -> pieces), flag stays OFF
---   6. prints a verification table at the end
+--   6. installs the return + stock adjustment functions (post_return
+--      generates its own request_id and takes a cash refund with no
+--      customer; stock_adjust_wh ignores a zero delta)
+--   7. prints a verification table at the end
 -- ============================================================
 
 -- ------------------------------------------------------------
@@ -439,6 +442,7 @@ begin
       raise exception 'unknown_product: %', v_pid;
     end if;
     v_cnt := (it->>'counted')::numeric;
+    if v_cnt < 0 then raise exception 'count_negative: %', v_pid; end if;
     select coalesce(sum(qty),0) into v_sys from public.product_stock where product_id=v_pid and warehouse_id=v_wh;
     v_diff := v_cnt - v_sys;
     select coalesce(cost,0), coalesce(name,'') into v_cost, v_name from public.products where id=v_pid;
@@ -472,26 +476,36 @@ do $f6$
 begin
   execute $q$create or replace function public.post_transfer(p jsonb)
 returns jsonb language plpgsql security definer set search_path=public as $fn$
-declare v_from uuid; v_to uuid; v_no text; it jsonb; v_pid bigint; v_pcs numeric;
+declare v_from uuid; v_to uuid; v_no text; it jsonb; v_pid bigint; v_pcs numeric; v_avail numeric; v_n int := 0;
 begin
-  v_from := (p->>'from')::uuid; v_to := (p->>'to')::uuid;
+  v_from := nullif(p->>'from','')::uuid; v_to := nullif(p->>'to','')::uuid;
   if v_from is null or v_to is null then raise exception 'bad_warehouses'; end if;
   if v_from = v_to then raise exception 'same_warehouse'; end if;
+  if not exists (select 1 from public.warehouses where id = v_from) then raise exception 'unknown_warehouse'; end if;
+  if not exists (select 1 from public.warehouses where id = v_to) then raise exception 'unknown_warehouse'; end if;
+  if jsonb_typeof(coalesce(p->'items','null'::jsonb)) <> 'array' then raise exception 'bad_items'; end if;
+  if jsonb_array_length(p->'items') = 0 then raise exception 'no_items'; end if;
   v_no := 'TR-'||to_char(now(),'YYMMDD-HH24MISS');
   perform set_config('orvix.ref', v_no, true);
   perform set_config('orvix.type', 'transfer', true);
   for it in select * from jsonb_array_elements(coalesce(p->'items','[]'::jsonb)) loop
-    v_pid := (it->>'pid')::bigint;
+    v_pid := nullif(it->>'pid','')::bigint;
+    if v_pid is null then raise exception 'product_required'; end if;
     v_pcs := coalesce(nullif(it->>'pcs','')::numeric, nullif(it->>'q','')::numeric, 0);
     if v_pcs <= 0 then raise exception 'bad_qty'; end if;
+    if v_pcs <> trunc(v_pcs) then raise exception 'bad_qty'; end if;
     if not exists (select 1 from public.products where id = v_pid) then
       raise exception 'unknown_product: %', v_pid;
     end if;
+    select coalesce(sum(qty),0) into v_avail from public.product_stock
+     where product_id = v_pid and warehouse_id = v_from;
+    if coalesce(v_avail,0) < v_pcs then raise exception 'insufficient stock: %', v_pid; end if;
     update public.product_stock set qty = qty - v_pcs where product_id = v_pid and warehouse_id = v_from;
     insert into public.product_stock(product_id,warehouse_id,qty) values(v_pid,v_to,v_pcs)
       on conflict (product_id,warehouse_id) do update set qty = public.product_stock.qty + excluded.qty;
+    v_n := v_n + 1;
   end loop;
-  return jsonb_build_object('no',v_no,'from',v_from,'to',v_to,'items',jsonb_array_length(coalesce(p->'items','[]'::jsonb)));
+  return jsonb_build_object('no',v_no,'from',v_from,'to',v_to,'items',v_n);
 end $fn$$q$;
 exception when others then
   raise notice 'function post_transfer skipped: %', sqlerrm;
@@ -573,14 +587,17 @@ begin
     if u is not null and u <> 'p' and u <> 'c' then
       pc := null;
       begin
-        select coalesce(pieces, 1) into pc
+        select pieces into pc
         from public.product_units
         where product_id = (it->>'pid')::int and unit = u
         limit 1;
       exception when others then pc := null;
       end;
-      pc := coalesce(nullif(pc, 0), 1);
+      if coalesce(pc, 0) <= 0 then
+        raise exception 'unit_conversion_missing: %', u;
+      end if;
       q  := coalesce((it->>'q')::numeric, 0);
+      if q <= 0 then raise exception 'bad_qty'; end if;
       pr := coalesce((it->>'price')::numeric, 0);
       uname := null;
       begin
@@ -702,7 +719,8 @@ declare r jsonb; v_no text; t0 timestamptz:=clock_timestamp(); x record;
 begin
  r := public.post_sale_v2(p);
  v_no := coalesce(r->>'no','');
- if p_wh is not null and v_no <> '' then
+ if v_no = '' then raise exception 'sale_not_posted'; end if;
+ if p_wh is not null then
   for x in select id,product_id,delta,warehouse_id from public.stock_moves
             where ref=v_no and created_at>=t0 loop
    if x.warehouse_id is distinct from p_wh then
@@ -757,7 +775,8 @@ begin
  end if;
  perform public._invoice_order(o);
  select invoice_no into v_no from public.orders where id=o.id;
- v_tot := coalesce(o.total,0);
+ v_tot := coalesce(o.total, (select s.total from public.sales s where s.order_id = o.id limit 1), 0);
+ if coalesce(v_tot,0) <= 0 then raise exception 'order_total_missing'; end if;
  if o.pay='credit' then v_paid := greatest(0,coalesce(nullif(p_paid,-1),0)); else v_paid := v_tot; end if;
  if v_paid>v_tot then raise exception 'paid_over_total'; end if;
  update public.sales set paid=v_paid,due=v_tot-v_paid,
@@ -836,6 +855,7 @@ begin
     return new;
   end if;
   v_delta := coalesce(new.qty,0) - case when tg_op = 'UPDATE' then coalesce(old.qty,0) else 0 end;
+  if v_delta = 0 then return new; end if;
   insert into public.stock_moves(product_id,delta,warehouse_id,ref,note,type,created_by)
   values (new.product_id, v_delta, new.warehouse_id,
           coalesce(nullif(current_setting('orvix.ref', true),''),'auto'),
@@ -910,6 +930,70 @@ exception when others then
 end $f42$;
 
 -- ------------------------------------------------------------
+-- 11) returns + stock adjustment (database-function owner)
+--     post_return   : generates request_id when the caller sends
+--                     none, and takes a cash refund with no customer.
+--     post_return_wh: same body on the chosen warehouse (delegates,
+--                     so both paths always behave the same).
+--     stock_adjust_wh: delta = 0 does nothing, no zero row is written.
+-- ------------------------------------------------------------
+do $f50$
+begin
+  execute $q$create or replace function public.post_return(p jsonb) returns jsonb
+language plpgsql security definer set search_path = public as $fn$ declare uid uuid:=auth.uid(); req uuid:=nullif(p->>'request_id','')::uuid; cached return_requests79%rowtype; k text:=p->>'kind'; src bigint:=nullif(p->>'source_invoice_id','')::bigint; party bigint:=nullif(p->>'party_id','')::bigint; refund text:=coalesce(nullif(p->>'refund',''), case when nullif(p->>'party_id','') is null and p->>'kind' = 's' then 'cash' else 'credit' end); s sales%rowtype; b buys%rowtype; si jsonb; it jsonb; oldit jsonb; base jsonb; pr products%rowtype; lines jsonb:='[]'; used jsonb:='{}'; usedpcs jsonb:='{}'; idx int; matches int; q numeric; u text; price numeric; pcs int; soldpcs numeric; prevpcs numeric; currentpcs numeric; subtotal numeric; net numeric; origpaid numeric; source_no text; unitnet numeric; prefix79 numeric; amount numeric; total numeric:=0; already numeric; no79 text; rid bigint; result79 jsonb; legacy boolean; begin if k is null or k not in ('s','b') or refund not in ('cash','credit') then raise exception 'bad_return';end if; perform _require_perm(case when k='s' then case when src is null then 'sales.return' else 'sales.return_invoice' end else case when src is null then 'purchases.return' else 'purchases.return_invoice' end end); if uid is null then raise exception 'not_authenticated';end if; if req is null then req:=gen_random_uuid();end if; perform pg_advisory_xact_lock(hashtextextended('return79:'||uid::text||req::text,79)); select * into cached from return_requests79 where user_id=uid and request_id=req; if found then if cached.payload<>p then raise exception 'request_payload_changed';end if; if not exists(select 1 from returns where id=(cached.result->>'id')::bigint) then raise exception 'return_missing_after_save';end if; return cached.result; end if; if coalesce(jsonb_typeof(p->'items'),'null')<>'array' or jsonb_array_length(p->'items')=0 then raise exception 'no items';end if; if src is not null then if k='s' then select * into s from sales where id=src for update; if not found or s.cancelled then raise exception 'unknown_invoice';end if; si=s.items;subtotal=s.sub;net=s.total;origpaid=s.paid;source_no=s.no; if party is distinct from s.customer_id then raise exception 'return_party_mismatch';end if; else select * into b from buys where id=src for update; if not found or b.cancelled then raise exception 'unknown_invoice';end if; si=b.items;subtotal=b.sub;net=b.total;origpaid=b.paid;source_no=b.no; if party is distinct from b.supplier_id then raise exception 'return_party_mismatch';end if; end if; if not finite79(subtotal) or not finite79(net) or subtotal<0 or net<0 or net>subtotal then raise exception 'source_needs_review';end if; /* Old purchase returns had no stored source ID. Do NOT silently assume none existed. */ if k='b' and exists(select 1 from returns where kind='b' and party_id=party and source_buy_id is null and created_at<(select installed_at from patch79_state ps79 where ps79.k='first_install')) then raise exception 'legacy_purchase_returns_review';end if; end if; for it in select value from jsonb_array_elements(p->'items') loop q=(it->>'q')::numeric;u=it->>'u';price=(it->>'price')::numeric; if not finite79(q) or q<=0 or q<>trunc(q) or u is null or u not in ('p','c') or not finite79(price) or price<0 then raise exception 'bad item';end if; if src is not null then if it ? 'source_line' then idx=(it->>'source_line')::int; if idx is null or idx<0 or idx>=jsonb_array_length(si) then raise exception 'return_line_mismatch';end if; else select count(*),min(ord::int-1) into matches,idx from jsonb_array_elements(si) with ordinality t(v,ord) where v->>'pid' is not distinct from it->>'pid' and v->>'u'=u and (v->>'price')::numeric=price; if matches<>1 then raise exception 'return_line_ambiguous';end if; end if; base=si->idx; if base->>'pid' is distinct from it->>'pid' or base->>'u' is distinct from u or (base->>'price')::numeric is distinct from price then raise exception 'return_line_mismatch';end if; if not finite79((base->>'q')::numeric) or (base->>'q')::numeric<=0 then raise exception 'source_needs_review';end if; /* Quantity measured in original line units. No dependence on today's carton conversion. */ select coalesce(sum((l->>'q')::numeric),0) into prevpcs from returns r cross join lateral jsonb_array_elements(r.items) l where r.kind=k and ((k='s' and (r.source_sale_id=src or (r.source_sale_id is null and r.note=U&'\0645\0631\062A\062C\0639 '||source_no))) or (k='b' and r.source_buy_id=src)) and (case when l ? 'source_line' then (l->>'source_line')::int=idx else l->>'pid' is not distinct from base->>'pid' and l->>'u'=base->>'u' end); currentpcs=coalesce((used->>idx::text)::numeric,0)+q; if currentpcs+prevpcs>(base->>'q')::numeric then raise exception 'return_quantity_exceeded';end if; used=jsonb_set(used,array[idx::text],to_jsonb(currentpcs)); if base->>'pid' is null then pcs=0; else soldpcs=(base->>'pcs')::numeric; if not finite79(soldpcs) or soldpcs<=0 then raise exception 'source_needs_review';end if; currentpcs=q*soldpcs/(base->>'q')::numeric; if currentpcs<>trunc(currentpcs) then raise exception 'bad_return_unit';end if; pcs=currentpcs::int; end if; select coalesce(sum((v->>'q')::numeric*(v->>'price')::numeric),0) into prefix79 from jsonb_array_elements(si) with ordinality t(v,ord) where ord-1<idx; unitnet=case when subtotal=0 then 0 else (round((prefix79+(base->>'q')::numeric*price)*net/subtotal,2)-round(prefix79*net/subtotal,2))/(base->>'q')::numeric end; if exists(select 1 from returns r cross join lateral jsonb_array_elements(r.items) l where r.kind=k and ((k='s' and (r.source_sale_id=src or (r.source_sale_id is null and r.note=U&'\0645\0631\062A\062C\0639 '||source_no))) or (k='b' and r.source_buy_id=src)) and not(l ? 'source_line') and l->>'pid' is not distinct from base->>'pid' and l->>'u'=u) and (select count(*) from jsonb_array_elements(si) z where z->>'pid' is not distinct from base->>'pid' and z->>'u'=u)>1 then raise exception 'legacy_return_lines_review';end if; /* Difference of rounded cumulative totals ensures partial returns sum to the exact line entitlement. */ amount=round((prevpcs+coalesce((used->>idx::text)::numeric,0))*unitnet,2) -round((prevpcs+coalesce((used->>idx::text)::numeric,0)-q)*unitnet,2); lines=lines||jsonb_build_array(jsonb_build_object('pid',base->'pid','name',base->>'name','u',u,'q',q,'price',case when q=0 then 0 else amount/q end,'pcs',pcs,'cost',coalesce((base->>'cost')::numeric,0),'source_line',idx,'source_price',price,'line_total',amount)); else if it->>'pid' is null then raise exception 'independent_return_product_required';end if; select * into pr from products where id=(it->>'pid')::bigint for update; if not found then raise exception 'unknown product';end if; pcs=_unit_pcs(pr.per,u,q);amount=q*price; lines=lines||jsonb_build_array(jsonb_build_object('pid',pr.id,'name',pr.name,'u',u,'q',q,'price',price,'pcs',pcs,'cost',pr.cost)); end if; total=total+amount; end loop; if src is not null then select coalesce(sum(r.total),0) into already from returns r where r.kind=k and ((k='s' and (r.source_sale_id=src or (r.source_sale_id is null and r.note=U&'\0645\0631\062A\062C\0639 '||source_no))) or (k='b' and r.source_buy_id=src)); if total+already>net+0.005 then raise exception 'return_value_exceeded';end if; if refund='cash' then select coalesce(sum(r.total),0) into already from returns r where r.kind=k and r.refund='cash' and ((k='s' and (r.source_sale_id=src or (r.source_sale_id is null and r.note=U&'\0645\0631\062A\062C\0639 '||source_no))) or (k='b' and r.source_buy_id=src)); if total+already>origpaid+0.005 then raise exception 'return_cash_exceeds_paid';end if; end if; end if; if refund='credit' and party is null then raise exception 'return_credit_party_required';end if; /* Lock products in ID order and validate cumulative purchase-return pieces before any move. */ perform 1 from products where id in(select (l->>'pid')::bigint from jsonb_array_elements(lines) l where l->>'pid' is not null) order by id for update; for it in select value from jsonb_array_elements(lines) loop if it->>'pid' is not null then select * into pr from products where id=(it->>'pid')::bigint; if not found then raise exception 'unknown product';end if; pcs=(it->>'pcs')::int; currentpcs=coalesce((usedpcs->>pr.id::text)::int,0)+pcs; usedpcs=jsonb_set(usedpcs,array[pr.id::text],to_jsonb(currentpcs)); if k='b' and currentpcs>pr.stock then raise exception 'insufficient stock';end if; end if; end loop; no79=case when k='s' then U&'\0631\0645-'||lpad(nextval('sret_seq')::text,4,'0') else U&'\0631\0634-'||lpad(nextval('bret_seq')::text,4,'0') end; insert into returns(no,kind,d,party_id,items,total,refund,note,source_sale_id,source_buy_id) values(no79,k,coalesce(nullif(p->>'d','')::date,current_date),party,lines,total,refund, case when src is not null then U&'\0645\0631\062A\062C\0639 '||source_no else coalesce(p->>'note','') end, case when k='s' then src end,case when k='b' then src end) returning id into rid; for it in select value from jsonb_array_elements(lines) loop if it->>'pid' is not null then perform _move((it->>'pid')::bigint,case when k='s' then (it->>'pcs')::int else -(it->>'pcs')::int end, case when k='s' then 'sales_return' else 'purchase_return' end,no79,''); end if; end loop; result79=jsonb_build_object('id',rid,'no',no79,'total',total); insert into return_requests79(user_id,request_id,payload,result) values(uid,req,p,result79); return result79; end $fn$$q$;
+exception when others then
+  raise notice 'function post_return skipped: %', sqlerrm;
+end $f50$;
+do $g50$
+begin
+  execute $q$grant execute on function public.post_return(jsonb) to authenticated$q$;
+exception when others then
+  raise notice 'post_return grant skipped: %', sqlerrm;
+end $g50$;
+
+do $f51$
+begin
+  execute $q$create or replace function public.post_return_wh(p jsonb, p_wh uuid) returns jsonb
+language plpgsql security definer set search_path = public as $fn$
+begin
+  if p_wh is null then raise exception 'warehouse_required'; end if;
+  perform public._wh_check(p_wh);
+  perform set_config('orvix.wh', p_wh::text, true);
+  return public.post_return(p);
+end $fn$$q$;
+exception when others then
+  raise notice 'function post_return_wh skipped: %', sqlerrm;
+end $f51$;
+do $g51$
+begin
+  execute $q$grant execute on function public.post_return_wh(jsonb,uuid) to authenticated$q$;
+exception when others then
+  raise notice 'post_return_wh grant skipped: %', sqlerrm;
+end $g51$;
+
+do $f52$
+begin
+  execute $q$create or replace function public.stock_adjust_wh(p_pid bigint, p_delta integer, p_type text, p_note text, p_wh uuid)
+returns void language plpgsql security definer set search_path = 'public' as $fn$
+begin
+  if coalesce(p_delta,0) = 0 then
+    return;
+  end if;
+  perform public._wh_check(p_wh);
+  perform set_config('orvix.wh', p_wh::text, true);
+  perform public.stock_adjust(p_pid, p_delta, p_type, p_note);
+end $fn$$q$;
+exception when others then
+  raise notice 'function stock_adjust_wh skipped: %', sqlerrm;
+end $f52$;
+do $g52$
+begin
+  execute $q$grant execute on function public.stock_adjust_wh(bigint,integer,text,text,uuid) to authenticated$q$;
+exception when others then
+  raise notice 'stock_adjust_wh grant skipped: %', sqlerrm;
+end $g52$;
+
+-- ------------------------------------------------------------
 -- 10) verification: one table, every object this file installs.
 --     Every row should read 1 (functions/views/columns present),
 --     except the flags row which must read off.
@@ -944,4 +1028,10 @@ union all select 'stock_moves rows',           (select count(*)::text from publi
 union all select 'default wh is view wh',      (select case when (select count(*) from public.product_stock ps join public.warehouses w on w.id=ps.warehouse_id and w.is_default is true) > 0 then '1' else '0' end)
 union all select 'fn sync_product_stock_total', (select count(*)::text from pg_proc where proname='sync_product_stock_total')
 union all select 'trigger trg_sync_product_stock',(select count(*)::text from pg_trigger where tgname='trg_sync_product_stock')
-union all select 'admin_exists() answer',    (select public.admin_exists()::text);
+union all select 'admin_exists() answer',    (select public.admin_exists()::text)
+union all select 'fn post_return',           (select count(*)::text from pg_proc where proname='post_return')
+union all select 'post_return v2 (auto request_id)', (select case when pg_get_functiondef(p.oid) like '%gen_random_uuid%' then '1' else '0' end from pg_proc p where p.proname='post_return' limit 1)
+union all select 'fn post_return_wh',        (select count(*)::text from pg_proc where proname='post_return_wh')
+union all select 'fn stock_adjust_wh',       (select count(*)::text from pg_proc where proname='stock_adjust_wh')
+union all select 'stock_adjust_wh v2 (zero guard)', (select case when pg_get_functiondef(p.oid) like '%coalesce(p_delta,0) = 0%' then '1' else '0' end from pg_proc p where p.proname='stock_adjust_wh' limit 1)
+union all select 'post_transfer v2 (stock guard)', (select case when pg_get_functiondef(p.oid) like '%insufficient stock%' then '1' else '0' end from pg_proc p where p.proname='post_transfer' limit 1);
