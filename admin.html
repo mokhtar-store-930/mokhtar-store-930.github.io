@@ -4640,7 +4640,7 @@ function lmRange(){var d=new Date(),y=d.getFullYear(),m=d.getMonth();
   return [new Date(y,m,1),new Date(y,m+1,1)]}
 function lmLoad(){LM.busy=true;LM.err='';render();
   var r=lmRange(),a=r[0].toISOString(),b=r[1].toISOString();
-  return Promise.all([api('/rest/v1/loss_log?select=*&at=gte.'+a+'&at=lt.'+b+'&order=at.desc&limit=5000').catch(function(){return []}),api('/rest/v1/stock_counts?select=id,lines,value_diff,created_at&created_at=gte.'+a+'&created_at=lt.'+b+'&order=created_at.desc&limit=5000').catch(function(){return []})]).then(function(res){var rows=(res&&res[0])||[];((res&&res[1])||[]).forEach(function(c){rows.push({at:c.created_at,reason:'stocktake',qty:0,value:Number(c.value_diff||0),product_name:'جرد #'+c.id,cat:''})});
+  return Promise.all([api('/rest/v1/loss_log?select=*&at=gte.'+a+'&at=lt.'+b+'&order=at.desc&limit=5000').catch(function(){return []}),api('/rest/v1/stock_counts?select=id,lines,value_diff,created_at&created_at=gte.'+a+'&created_at=lt.'+b+'&order=created_at.desc&limit=5000').catch(function(e){window.__LMERR=String((e&&e.message)||e||'unknown');return null})]).then(function(res){var rows=(res&&res[0])||[];var cs=res?res[1]:null;if(cs===null){LM.err='تعذر تحميل فروق الجرد: '+(window.__LMERR||'خطأ غير معروف')}else{(cs||[]).forEach(function(c){rows.push({at:c.created_at,reason:'stocktake',qty:0,value:Number(c.value_diff||0),product_name:'جرد #'+c.id,cat:''})})}
     LM.rows=rows||[];LM.loaded=true;LM.busy=false;render()}).catch(function(e){LM.busy=false;
     LM.err=/does not exist|schema cache|42P01|PGRST205/i.test(String(e&&e.message))?'شغّل SQL خريطة الفاقد في Supabase الأول':'تعذر تحميل الفاقد: '+(e&&e.message||e);render()})}
 function lmAgg(){
