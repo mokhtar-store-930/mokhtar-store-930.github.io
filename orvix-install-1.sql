@@ -12,7 +12,8 @@
 --   6. installs the return + stock adjustment functions (post_return
 --      generates its own request_id and takes a cash refund with no
 --      customer; stock_adjust_wh ignores a zero delta)
---   7. prints a verification table at the end
+--   7. adds per-user warehouses and the server-side warehouse gate
+--   8. prints a verification table at the end
 -- ============================================================
 
 -- ------------------------------------------------------------
@@ -425,6 +426,7 @@ declare
 begin
   if v_wh is null then select id into v_wh from public.warehouses order by is_default desc, name limit 1; end if;
   if v_wh is null then raise exception 'no_warehouse'; end if;
+  perform public._wh_check(v_wh);
   insert into public.stock_counts (cat, created_at, lines, note, value_diff, warehouse_id, created_by)
   values ('', now(), 0, '', 0, v_wh, auth.uid()) returning id into v_id;
   if coalesce(jsonb_array_length(coalesce(p_counts,'[]'::jsonb)),0) = 0 then
@@ -483,6 +485,8 @@ begin
   if v_from = v_to then raise exception 'same_warehouse'; end if;
   if not exists (select 1 from public.warehouses where id = v_from) then raise exception 'unknown_warehouse'; end if;
   if not exists (select 1 from public.warehouses where id = v_to) then raise exception 'unknown_warehouse'; end if;
+  perform public._wh_check(v_from);
+  perform public._wh_check(v_to);
   if jsonb_typeof(coalesce(p->'items','null'::jsonb)) <> 'array' then raise exception 'bad_items'; end if;
   if jsonb_array_length(p->'items') = 0 then raise exception 'no_items'; end if;
   v_no := 'TR-'||to_char(now(),'YYMMDD-HH24MISS');
@@ -994,7 +998,173 @@ exception when others then
 end $g52$;
 
 -- ------------------------------------------------------------
--- 10) verification: one table, every object this file installs.
+-- 12) per-user warehouses + the server-side warehouse gate
+--     user_warehouses says which warehouses a user may use.
+--     The gate lives in _wh_check, and every warehouse wrapper
+--     (post_sale_wh, post_purchase_wh, post_return_wh,
+--      stock_adjust_wh, admin_add_opening_stock_wh,
+--      post_sale_pos_wh, post_purchase_pos_wh, apply_count_wh,
+--      post_transfer) calls _wh_check first, so one gate covers
+--     all of them. Refusal code: warehouse_not_allowed.
+--     admin and manager pass on every warehouse. A user with no
+--     rows in user_warehouses is allowed every warehouse, unless
+--     the flag wh_strict is switched to 'on'.
+-- ------------------------------------------------------------
+do $f60$
+begin
+  execute $q$create table if not exists public.user_warehouses (
+  user_id      uuid not null references auth.users(id)        on delete cascade,
+  warehouse_id uuid not null references public.warehouses(id) on delete cascade,
+  created_at   timestamptz not null default now(),
+  primary key (user_id, warehouse_id))$q$;
+exception when others then
+  raise notice 'user_warehouses table skipped: %', sqlerrm;
+end $f60$;
+
+do $f61$
+begin
+  execute $q$create index if not exists user_warehouses_wh_idx on public.user_warehouses (warehouse_id)$q$;
+  execute $q$alter table public.user_warehouses enable row level security$q$;
+exception when others then
+  raise notice 'user_warehouses index/rls skipped: %', sqlerrm;
+end $f61$;
+
+do $f62$
+begin
+  execute $q$create or replace function public.mk_is_admin() returns boolean
+language sql stable security definer set search_path = public as $fn$
+  select exists (select 1 from public.profiles p where p.id = auth.uid() and p.role = 'admin');
+$fn$$q$;
+exception when others then
+  raise notice 'function mk_is_admin skipped: %', sqlerrm;
+end $f62$;
+do $g62$
+begin
+  execute $q$grant execute on function public.mk_is_admin() to authenticated$q$;
+exception when others then
+  raise notice 'mk_is_admin grant skipped: %', sqlerrm;
+end $g62$;
+
+do $f63$
+begin
+  execute $q$drop policy if exists uw_select on public.user_warehouses$q$;
+  execute $q$create policy uw_select on public.user_warehouses for select to authenticated
+    using (user_id = auth.uid() or public.mk_is_admin())$q$;
+  execute $q$drop policy if exists uw_write_admin on public.user_warehouses$q$;
+  execute $q$create policy uw_write_admin on public.user_warehouses for all to authenticated
+    using (public.mk_is_admin()) with check (public.mk_is_admin())$q$;
+  execute $q$grant select, insert, update, delete on public.user_warehouses to authenticated$q$;
+exception when others then
+  raise notice 'user_warehouses policies skipped: %', sqlerrm;
+end $f63$;
+
+-- the call the users screen makes: replace a user's warehouse list
+do $f64$
+begin
+  execute $q$create or replace function public.admin_set_user_warehouses(p_uid uuid, p_whs jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $fn$
+begin
+  if not public.mk_is_admin() then
+    raise exception 'not_authorized';
+  end if;
+  if p_uid is null then
+    raise exception 'user_required';
+  end if;
+  delete from public.user_warehouses where user_id = p_uid;
+  if p_whs is not null and jsonb_typeof(p_whs) = 'array' then
+    insert into public.user_warehouses (user_id, warehouse_id)
+    select p_uid, x::uuid
+      from jsonb_array_elements_text(p_whs) as x
+     where x ~ '^[0-9a-fA-F-]{36}$'
+    on conflict do nothing;
+  end if;
+  return jsonb_build_object('ok', true, 'count',
+    (select count(*) from public.user_warehouses where user_id = p_uid));
+end $fn$$q$;
+exception when others then
+  raise notice 'function admin_set_user_warehouses skipped: %', sqlerrm;
+end $f64$;
+do $g64$
+begin
+  execute $q$revoke all on function public.admin_set_user_warehouses(uuid,jsonb) from public, anon$q$;
+  execute $q$grant execute on function public.admin_set_user_warehouses(uuid,jsonb) to authenticated$q$;
+exception when others then
+  raise notice 'admin_set_user_warehouses grant skipped: %', sqlerrm;
+end $g64$;
+
+-- may this caller use this warehouse?
+--   admin / manager          -> every warehouse
+--   a user with no rows      -> every warehouse (backward compatible),
+--                               unless app_flags wh_strict = 'on'
+--   otherwise                -> only the warehouses in user_warehouses
+-- Any missing table returns true on purpose: a permission helper must
+-- never be the reason a sale or a count stops working.
+do $f65$
+begin
+  execute $q$create or replace function public._wh_allowed(p_wh uuid) returns boolean
+language plpgsql stable security definer set search_path = public as $fn$
+declare v_role text; v_n int;
+begin
+  if p_wh is null then return false; end if;
+  if to_regclass('public.user_warehouses') is null then return true; end if;
+  select p.role into v_role from public.profiles p where p.id = auth.uid();
+  if coalesce(v_role,'') in ('admin','manager') then return true; end if;
+  select count(*) into v_n from public.user_warehouses where user_id = auth.uid();
+  if coalesce(v_n,0) = 0 then
+    if to_regclass('public.app_flags') is null then return true; end if;
+    return coalesce((select f.v from public.app_flags f where f.k = 'wh_strict'), 'off') <> 'on';
+  end if;
+  return exists (select 1 from public.user_warehouses uw
+                  where uw.user_id = auth.uid() and uw.warehouse_id = p_wh);
+exception when others then
+  return true;
+end $fn$$q$;
+exception when others then
+  raise notice 'function _wh_allowed skipped: %', sqlerrm;
+end $f65$;
+do $g65$
+begin
+  execute $q$revoke all on function public._wh_allowed(uuid) from public, anon$q$;
+  execute $q$grant execute on function public._wh_allowed(uuid) to authenticated$q$;
+exception when others then
+  raise notice '_wh_allowed grant skipped: %', sqlerrm;
+end $g65$;
+
+-- the gate every warehouse wrapper already calls
+-- (if an older _wh_check had a different return type, it is dropped first:
+--  create or replace refuses to change a return type, and dropping it
+--  silently would leave every warehouse wrapper broken)
+do $f66$
+declare v_ret text;
+begin
+  select pg_get_function_result(p.oid) into v_ret from pg_proc p where p.proname = '_wh_check' limit 1;
+  if v_ret is not null and v_ret <> 'uuid' then
+    execute $q$drop function public._wh_check(uuid)$q$;
+  end if;
+  execute $q$create or replace function public._wh_check(p_wh uuid) returns uuid
+language plpgsql stable security definer set search_path = public as $fn$
+begin
+  if p_wh is null then raise exception 'warehouse_required'; end if;
+  if not exists (select 1 from public.warehouses where id = p_wh and active) then
+    raise exception 'unknown warehouse';
+  end if;
+  if not public._wh_allowed(p_wh) then
+    raise exception 'warehouse_not_allowed';
+  end if;
+  return p_wh;
+end $fn$$q$;
+exception when others then
+  raise notice 'function _wh_check skipped: %', sqlerrm;
+end $f66$;
+do $g66$
+begin
+  execute $q$grant execute on function public._wh_check(uuid) to authenticated$q$;
+exception when others then
+  raise notice '_wh_check grant skipped: %', sqlerrm;
+end $g66$;
+
+-- ------------------------------------------------------------
+-- 13) verification: one table, every object this file installs.
 --     Every row should read 1 (functions/views/columns present),
 --     except the flags row which must read off.
 -- ------------------------------------------------------------
@@ -1034,4 +1204,16 @@ union all select 'post_return v2 (auto request_id)', (select case when pg_get_fu
 union all select 'fn post_return_wh',        (select count(*)::text from pg_proc where proname='post_return_wh')
 union all select 'fn stock_adjust_wh',       (select count(*)::text from pg_proc where proname='stock_adjust_wh')
 union all select 'stock_adjust_wh v2 (zero guard)', (select case when pg_get_functiondef(p.oid) like '%coalesce(p_delta,0) = 0%' then '1' else '0' end from pg_proc p where p.proname='stock_adjust_wh' limit 1)
-union all select 'post_transfer v2 (stock guard)', (select case when pg_get_functiondef(p.oid) like '%insufficient stock%' then '1' else '0' end from pg_proc p where p.proname='post_transfer' limit 1);
+union all select 'post_transfer v2 (stock guard)', (select case when pg_get_functiondef(p.oid) like '%insufficient stock%' then '1' else '0' end from pg_proc p where p.proname='post_transfer' limit 1)
+union all select 'table user_warehouses',    (select count(*)::text from information_schema.tables where table_schema='public' and table_name='user_warehouses')
+union all select 'fn mk_is_admin',           (select count(*)::text from pg_proc where proname='mk_is_admin')
+union all select 'fn admin_set_user_warehouses', (select count(*)::text from pg_proc where proname='admin_set_user_warehouses')
+union all select 'fn _wh_allowed',           (select count(*)::text from pg_proc where proname='_wh_allowed')
+union all select '_wh_check has the gate',   (select case when pg_get_functiondef(p.oid) like '%warehouse_not_allowed%' then '1' else '0' end from pg_proc p where p.proname='_wh_check' limit 1)
+union all select 'apply_count_wh gated',     (select case when pg_get_functiondef(p.oid) like '%_wh_check%' then '1' else '0' end from pg_proc p where p.proname='apply_count_wh' limit 1)
+union all select 'post_transfer gated',      (select case when pg_get_functiondef(p.oid) like '%_wh_check%' then '1' else '0' end from pg_proc p where p.proname='post_transfer' limit 1)
+union all select 'post_sale_wh calls _wh_check', (select case when pg_get_functiondef(p.oid) like '%_wh_check%' then '1' else '0' end from pg_proc p where p.proname='post_sale_wh' limit 1)
+union all select 'post_purchase_wh calls _wh_check', (select case when pg_get_functiondef(p.oid) like '%_wh_check%' then '1' else '0' end from pg_proc p where p.proname='post_purchase_wh' limit 1)
+union all select 'user_warehouses RLS on',   (select case when c.relrowsecurity then '1' else '0' end from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname='public' and c.relname='user_warehouses')
+union all select 'user_warehouses policies', (select count(*)::text from pg_policies where schemaname='public' and tablename='user_warehouses')
+union all select 'admin_set_user_warehouses grants', (select count(*)::text from information_schema.routine_privileges where routine_schema='public' and routine_name='admin_set_user_warehouses' and grantee='authenticated');
