@@ -9001,7 +9001,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    var tm=setTimeout(function(){
     if(CACHE&&CACHE.busy&&CACHE.key===k){CACHE={key:k,err:'timeout'};try{render()}catch(e){}}
    },20000);
-   var L=function(n,p){return p.catch(function(e){throw new Error(n+': '+((e&&e.message)||e))})};
+   var DENY=[];
+   var L=function(n,p){return p.then(function(v){return {rows:v||[]}}).catch(function(e){var m=String((e&&e.message)||e);if(/permission denied|42501|insufficient privilege|not allowed|row-level security|JWT/i.test(m)){DENY.push(n);return {rows:[],denied:true}}throw new Error(n+': '+m)})};
    Promise.all([
     L('sales',pageAll('sales?select=id,d,total,paid,cancelled,created_at&order=id.asc')),
     L('buys',pageAll('buys?select=id,d,total,paid,cancelled,created_at&order=id.asc')),
@@ -9011,7 +9012,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     L('shifts',pageAll('cashier_shifts?select=*&order=id.asc'))
    ]).then(function(a){
     clearTimeout(tm);
-    CACHE={key:k,done:true,sales:a[0]||[],buys:a[1]||[],pays:a[2]||[],exps:a[3]||[],rets:a[4]||[],shifts:a[5]||[]};
+    CACHE={key:k,done:true,sales:a[0].rows,buys:a[1].rows,pays:a[2].rows,exps:a[3].rows,rets:a[4].rows,shifts:a[5].rows,denied:DENY};
     try{render()}catch(e){}
    }).catch(function(e){
     clearTimeout(tm);
@@ -9042,6 +9043,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
      return out;
     }
     var S=CACHE.sales,B=CACHE.buys,PA=CACHE.pays,EX=CACHE.exps,RE=CACHE.rets,SH=CACHE.shifts;
+    var DN=CACHE.denied||[];
+    if(DN.length){var _bn={sales:'المبيعات',buys:'المشتريات',payments:'السندات',expenses:'المصروفات',returns:'المرتجعات',shifts:'الورديات'};out+='<div class="box" style="padding:10px 14px"><div class="mut" style="font-size:12px">'+DN.map(function(x){return esc(_bn[x]||x)+' مش متاحة لصلاحيتك'}).join('<br>')+'</div><div class="mut" style="font-size:11px;margin-top:4px">الحساب ماشي بالباقي.</div></div>'}
     var salesT=sum(S,function(x){return x.cancelled?0:x.total},r);
     var salesPaid=sum(S,function(x){return x.cancelled?0:x.paid},r);
     var buysT=sum(B,function(x){return x.cancelled?0:x.total},r);
@@ -9086,7 +9089,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     var recv=tot(S,function(x){return x.cancelled?0:Number(x.total||0)-Number(x.paid||0)})-tot(PA,function(x){return x.kind==='c'?x.amount:0})-tot(RE,function(x){return x.kind==='s'&&x.refund!=='cash'?x.total:0});
     var pay=tot(B,function(x){return x.cancelled?0:Number(x.total||0)-Number(x.paid||0)})-tot(PA,function(x){return x.kind==='s'?x.amount:0})-tot(RE,function(x){return x.kind==='c'?x.total:0});
     var assets=cash+inv+recv,net=assets-pay;
-    var prov=an.w?((best?'من آخر وردية مقفولة':'من أول وردية')+(an.w.cashier_name?' ('+esc(an.w.cashier_name)+')':'')+' + الحركة بعدها'):'مفيش ورديات مسجلة، فالحساب من حركة الخزينة كلها';
+    var prov=(DN.indexOf('shifts')>=0)?'الورديات مش متاحة لصلاحيتك، فالكاش محسوب من حركة الخزينة كلها':(an.w?((best?'من آخر وردية مقفولة':'من أول وردية')+(an.w.cashier_name?' ('+esc(an.w.cashier_name)+')':'')+' + الحركة بعدها'):'مفيش ورديات مسجلة، فالحساب من حركة الخزينة كلها');
     out+='<div class="box" style="background:linear-gradient(135deg,#0a0c26,#1e2380);color:#fff"><div class="mut" style="color:#bfe9d8">صافي مركز الشركة</div><div class="total" style="color:#22d3ee;font-size:30px">'+n(net)+' ج</div><div class="mut" style="color:#bfe9d8">الأصول '+n(assets)+' − الخصوم '+n(pay)+'</div></div>';
     out+='<div class="box"><div class="row"><b class="sp">الأصول</b><b>'+n(assets)+' ج</b></div><div class="row mut"><span class="sp">الكاش في الخزينة</span><span>'+n(cash)+'</span></div><div class="mut" style="font-size:12px;padding-right:8px">'+prov+'</div><div class="row mut"><span class="sp">قيمة المخزون بالتكلفة</span><span>'+n(inv)+'</span></div><div class="row mut"><span class="sp">الفلوس اللي على العملاء</span><span>'+n(recv)+'</span></div></div>';
     out+='<div class="box"><div class="row"><b class="sp">الخصوم</b><b>'+n(pay)+' ج</b></div><div class="row mut"><span class="sp">المستحق للموردين</span><span>'+n(pay)+'</span></div></div>';
