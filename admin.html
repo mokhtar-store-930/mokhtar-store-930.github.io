@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>اورفكس</title><style>body{margin:0}.app{--g1:#0a0c26;--g2:#1e2380;--g3:#3b43e0;--am:#f59e0b;--am2:#22d3ee;--cream:#f4f6fc;--ink:#14231d;--mut:#6b7a73;--line:#d3d6ea;
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=overlays-content"><title>اورفكس</title><style>body{margin:0}.app{--g1:#0a0c26;--g2:#1e2380;--g3:#3b43e0;--am:#f59e0b;--am2:#22d3ee;--cream:#f4f6fc;--ink:#14231d;--mut:#6b7a73;--line:#d3d6ea;
 font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;direction:rtl;background:var(--cream);color:var(--ink);min-height:100vh;max-width:520px;margin:0 auto;position:relative;padding-bottom:84px;font-size:15px;line-height:1.5}
 .app *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .app :where(button){font:inherit;cursor:pointer;border:0;background:none;color:inherit}
@@ -4463,14 +4463,14 @@ var OVI=(function(){
 (function(){var r0=render;render=function(){r0();try{
  var app=document.querySelector('.app');if(!app)return;
  var logged=!!(ST.sess&&ST.prof&&ST.role)&&ST.role!=='rep';
- var old=app.querySelector('.ovbn');if(old)old.remove();app.classList.remove('ovhasnav');
- if(!logged)return;
+ var old=document.querySelector('.ovbn');app.classList.remove('ovhasnav');
+ if(!logged){if(old)old.remove();return}
  var top=app.querySelector('.hero .top');
  if(top&&!top.querySelector('.ovdk')){var dk=document.createElement('button');dk.className='ovdk';dk.setAttribute('data-ovdark','1');dk.setAttribute('aria-label','الوضع الداكن');dk.innerHTML=OVI.ic(document.documentElement.classList.contains('ovdark')?'sun':'moon',18);top.appendChild(dk)}
  var C=[['home','الرئيسية','home',has('accounts')||has('inventory')],['ord','الطلبات','list',has('orders')],['sale','المبيعات','cart',has('accounts')],['prod','المنتجات','box',has('products')||has('inventory')],['money','الخزينة','wallet',has('accounts')&&(ST.role==='admin'||!!(ST.prof&&ST.prof.active!==false&&ST.prof.access_rules&&ST.prof.access_rules['treasury.view']))]].filter(function(x){return x[3]}).slice(0,4);
- if(!C.length)return;
+ if(!C.length){if(old)old.remove();return}
  var h='<nav class="ovbn">'+C.map(function(x){return '<button data-a="xgo" data-v="'+x[0]+'" class="'+(ST.tab===x[0]?'on':'')+'">'+OVI.ic(x[2],22)+x[1]+'</button>'}).join('')+'<button data-a="xmenu">'+OVI.ic('menu',22)+'المزيد</button></nav>';
- app.insertAdjacentHTML('beforeend',h);app.classList.add('ovhasnav');
+ var tn=document.createElement('div');tn.innerHTML=h;var nn=tn.firstChild;if(!(old&&old.outerHTML===nn.outerHTML)){if(old)old.remove();document.body.appendChild(nn)}app.classList.add('ovhasnav');
 }catch(e){}}})();
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ovdark]');if(!b)return;e.stopPropagation();var on=!document.documentElement.classList.contains('ovdark');try{localStorage.setItem('ov_dark',on?'1':'0')}catch(x){}OVI.dark(on);b.innerHTML=OVI.ic(on?'sun':'moon',18)},true);
 
@@ -7362,7 +7362,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         '.mkdupsave{display:none!important}',
         'body.mkrdy #netstatus78{display:none!important}',
         '.mkcntload .box{opacity:.35;pointer-events:none}',
-        '@media(max-width:1023px){.ovbn{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;transform:none!important;margin:0!important}.app.ovhasnav{padding-bottom:96px!important}}',
+        '@media(max-width:820px){html body .mkwin{position:fixed!important;top:8px!important;bottom:8px!important;left:8px!important;right:8px!important;inset:8px!important;width:auto!important;height:auto!important;max-height:calc(100vh - 16px)!important;max-height:calc(100dvh - 16px)!important;margin:0!important;box-sizing:border-box!important;max-width:none!important}html body .mkwinhead{position:sticky!important;top:0!important}}',
+        '@media(max-width:1023px){.ovbn{position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;transform:translateZ(0)!important;will-change:transform;backface-visibility:hidden;z-index:700!important;margin:0!important;padding-bottom:calc(6px + env(safe-area-inset-bottom))!important}.app.ovhasnav{padding-bottom:calc(84px + env(safe-area-inset-bottom))!important}.app{min-height:100vh;min-height:100dvh}}',
         '.mkwinmin{display:none!important}',
         '#mkwinchip{position:fixed;bottom:86px;left:16px;z-index:830;background:#0a0c26;color:#fff;border:0;border-radius:14px;padding:12px 16px;font-weight:800;box-shadow:0 10px 26px rgba(0,0,0,.3);cursor:pointer}',
         '#mkqstrip{margin:10px 12px;border:1px solid #e3e7f3;border-radius:14px;background:#f8f9ff;overflow:hidden}',
@@ -7468,7 +7469,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         '.mkwin.mkwinmin{display:none!important}',
         'body.mkminmode .mkwinback{display:none!important}',
         '.mkerrbar{margin:4px 12px 2px;background:#fdecec;border:1px solid #f3b4b4;color:#b91c1c;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:800}',
-        '.mkwin{display:flex!important;flex-direction:column;height:calc(100vh - 32px)!important;max-height:calc(100vh - 32px)!important;overflow:hidden!important}',
+        '.mkwin{display:flex!important;flex-direction:column;height:calc(100vh - 32px)!important;height:calc(100dvh - 32px)!important;max-height:calc(100vh - 32px)!important;max-height:calc(100dvh - 32px)!important;overflow:hidden!important}',
         '.mkwin>.mkwinhead,.mkwin>.mksavebar,.mkwin>.mkmeta,.mkwin>.mkentry{flex:0 0 auto}',
         '.mkwin>.btn.ghost,.mkwin>.pill,.mkwin>.mkmorebtn{flex:0 0 auto;align-self:flex-start;width:auto!important}',
 
