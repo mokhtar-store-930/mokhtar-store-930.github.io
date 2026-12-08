@@ -7428,6 +7428,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         '.mkwin .box:has([data-a=xrm])>*:nth-child(6){display:none!important}',
         '.mkwin .box:has([data-a=xrm])>*:nth-child(n+6){display:none!important}',
         '.mkwin .box:has([data-a=xrm])>*:nth-child(5) span{display:none!important}',
+        '.mkwin.mkwinmin{display:none!important}',
         '.mkwin{display:flex!important;flex-direction:column;height:calc(100vh - 32px)!important;max-height:calc(100vh - 32px)!important;overflow:hidden!important}',
         '.mkwin>.mkwinhead,.mkwin>.mksavebar,.mkwin>.mkmeta,.mkwin>.mkentry{flex:0 0 auto}',
         '.mkwin>.btn.ghost,.mkwin>.pill,.mkwin>.mkmorebtn{flex:0 0 auto;align-self:flex-start;width:auto!important}',
@@ -7472,8 +7473,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         var isBuy = !!page.querySelector('[data-a="xsaveb"]');
         head.innerHTML = '<span class="mkwintitle">' + (isBuy ? 'فاتورة مشتريات' : 'فاتورة مبيعات') + '</span><span class="sp" style="flex:1"></span>' +
           '<span class="mkwtabs"></span>' +
+          '<button type="button" class="mkbtn ok" data-mkact="ok" title="حفظ وإغلاق">✓</button>' +
           '<button type="button" class="mkbtn" data-mkact="min" title="تصغير">—</button>' +
-          '<button type="button" class="mkbtn" data-mkact="max" title="تكبير">⤢</button>' +
           '<button type="button" class="mkbtn x" data-mkact="close" title="إغلاق">✕</button>';
         page.insertBefore(head, page.firstChild);
       }
@@ -7484,10 +7485,15 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       }
       /* total bar */
       if (!page.querySelector('.mkwinfoot')) {
-        var totEl = page.querySelector('.total');
-        var tot = totEl ? totEl.textContent : '0';
-        var cnt = 0;
-        try { cnt = (X.nv && X.nv.items ? X.nv.items.length : 0); } catch (e) {}
+        var isBuyF = !!page.querySelector('[data-a="xsaveb"]');
+        var bkF = isBuyF ? (X.nb || {}) : (X.nv || {});
+        var cnt = 0, totNum = 0;
+        try {
+          cnt = bkF.items ? bkF.items.length : 0;
+          (bkF.items || []).forEach(function (l) { totNum += Number(l.q || 0) * Number(l.price || 0); });
+          if (bkF.disc) totNum = Math.max(0, totNum - Number(bkF.disc || 0));
+        } catch (e) {}
+        var tot = num2(totNum) + ' ج';
         var f = document.createElement('div');
         f.className = 'mkwinfoot';
         f.innerHTML = '<div class="mkwtot"><small>الإجمالي</small><b>' + esc2(tot) + '</b><small>' + cnt + ' صنف</small></div>' +
@@ -7519,6 +7525,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         var t2 = page.querySelector('.mkwtot b');
         chip.textContent = 'فاتورة مفتوحة • ' + (t2 ? t2.textContent : '') + ' — اضغط للتكبير';
       } else {
+        page.classList.remove('mkwinmin');
         var c2 = document.getElementById('mkwinchip');
         if (c2 && c2.parentNode) c2.parentNode.removeChild(c2);
       }
@@ -7529,6 +7536,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         var act = b.getAttribute('data-mkact');
         var page = document.querySelector('.mkwin');
         if (act === 'min') { MKQ.min = true; winify(); }
+        else if (act === 'ok') { var okb = page && page.querySelector('[data-mksave="save"]'); if (okb) okb.click(); }
         else if (act === 'max') { MKQ.min = false; if (page) page.classList.toggle('mkwinmax'); winify(); }
         else if (act === 'close') { MKQ.min = false; var xb = page && page.querySelector('[data-a="xback"]'); if (xb) xb.click(); }
         ev.preventDefault(); ev.stopPropagation();
@@ -7816,9 +7824,14 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       var scan = win.querySelector('#pos_scan') || win.querySelector('input[id*="scan"]');
       var scanBox = scan ? (scan.closest('.box') || scan.parentElement) : null;
       var sels = win.querySelectorAll('select');
-      var whSel = sels[0] || null;
+      var whSel = win.querySelector('#whinv98');
+      if (!whSel) {
+        whSel = [].slice.call(sels).filter(function (s2) {
+          var bx = s2.closest ? s2.closest('.box') : null;
+          return bx && /\u0627\u0644\u0645\u062e\u0632\u0646/.test(bx.textContent || '');
+        })[0] || null;
+      }
       var whBox = whSel ? (whSel.closest('.box') || whSel.parentElement) : null;
-      if (!whBox) return;
       var cq = win.querySelector('#cq') || win.querySelector('#b_sup');
       var cqBox = cq ? (cq.closest('.box') || cq.parentElement) : (sels[1] ? (sels[1].closest('.box') || sels[1].parentElement) : null);
       if (cqBox === whBox) cqBox = null;
@@ -7862,7 +7875,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         plus.setAttribute('data-mksup-open', '1');
         c1.appendChild(plus);
       }
-      if (whBox.parentElement !== wcell) wcell.appendChild(whBox);
+      if (whBox && wcell && whBox.parentElement !== wcell) wcell.appendChild(whBox);
+      if (!whBox && wcell) wcell.style.display = 'none';
 
       var di = dcell ? dcell.querySelector('input') : null;
       if (di) {
@@ -7968,6 +7982,18 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         foot.appendChild(fb);
       }
 
+      try {
+        var bk2 = win.querySelector('[data-a="xsaveb"]') ? (X.nb || {}) : (X.nv || {});
+        var c3 = bk2.items ? bk2.items.length : 0, t3 = 0;
+        (bk2.items || []).forEach(function (l) { t3 += Number(l.q || 0) * Number(l.price || 0); });
+        if (bk2.disc) t3 = Math.max(0, t3 - Number(bk2.disc || 0));
+        var tw = win.querySelector('.mkwtot');
+        if (tw) {
+          var tb = tw.querySelector('b'); if (tb) tb.textContent = num2(t3) + ' ج';
+          var ts = tw.querySelectorAll('small'); if (ts.length > 1) ts[ts.length - 1].textContent = c3 + ' صنف';
+        }
+      } catch (e) {}
+
       var ft = win.querySelector('.mkwtot b'), mt = tot ? tot.querySelector('b') : null;
       if (ft && mt && mt.textContent !== ft.textContent) mt.textContent = ft.textContent;
     }
@@ -7977,7 +8003,12 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       if (!b) return;
       ev.preventDefault(); ev.stopPropagation();
       var m = b.getAttribute('data-mksave');
-      try { A.xsave({ a: 'xsave', m: m }); } catch (e) {}
+      var pg2 = document.querySelector('.mkwin');
+      var isBuySave = !!(pg2 && pg2.querySelector('[data-a="xsaveb"]'));
+      try {
+        if (isBuySave && typeof A.xsaveb === 'function') A.xsaveb({ a: 'xsaveb', m: m });
+        else A.xsave({ a: 'xsave', m: m });
+      } catch (e) {}
     }, true);
 
     /* reload refused because an invoice is open: say it once, not every time */
