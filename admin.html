@@ -10501,4 +10501,50 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  }catch(e){}
 })();
 </script>
+
+<script>/* patch148: الطباعة كلها جوه الصفحة عبر iframe مخفي — مفيش نوافذ منبثقة */
+(function(){try{
+  var ow=window.open;
+  function warn(){try{if(typeof toast==='function')toast('تعذر بدء الطباعة، جرّب تاني')}catch(e){}}
+  function send(html){
+    var h=String(html||'');
+    if(!h)return;
+    try{if(window.MKB&&MKB.fix)h=MKB.fix(h)}catch(e){}
+    try{
+      if(typeof framePrint65==='function'){framePrint65(h).catch(warn);return}
+    }catch(e){}
+    try{
+      var f=document.createElement('iframe');
+      f.setAttribute('aria-hidden','true');
+      f.style.cssText='position:fixed;left:-12000px;top:0;width:900px;height:1000px;border:0';
+      document.body.appendChild(f);
+      var d=f.contentDocument;
+      d.open();d.write(h);d.close();
+      setTimeout(function(){
+        try{f.contentWindow.focus();f.contentWindow.print()}catch(e){warn()}
+        setTimeout(function(){try{f.remove()}catch(e){}},60000);
+      },400);
+    }catch(e){warn()}
+  }
+  window.open=function(u,n,feat){
+    var url=String(u==null?'':u);
+    if(url&&url!=='about:blank')return ow.apply(window,arguments);
+    var html='',closed=false,printed=false;
+    function fire(){if(printed)return;printed=true;send(html)}
+    return {
+      get closed(){return closed},
+      close:function(){closed=true},
+      focus:function(){},blur:function(){},postMessage:function(){},
+      addEventListener:function(){},removeEventListener:function(){},
+      print:function(){fire()},
+      document:{
+        open:function(){html=''},
+        write:function(s){html+=String(s)},
+        writeln:function(s){html+=String(s)},
+        close:function(){fire()}
+      }
+    };
+  };
+}catch(e){}})();
+</script>
 </body></html>
