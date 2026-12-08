@@ -5722,14 +5722,15 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
     return '<div class="box" style="padding:10px;margin:8px 0;'+(over?'border:2px solid #b71c1c':'')+'"><div class="row"><b class="sp">'+e2(it.name)+'</b><button class="pill" style="background:#b71c1c;border:0" onclick="__WHT.del('+i+')">حذف</button></div>'
      +'<div class="mut" style="font-size:12px">'+(it.barcode?'باركود '+e2(it.barcode)+' • ':'')+(it.per>1?'الكرتونة = '+it.per+' قطعة':'القطعة فقط')+'</div>'
      +'<div class="mut" style="font-size:13px;margin:4px 0">المتاح في المخزن المصدر: <b>'+(av===null?'جاري التحميل…':fmtq(av,it.per))+'</b></div>'
-     +'<div class="row" style="gap:6px">'+(it.per>1?'<div class="sp" style="min-width:0"><label class="lbl" style="margin-top:0">كرتونة</label><input style="width:100%;box-sizing:border-box" inputmode="numeric" value="'+(it.c||'')+'" placeholder="0" onchange="__WHT.qc('+i+',this.value)"></div>':'')+'<div class="sp" style="min-width:0"><label class="lbl" style="margin-top:0">قطعة</label><input style="width:100%;box-sizing:border-box" inputmode="numeric" value="'+(it.p||'')+'" placeholder="0" onchange="__WHT.qp('+i+',this.value)"></div></div>'
-     +'<div style="margin-top:6px">الإجمالي: <b>'+t+' قطعة</b></div>'
+     +'<div class="row" style="gap:6px">'+(it.per>1?'<div class="sp" style="min-width:0"><label class="lbl" style="margin-top:0">كرتونة</label><input id="tr_c_'+i+'" style="width:100%;box-sizing:border-box" inputmode="numeric" value="'+(it.c||'')+'" placeholder="0" oninput="__WHT.qc('+i+',this.value)"></div>':'')+'<div class="sp" style="min-width:0"><label class="lbl" style="margin-top:0">قطعة</label><input id="tr_p_'+i+'" style="width:100%;box-sizing:border-box" inputmode="numeric" value="'+(it.p||'')+'" placeholder="0" oninput="__WHT.qp('+i+',this.value)"></div></div>'
+     +'<div style="margin-top:6px">الإجمالي: <b id="tr_tot_'+i+'">'+t+' قطعة</b></div>'
      +(over?'<div class="err" style="margin-top:6px">الكمية أكبر من المتاح ('+fmtq(av,it.per)+'). قلّلها قبل الحفظ.</div>':'')+'</div>';
    }).join(''):'<div class="empty">لسه مفيش أصناف</div>')+'</div>';
   h+='<div class="box"><label class="lbl">ملاحظة</label><input id="tr_note" value=""><br><button class="btn am" onclick="__WHT.save()">'+(T.busy?'جاري الحفظ…':'حفظ التحويل')+'</button></div></div>';
   el.innerHTML=h;
  }
- window.__WHT.open=function(){T.isOpen=true;T.err='';T.last=null;T.items=[];T.q='';paint()};
+ window.__WHT.open=function(){T.isOpen=true;T.err='';T.last=null;T.items=[];T.q='';T.stkFrom=null;T.stk=null;paint()};
+ window.__WHT.reload=function(){T.stkFrom=null;T.stk=null;paint()};
  window.__WHT.close=function(){T.isOpen=false;paint()};
  window.__WHT.setFrom=function(v){T.from=v;paint()};
  window.__WHT.setTo=function(v){T.to=v;paint()};
@@ -5739,21 +5740,23 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   if(!p)return;
   var ex=T.items.filter(function(x){return String(x.pid)===String(pid)})[0];
   if(ex)ex.p=Number(ex.p)+1;else T.items.push({pid:p.id,name:p.name,barcode:p.barcode||'',per:perOf(p.id),c:0,p:1});
-  T.q='';paint();
+  T.q='';T.stkFrom=null;T.stk=null;paint();
  };
- window.__WHT.qc=function(i,v){var n=parseInt(v,10);T.items[i].c=n>0?n:0;T.err='';paint()};
- window.__WHT.qp=function(i,v){var n=parseInt(v,10);T.items[i].p=n>0?n:0;T.err='';paint()};
+ function tot2(i){var it=T.items[i];if(!it)return;var el=document.getElementById('tr_tot_'+i);if(el)el.textContent=tot(it)+' قطعة'}
+ window.__WHT.qc=function(i,v){var n=parseInt(v,10);T.items[i].c=n>0?n:0;T.err='';tot2(i)};
+ window.__WHT.qp=function(i,v){var n=parseInt(v,10);T.items[i].p=n>0?n:0;T.err='';tot2(i)};
  window.__WHT.del=function(i){T.items.splice(i,1);paint()};
  window.__WHT.save=function(){
   if(T.busy)return;
+  T.items.forEach(function(it,i){var ci=document.getElementById('tr_c_'+i),pi=document.getElementById('tr_p_'+i);if(ci){var cv=parseInt(ci.value,10);it.c=cv>0?cv:0}if(pi){var pv=parseInt(pi.value,10);it.p=pv>0?pv:0}});
   if(!T.from||!T.to){T.err='اختار المخزنين';return paint()}
   if(T.from===T.to){T.err='مينفعش تحوّل لنفس المخزن';return paint()}
   if(!T.items.length){T.err='ضيف صنف الأول';return paint()}
   if(T.items.some(function(x){return !(tot(x)>0)})){T.err='اكتب كمية لكل صنف (كرتونة أو قطعة)';return paint()}
   if(T.stk&&T.items.some(function(x){return tot(x)>avail(x)})){T.err='فيه صنف كميته أكبر من المتاح في المخزن المصدر';return paint()}
   T.busy=true;T.err='';paint();
-  rpc('post_transfer',{p:{from:T.from,to:T.to,items:T.items.map(function(x){return {pid:x.pid,pcs:tot(x)}}),note:((document.getElementById('tr_note')||{}).value||'')}})
-   .then(function(r){T.busy=false;T.last=(r&&r.no)||'—';T.items=[];T.q='';paint();try{toast('تم التحويل — سند '+(r&&r.no||''))}catch(e){};try{if(window.__WH&&__WH.load)__WH.load()}catch(e){}})
+  rpc('post_transfer',{p:{from:T.from,to:T.to,items:T.items.map(function(x){return {pid:x.pid,product_id:x.pid,product_name:x.name,pcs:tot(x)}}),note:((document.getElementById('tr_note')||{}).value||'')}})
+   .then(function(r){T.busy=false;T.last=(r&&r.no)||'—';T.items=[];T.q='';T.stkFrom=null;T.stk=null;paint();try{toast('تم التحويل — سند '+(r&&r.no||''))}catch(e){};try{if(window.__WH&&__WH.load)__WH.load()}catch(e){}})
    .catch(function(e){T.busy=false;T.err=String(e&&e.message||e);paint()});
  };
  function entry(){
