@@ -4664,7 +4664,7 @@ function vLoss(){
   h+='<div class="box"><label class="lbl" style="margin-top:0">القسم</label><select data-ch="lmcat:1"><option value="">كل الأقسام</option>'+cats.map(function(c){return '<option value="'+esc(c)+'" '+(LM.cat===c?'selected':'')+'>'+esc(c)+'</option>'}).join('')+'</select></div>';
   if(LM.err)h+='<div class="err">'+esc(LM.err)+'</div>';
   if(LM.busy)h+='<div class="box"><div class="mut">جاري التحميل…</div></div>';
-  var a=lmAgg(),sales=lmSales(),pct=sales>0?(a.tot/sales*100):0;
+  var a=lmAgg(),sales=lmSales(),pct=sales>0?Math.abs(a.tot/sales*100):0;
   if(sales>0&&pct>3)h+='<div class="err">⚠️ الفاقد '+pct.toFixed(1)+'% من المبيعات — أكتر من الحد المسموح (3%)</div>';
   h+='<div class="box"><div class="row"><span class="sp">إجمالي الفاقد (بالتكلفة)</span><b class="total">'+n(Math.round(a.tot*100)/100)+' ج</b></div>'+
      '<div class="mut">'+a.count+' حركة • نسبة من المبيعات '+pct.toFixed(1)+'%</div></div>';
@@ -9009,7 +9009,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     L('payments',pageAll('payments?select=*&order=created_at.asc')),
     L('expenses',pageAll('expenses?select=*&order=created_at.asc')),
     L('returns',pageAll('returns?select=*&order=created_at.asc')),
-    L('shifts',pageAll('cashier_shifts?select=*&order=id.asc'))
+    L('shifts',(window.rpc?window.rpc('shift56_search',{p_cashier:null,p_from:null,p_to:null}):Promise.resolve({rows:[]})).then(function(r){return (r&&r.rows)||[]}))
    ]).then(function(a){
     clearTimeout(tm);
     CACHE={key:k,done:true,sales:a[0].rows,buys:a[1].rows,pays:a[2].rows,exps:a[3].rows,rets:a[4].rows,shifts:a[5].rows,denied:DENY};
@@ -9121,18 +9121,28 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    }
    return step();
   }
-  var CACHE=null,BUSY=null;
+  var CACHE=null,BUSY=null,DENY3=[];
+  function S3(n,p){
+   return p.then(function(v){return v||[]}).catch(function(e){
+    var m=String((e&&e.message)||e);
+    if(/permission denied|42501|insufficient privilege|not allowed|row-level security|JWT/i.test(m)){if(DENY3.indexOf(n)<0)DENY3.push(n);return []}
+    throw e;
+   });
+  }
   function build(){
    if(BUSY)return BUSY;
+   DENY3=[];
    BUSY=Promise.all([
-    pageAll3('sales?select=id,no,d,paid,cancelled,customer_id,created_at&order=id.asc'),
-    pageAll3('buys?select=id,no,d,paid,cancelled,supplier_id,created_at&order=id.asc'),
-    api('/rest/v1/payments?select=*'),
-    api('/rest/v1/expenses?select=*'),
-    api('/rest/v1/returns?select=*'),
-    pageAll3('opening_balance_entries?select=id,kind,party_id,amount,note,d,created_at&order=id.asc')
+    S3('sales',pageAll3('sales?select=id,no,d,paid,cancelled,customer_id,created_at&order=id.asc')),
+    S3('buys',pageAll3('buys?select=id,no,d,paid,cancelled,supplier_id,created_at&order=id.asc')),
+    S3('payments',api('/rest/v1/payments?select=*')),
+    S3('expenses',api('/rest/v1/expenses?select=*')),
+    S3('returns',api('/rest/v1/returns?select=*')),
+    S3('opening',pageAll3('opening_balance_entries?select=id,kind,party_id,amount,note,d,created_at&order=id.asc')),
+    S3('shifts',(window.rpc?window.rpc('shift56_search',{p_cashier:null,p_from:null,p_to:null}):Promise.resolve({rows:[]})).then(function(r){return (r&&r.rows)||[]}))
    ]).then(function(a){
-    CACHE={sales:a[0]||[],buys:a[1]||[],pays:a[2]||[],exps:a[3]||[],rets:a[4]||[],open:a[5]||[]};
+    CACHE={sales:a[0],buys:a[1],pays:a[2],exps:a[3],rets:a[4],open:a[5],shifts:a[6],denied:DENY3.slice(0)};
+    try{window.__TRDENY=DENY3.slice(0)}catch(e){}
     BUSY=null;return CACHE;
    }).catch(function(e){BUSY=null;throw e});
    return BUSY;
@@ -9179,6 +9189,20 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     return {balance_all:bal,opening:opening,total_in:tin,total_out:tout,closing:bal,rows:rows,from:from,to:to,limit:lim};
    });
   }
+  function _trNote(){
+   try{
+    var D=(window.__TRDENY||[]);
+    if(!D.length)return;
+    var h3=[].slice.call(document.querySelectorAll('.app h3')).filter(function(x){return /كشف الخزنة/.test(x.textContent||'')})[0];
+    if(!h3||document.getElementById('trdeny1'))return;
+    var NM={sales:'المبيعات',buys:'المشتريات',payments:'السندات',expenses:'المصروفات',returns:'المرتجعات',opening:'الأرصدة الافتتاحية',shifts:'الورديات'};
+    var d=document.createElement('div');d.id='trdeny1';d.className='box';d.style.padding='10px 14px';d.style.marginBottom='8px';
+    d.innerHTML='<div class="mut" style="font-size:12px">'+D.map(function(x){return esc(NM[x]||x)+' مش متاحة لصلاحيتك'}).join('<br>')+'</div><div class="mut" style="font-size:11px;margin-top:4px">الكشف ماشي بالباقي.</div>';
+    h3.parentNode.insertBefore(d,h3);
+   }catch(e){}
+  }
+  try{new MutationObserver(_trNote).observe(document.body,{childList:true,subtree:true})}catch(e){}
+  setTimeout(_trNote,300);
   window.__TRLED=function(from,to,lim){return ledger({p_from:from,p_to:to,p_limit:lim})};
   window.__TROPEN=function(){return build().then(function(C){return openSum(C)})};
   var rpcB=window.rpc;
