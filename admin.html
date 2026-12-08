@@ -5635,11 +5635,11 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  }
  function load(cb){
   if(typeof rpc!=='function'){if(cb)cb();return}
-  if(window.ST&&ST.role&&ST.role!=='admin'){W.can=false;api('/rest/v1/warehouses?select=id,name,code,is_default,active&order=is_default.desc,name').then(function(l){W.list=(l||[]).map(function(x){return {id:x.id,name:x.name,code:x.code,d:x.is_default,is_default:x.is_default,active:x.active}});W.err='';paint();if(cb)cb()}).catch(function(){paint();if(cb)cb()});return}
-  rpc('admin_list_warehouses').then(function(l){W.can=true;W.list=l||[];W.err='';paint();if(cb)cb()})
-   .catch(function(e){W.can=false;W.err=String(e&&e.message||e).slice(0,120);try{api('/rest/v1/warehouses?select=id,name,code,is_default,active&order=is_default.desc,name').then(function(l){if(!W.can){W.list=(l||[]).map(function(x){return {id:x.id,name:x.name,code:x.code,d:x.is_default,is_default:x.is_default,active:x.active}});W.err='';paint()}}).catch(function(){})}catch(x){}paint();if(cb)cb()});
- }
- window.__WHA.open=function(){W.isOpen=true;W.editing=null;W.err='';paint();load()};
+  function agg(){return api('/rest/v1/product_stock?select=warehouse_id,qty').catch(function(){return []}).then(function(ps){var m={};(ps||[]).forEach(function(x){var w=m[x.warehouse_id]||(m[x.warehouse_id]={items:0,qty:0});var q=Number(x.qty||0);if(q){w.items++;w.qty+=q}});return m})}
+  function fillNums(){return agg().then(function(m){W.list=(W.list||[]).map(function(x){if(x.items===undefined||x.items===null||x.qty===undefined||x.qty===null){var g=m[x.id]||{items:0,qty:0};x.items=g.items;x.qty=g.qty}return x});return W.list})}
+  function tbl(){W.can=false;return Promise.all([api('/rest/v1/warehouses?select=id,name,code,is_default,active&order=is_default.desc,name'),agg()]).then(function(rr){var l=rr[0]||[],m=rr[1]||{};W.list=(l||[]).map(function(x){var g=m[x.id]||{items:0,qty:0};return {id:x.id,name:x.name,code:x.code,d:x.is_default,is_default:x.is_default,active:x.active,items:g.items,qty:g.qty}});W.err='';paint();if(cb)cb()}).catch(function(){paint();if(cb)cb()})}
+  return rpc('admin_list_warehouses').then(function(l){W.can=true;W.list=l||[];W.err='';var miss=(W.list||[]).some(function(x){return x.items===undefined||x.items===null||x.qty===undefined||x.qty===null});if(!miss){paint();if(cb)cb();return}return fillNums().then(function(){paint();if(cb)cb()})}).catch(function(e){W.can=false;var adm=!(window.ST&&ST.role&&ST.role!=='admin');W.err=adm?String(e&&e.message||e).slice(0,120):'';return tbl()});
+  }  window.__WHA.open=function(){W.isOpen=true;W.editing=null;W.err='';paint();load()};
  window.__WHA.close=function(){W.isOpen=false;paint()};
  window.__WHA.cancel=function(){W.editing=null;paint()};
  window.__WHA.edit=function(id){var w=W.list.filter(function(x){return x.id===id})[0];if(!w)return;W.editing={id:w.id,name:w.name,code:w.code};paint()};
