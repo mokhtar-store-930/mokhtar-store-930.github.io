@@ -9981,7 +9981,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
 (function(){
  try{
   function pcs(p,u){var q=0;try{q=Number(typeof posPcs95==='function'?(posPcs95(p,u)||0):0)}catch(e){q=0}if(!(q>0))q=(u==='c'?Number(p.per||1):1);return q>0?q:1}
-  window.__costSync=function(items){
+  window.__costSync=function(items){return; /* count37: cost is now weighted-average in the database; the UI must never PATCH products.cost */
    var done=[];
    (items||[]).forEach(function(l){
     if(!l||l.pid==null)return;
@@ -10202,5 +10202,120 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   (document.head||document.documentElement).appendChild(st);
  }catch(e){}
 })();
+
+/* patch158: a return qty bigger than the invoice qty gets a clear message instead of a silent no-op */
+(function(){
+ try{
+  if(window.__RET158)return; window.__RET158=1;
+  function block(m){
+   try{toast(m)}catch(e){}
+   try{window.__MK.ST.err=m}catch(e){}
+   try{render()}catch(e){}
+  }
+  function overLine(lines,qtyAt){
+   var bad=null;
+   (lines||[]).forEach(function(l,i){
+    if(bad)return;
+    var q=Number(qtyAt(i))||0;
+    if(q>Number(l.q))bad={name:l.name,q:q,avail:Number(l.q)};
+   });
+   return bad;
+  }
+  function msg(b){return 'كمية المرتجع أكبر من كمية الفاتورة: '+b.name+' (المتاح '+b.avail+')'}
+  var _pr=A.retsave53;
+  if(typeof _pr==='function'&&!_pr.__ret158){
+   A.retsave53=function(){
+    try{
+     var r=(typeof RET53!=='undefined'?RET53:null);
+     if(r&&r.sourceDoc&&r.sourceDoc.items){
+      var b=overLine(r.sourceDoc.items,function(i){return (r.qty79||{})[i]});
+      if(b){block(msg(b));return}
+     }
+    }catch(e){}
+    return _pr.apply(this,arguments);
+   };
+   A.retsave53.__ret158=1;
+  }
+  var _sr=A.xsaveret;
+  if(typeof _sr==='function'&&!_sr.__ret158){
+   A.xsaveret=function(){
+    try{
+     var r=(window.__MK&&window.__MK.X?window.__MK.X.rt:null);
+     if(r&&r.sale&&r.sale.items){
+      var b=overLine(r.sale.items,function(i){return (r.q||{})[i]});
+      if(b){block(msg(b));return}
+     }
+    }catch(e){}
+    return _sr.apply(this,arguments);
+   };
+   A.xsaveret.__ret158=1;
+  }
+ }catch(e){}
+})();
+
+/* patch159: suppliers - no duplicate phone, edit, and a safe delete that refuses when the supplier has movement */
+setTimeout(function(){
+ try{
+  if(window.__SUP159)return; window.__SUP159=1;
+  function dg(s){return String(s==null?'':s).replace(/\D/g,'')}
+  function sups(){return (window.__MK&&window.__MK.X&&window.__MK.X.sups)||[]}
+  function sbal(){return (window.__MK&&window.__MK.X&&window.__MK.X.sbal)||[]}
+  function find(id){return sups().filter(function(x){return String(x.id)===String(id)})[0]||sbal().filter(function(x){return String(x.id)===String(id)})[0]||null}
+  function say(m){try{toast(m)}catch(e){};try{window.__MK.ST.err=m}catch(e){};try{render()}catch(e){}}
+  var _ns=A.xnsup;
+  if(typeof _ns==='function'&&!_ns.__sup159){
+   A.xnsup=function(){
+    var self=this,args=arguments;
+    var ph='';
+    try{ph=dg(val('nsp'))}catch(e){}
+    var run=function(){return _ns.apply(self,args)};
+    if(!ph)return run();
+    var local=sups().concat(sbal()).filter(function(x){return dg(x.phone)===ph})[0];
+    if(local){say('المورد مسجل بالفعل: '+(local.name||''));return}
+    return api('/rest/v1/suppliers?select=id,name,phone&limit=1000').then(function(rows){
+     var dup=(rows||[]).filter(function(x){return dg(x.phone)===ph})[0];
+     if(dup){say('المورد مسجل بالفعل: '+(dup.name||''));return}
+     return run();
+    }).catch(function(){return run()});
+   };
+   A.xnsup.__sup159=1;
+  }
+  A.supedit159=function(d){
+   var s=find(d.id);
+   if(!s)return say('المورد مش موجود');
+   var nm=prompt('اسم المورد',s.name||'');
+   if(nm==null)return;
+   nm=String(nm).trim();
+   if(!nm)return say('اكتب اسم المورد');
+   var ph=prompt('الموبايل',s.phone||'');
+   if(ph==null)return;
+   ph=String(ph).trim();
+   var k=dg(ph);
+   if(k){
+    var dup=sups().concat(sbal()).filter(function(x){return String(x.id)!==String(d.id)&&dg(x.phone)===k})[0];
+    if(dup)return say('المورد مسجل بالفعل: '+(dup.name||''));
+   }
+   api('/rest/v1/suppliers?id=eq.'+encodeURIComponent(d.id),{method:'PATCH',body:{name:nm,phone:ph}})
+    .then(function(){return done('اتعدلت بيانات المورد')})
+    .catch(function(e){say('مش قادر أعدل: '+tr(String(e&&e.message||e)))});
+  };
+  A.supdel159=function(d){
+   var s=find(d.id);
+   if(!s)return say('المورد مش موجود');
+   if(!confirm('حذف المورد '+s.name+'؟'))return;
+   Promise.all([
+    api('/rest/v1/buys?select=id&supplier_id=eq.'+encodeURIComponent(d.id)+'&limit=1').catch(function(){return []}),
+    api('/rest/v1/payments?select=id&kind=eq.s&party_id=eq.'+encodeURIComponent(d.id)+'&limit=1').catch(function(){return []}),
+    api('/rest/v1/returns?select=id&kind=eq.b&party_id=eq.'+encodeURIComponent(d.id)+'&limit=1').catch(function(){return []})
+   ]).then(function(r){
+    var used=(r[0]&&r[0].length)||(r[1]&&r[1].length)||(r[2]&&r[2].length);
+    if(used)return say('المورد عليه حركة (فواتير أو مدفوعات أو مرتجعات) فمش هيتحذف. تقدر تعدّل بياناته.');
+    return api('/rest/v1/suppliers?id=eq.'+encodeURIComponent(d.id),{method:'DELETE'})
+     .then(function(){return done('اتحذف المورد')})
+     .catch(function(e){say('مش قادر أحذف: '+tr(String(e&&e.message||e)))});
+   }).catch(function(e){say(tr(String(e&&e.message||e)))});
+  };
+ }catch(e){}
+},0);
 </script>
 </body></html>
