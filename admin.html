@@ -8906,5 +8906,145 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   };
  }catch(e){}
 })();
+
+
+/* patch145: budget screen with a period selector (today / 7d / month / last month / year / custom). */
+(function(){
+ try{
+  var P={per:'t',from:'',to:''};
+  window.__BGP=P;
+  function ds(x){var v=String((x&&(x.d||x.created_at))||'');return v? v.slice(0,10):''}
+  function dsr2(d){var p=function(v){return ('0'+v).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+  function range(){
+   var now=new Date(),t=dsr2(now);
+   if(P.per==='t')return [t,t];
+   if(P.per==='w'){var x=new Date(now);x.setDate(x.getDate()-6);return [dsr2(x),t]}
+   if(P.per==='m')return [t.slice(0,7)+'-01',t];
+   if(P.per==='pm'){var f=new Date(now.getFullYear(),now.getMonth()-1,1),l=new Date(now.getFullYear(),now.getMonth(),0);return [dsr2(f),dsr2(l)]}
+   if(P.per==='y')return [t.slice(0,4)+'-01-01',t];
+   if(P.per==='c')return [P.from||'',P.to||''];
+   return ['',''];
+  }
+  function inside(x,r){if(!r[0]&&!r[1])return true;var s=ds(x);if(!s)return false;if(r[0]&&s<r[0])return false;if(r[1]&&s>r[1])return false;return true}
+  function sum(list,fn,r){var t=0;(list||[]).forEach(function(x){if(!inside(x,r))return;t+=Number(fn(x)||0)});return t}
+  function money(v){try{return n(v)}catch(e){return String(v)}}
+  function cnt(list){var r=range(),k=0;(list||[]).forEach(function(x){if(inside(x,r))k++});return k}
+  var CACHE=null;
+  function bkey(){return X.bgt?String(X.bgt):'now'}
+  function tsv(v){if(!v)return 0;var t=new Date(v).getTime();return isNaN(t)?0:t}
+  function pageAll(path){
+   var PS=200,out=[],guard=0;
+   function step(){
+    return api('/rest/v1/'+path+'&limit='+PS+'&offset='+out.length).then(function(r){
+     r=r||[];
+     for(var i=0;i<r.length;i++)out.push(r[i]);
+     guard++;
+     if(r.length<PS)return out;
+     if(out.length>=80000||guard>=400)return out;
+     return step();
+    });
+   }
+   return step();
+  }
+  function fullRead(path){return api('/rest/v1/'+path).then(function(r){return r||[]})}
+  function load(){
+   var k=bkey();
+   if(CACHE&&CACHE.key===k&&(CACHE.done||CACHE.busy||CACHE.err))return;
+   CACHE={key:k,busy:true};
+   var L=function(n,p){return p.catch(function(e){throw new Error(n+': '+((e&&e.message)||e))})};
+   Promise.all([
+    L('sales',pageAll('sales?select=id,d,total,paid,cancelled,created_at&order=id.asc')),
+    L('buys',pageAll('buys?select=id,d,total,paid,cancelled,created_at&order=id.asc')),
+    L('payments',fullRead('payments?select=*')),
+    L('expenses',fullRead('expenses?select=*')),
+    L('returns',fullRead('returns?select=*')),
+    L('shifts',pageAll('cashier_shifts?select=*&order=id.asc'))
+   ]).then(function(a){
+    CACHE={key:k,done:true,sales:a[0]||[],buys:a[1]||[],pays:a[2]||[],exps:a[3]||[],rets:a[4]||[],shifts:a[5]||[]};
+    try{render()}catch(e){}
+   }).catch(function(e){
+    CACHE={key:k,err:(e&&e.message)||'تعذّر التحميل'};
+    try{render()}catch(e2){}
+   });
+  }
+  vBudget=function(){
+   try{
+    load();
+    var cutT=X.bgt?tsv(X.bgt):Infinity;
+    var per=[['t','اليوم'],['w','٧ أيام'],['m','الشهر'],['pm','الشهر الماضي'],['y','السنة'],['c','فترة مخصصة']];
+    var chips=per.map(function(p){return '<button class="btn '+(P.per===p[0]?'':'ghost')+'" style="width:auto;padding:8px 12px" data-a="bgper" data-v="'+p[0]+'">'+p[1]+'</button>'}).join(' ');
+    var r=range();
+    var out='<div class="page"><h2>الميزانية العامة</h2>';
+    out+='<div class="box"><div class="mut" style="font-size:11px">الوقت</div><input type="datetime-local" id="bg_t" value="'+(X.bgt?_loc(X.bgt):'')+'"><div class="row" style="gap:8px;margin-top:8px"><button class="btn" data-a="bgset">احسب اللحظة دي</button><button class="btn gh" data-a="bgreset">لآخر لحظة</button></div><div class="mut" style="margin-top:8px">'+(X.bgt?'الحساب على الوضع لغاية '+esc(_loc(X.bgt).replace('T',' ')):'الحساب على الوضع الحالي دلوقتي')+'</div></div>';
+    var box='<div class="box"><b>الفترة</b><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">'+chips+'</div>';
+    if(P.per==='c')box+='<div class="row" style="gap:6px;margin-top:8px"><div class="sp"><label class="lbl">من</label><input type="date" id="bg_from" value="'+esc(P.from)+'" onchange="__BGP.from=this.value"></div><div class="sp"><label class="lbl">إلى</label><input type="date" id="bg_to" value="'+esc(P.to)+'" onchange="__BGP.to=this.value"></div></div><button class="btn ghost" style="margin-top:8px" data-a="bgapply">احسب الفترة</button>';
+    box+='<div class="mut" style="margin-top:8px">'+(r[0]?'من '+r[0]+' إلى '+r[1]:'كل الفترات')+'</div></div>';
+    out+=box;
+    if(!CACHE||(CACHE.busy&&!CACHE.done)){
+     out+='<div class="box mut">جاري حساب المركز من كل المستندات...</div></div>';
+     return out;
+    }
+    if(CACHE.err){
+     out+='<div class="box"><div class="err">تعذّر تحميل المستندات: '+esc(CACHE.err)+'</div></div></div>';
+     return out;
+    }
+    var S=CACHE.sales,B=CACHE.buys,PA=CACHE.pays,EX=CACHE.exps,RE=CACHE.rets,SH=CACHE.shifts;
+    var salesT=sum(S,function(x){return x.cancelled?0:x.total},r);
+    var salesPaid=sum(S,function(x){return x.cancelled?0:x.paid},r);
+    var buysT=sum(B,function(x){return x.cancelled?0:x.total},r);
+    var buysPaid=sum(B,function(x){return x.cancelled?0:x.paid},r);
+    var exps=sum(EX,function(x){return x.amount},r);
+    var coll=sum(PA,function(x){return x.kind==='c'?x.amount:0},r);
+    var supPay=sum(PA,function(x){return x.kind==='s'?x.amount:0},r);
+    var retS=sum(RE,function(x){return x.kind==='s'?x.total:0},r);
+    var netP=salesT-buysT-exps;
+    out+='<div class="box"><b>حركة الفترة</b>'
+     +'<div class="row"><span class="sp">المبيعات</span><b>'+money(salesT)+' ج</b></div>'
+     +'<div class="row mut"><span class="sp">المحصّل من المبيعات</span><span>'+money(salesPaid)+' ج</span></div>'
+     +'<div class="row"><span class="sp">المشتريات</span><b>'+money(buysT)+' ج</b></div>'
+     +'<div class="row mut"><span class="sp">المدفوع للموردين</span><span>'+money(buysPaid)+' ج</span></div>'
+     +'<div class="row"><span class="sp">المصروفات</span><b>'+money(exps)+' ج</b></div>'
+     +'<div class="row"><span class="sp">تحصيل من العملاء (سندات)</span><b>'+money(coll)+' ج</b></div>'
+     +'<div class="row mut"><span class="sp">مرتجعات مبيعات</span><span>'+money(retS)+' ج</span></div>'
+     +'<div class="row" style="border-top:1px solid #e6e9f6;margin-top:6px;padding-top:6px"><span class="sp">صافي الحركة (مبيعات − مشتريات − مصروفات)</span><b>'+money(netP)+' ج</b></div>'
+     +'<div class="row mut"><span class="sp">داخل الخزينة</span><span>'+money(salesPaid+coll)+' ج</span></div>'
+     +'<div class="row mut"><span class="sp">خارج الخزينة</span><span>'+money(buysPaid+exps+supPay)+' ج</span></div>'
+     +'<div class="mut" style="margin-top:8px;font-size:12px">محسوبة على كل مستندات الفترة: '+cnt(S)+' بيع · '+cnt(B)+' شراء · '+cnt(PA)+' سند · '+cnt(EX)+' مصروف · '+cnt(RE)+' مرتجع</div>'
+     +'</div>';
+    var best=null,first=null;
+    SH.forEach(function(s){
+     var tc=tsv(s.closed_at),to=tsv(s.opened_at);
+     if(tc&&tc<=cutT&&s.actual_cash!=null&&(!best||tc>best.t))best={t:tc,c:Number(s.actual_cash),w:s};
+     if(to&&to<=cutT&&(!first||to<first.t))first={t:to,c:Number(s.opening_cash||0),w:s};
+    });
+    var an=best||first||{t:0,c:0,w:null};
+    function mvs(rows,fn){var s2=0;(rows||[]).forEach(function(x){var t=tsv(x.created_at);if(t<=an.t||t>cutT)return;s2+=Number(fn(x)||0)});return s2}
+    function tot(rows,fn){var s2=0;(rows||[]).forEach(function(x){var t=tsv(x.created_at);if(t>cutT)return;s2+=Number(fn(x)||0)});return s2}
+    var cash=an.c
+     +mvs(S,function(x){return x.cancelled?0:x.paid})
+     +mvs(PA,function(x){return x.kind==='c'?x.amount:0})
+     -mvs(B,function(x){return x.cancelled?0:x.paid})
+     -mvs(PA,function(x){return x.kind==='s'?x.amount:0})
+     -mvs(EX,function(x){return x.amount})
+     -mvs(RE,function(x){return (x.kind==='s'&&x.refund==='cash')?x.total:0});
+    var dInv=0;
+    if(cutT!==Infinity&&Array.isArray(ST.mv)){var C=_pcost();ST.mv.forEach(function(m){if(tsv(m.created_at)>cutT)dInv+=Number(m.delta||0)*Number(C[m.product_id]||0)})}
+    var inv=(ST.prods||[]).reduce(function(a,p){return a+Number(p.stock||0)*Number(p.cost||0)},0)-dInv;
+    var recv=tot(S,function(x){return x.cancelled?0:Number(x.total||0)-Number(x.paid||0)})-tot(PA,function(x){return x.kind==='c'?x.amount:0})-tot(RE,function(x){return x.kind==='s'&&x.refund!=='cash'?x.total:0});
+    var pay=tot(B,function(x){return x.cancelled?0:Number(x.total||0)-Number(x.paid||0)})-tot(PA,function(x){return x.kind==='s'?x.amount:0})-tot(RE,function(x){return x.kind==='c'?x.total:0});
+    var assets=cash+inv+recv,net=assets-pay;
+    var prov=an.w?((best?'من آخر وردية مقفولة':'من أول وردية')+(an.w.cashier_name?' ('+esc(an.w.cashier_name)+')':'')+' + الحركة بعدها'):'مفيش ورديات مسجلة، فالحساب من حركة الخزينة كلها';
+    out+='<div class="box" style="background:linear-gradient(135deg,#0a0c26,#1e2380);color:#fff"><div class="mut" style="color:#bfe9d8">صافي مركز الشركة</div><div class="total" style="color:#22d3ee;font-size:30px">'+n(net)+' ج</div><div class="mut" style="color:#bfe9d8">الأصول '+n(assets)+' − الخصوم '+n(pay)+'</div></div>';
+    out+='<div class="box"><div class="row"><b class="sp">الأصول</b><b>'+n(assets)+' ج</b></div><div class="row mut"><span class="sp">الكاش في الخزينة</span><span>'+n(cash)+'</span></div><div class="mut" style="font-size:12px;padding-right:8px">'+prov+'</div><div class="row mut"><span class="sp">قيمة المخزون بالتكلفة</span><span>'+n(inv)+'</span></div><div class="row mut"><span class="sp">الفلوس اللي على العملاء</span><span>'+n(recv)+'</span></div></div>';
+    out+='<div class="box"><div class="row"><b class="sp">الخصوم</b><b>'+n(pay)+' ج</b></div><div class="row mut"><span class="sp">المستحق للموردين</span><span>'+n(pay)+'</span></div></div>';
+    if(ST.err)out+='<div class="err">'+esc(ST.err)+'</div>';
+    out+='</div>';
+    return out;
+   }catch(e){return '<div class="page"><h2>الميزانية العامة</h2></div>'}
+  };
+  A.bgper=function(d){P.per=d.v;render()};
+  A.bgapply=function(){try{var f=document.getElementById('bg_from'),t=document.getElementById('bg_to');if(f)P.from=f.value;if(t)P.to=t.value}catch(e){}render()};
+ }catch(e){}
+})();
 </script>
 </body></html>
