@@ -905,13 +905,18 @@ union all select 'admin_exists() answer',    (select public.admin_exists()::text
     hint.textContent = 'المتصفح رفض النسخ. اضغط الزرار تاني، أو افتح الملف من اللينك اللي تحت.';
   }
   btn.addEventListener('click', function(){
-    if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txt).then(done).catch(function(){
-        if (legacyCopy(txt)) { done(); } else { fail(); }
+    if (legacyCopy(txt)) { done(); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      var settled = false;
+      var timer = setTimeout(function(){ if (!settled) { fail(); } }, 1500);
+      navigator.clipboard.writeText(txt).then(function(){
+        settled = true; clearTimeout(timer); done();
+      }, function(){
+        settled = true; clearTimeout(timer); fail();
       });
-    } else {
-      if (legacyCopy(txt)) { done(); } else { fail(); }
+      return;
     }
+    fail();
   });
 })();
 </script>
