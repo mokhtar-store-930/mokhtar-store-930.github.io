@@ -120,7 +120,7 @@ font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;direction:rtl;
 @media(min-width:1200px){.grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 .page .row>.tag{position:static}
 .app{padding-bottom:150px}
-</style><link rel="manifest" href="manifest-customer.json"><meta name="theme-color" content="#1e2380"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="اورفكس"><link rel="icon" type="image/png" sizes="192x192" href="icons/cust-192.png"><link rel="apple-touch-icon" href="icons/cust-apple-180.png"><script src="brand.js"></script><script>(function(){
+</style><link rel="manifest" href="manifest-customer.json"><meta name="theme-color" content="#1e2380"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="اورفكس"><link rel="icon" type="image/png" sizes="192x192" href="icons/cust-192.png"><link rel="apple-touch-icon" href="icons/cust-apple-180.png"><script src="brand.js?v=71"></script><script>window.ovHead=window.ovHead||function(){return '';};</script><script>(function(){
 var DEF={name:'المختار للتجارة',short:'المختار',primary:'#0f6b4f',accent:'#ffb938',letter:'م',logo:'',logoSm:''};
 var U=window.MK_BRAND||{},B=window.MKB={};for(var k in DEF)B[k]=(U[k]!==undefined&&U[k]!=='')?String(U[k]):DEF[k];
 B.same=B.name===DEF.name&&B.short===DEF.short&&B.primary.toLowerCase()===DEF.primary&&B.accent.toLowerCase()===DEF.accent&&B.letter===DEF.letter;B.isDef=B.same&&!B.logo;
@@ -162,7 +162,7 @@ if(document.body)startObs();else document.addEventListener('DOMContentLoaded',st
 var FM=['ean_13','ean_8','upc_a','upc_e','code_128','code_39','code_93','itf','codabar','qr_code'];
 var zxP=null;
 function loadZX(){if(window.ZXing)return Promise.resolve();if(zxP)return zxP;
- zxP=new Promise(function(ok,no){var s=document.createElement('script');s.src=(window.MK_ZX_SRC||'zxing.min.js');s.onload=function(){window.ZXing?ok():no()};s.onerror=function(){zxP=null;no()};document.head.appendChild(s)});return zxP}
+ zxP=new Promise(function(ok,no){var s=document.createElement('script');s.src=(window.MK_ZX_SRC||'zxing.min.js?v=71');s.onload=function(){window.ZXing?ok():no()};s.onerror=function(){zxP=null;no()};document.head.appendChild(s)});return zxP}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 var cur=null;
 function close(){if(!cur)return;cur.stop=true;try{cur.stream&&cur.stream.getTracks().forEach(function(t){t.stop()})}catch(e){}
@@ -233,7 +233,7 @@ window.MKScan={open:open,close:close};
 (function(){
 var lp=null;
 function load(){if(window.L)return Promise.resolve();if(lp)return lp;
- lp=new Promise(function(ok,no){var base=window.MK_MAP_BASE||'';var l=document.createElement('link');l.rel='stylesheet';l.href=base+'leaflet.css';document.head.appendChild(l);var s=document.createElement('script');s.src=base+'leaflet.js';s.onload=function(){window.L?ok():no()};s.onerror=function(){lp=null;no()};document.head.appendChild(s)});return lp}
+ lp=new Promise(function(ok,no){var base=window.MK_MAP_BASE||'';var l=document.createElement('link');l.rel='stylesheet';l.href=base+'leaflet.css?v=71';document.head.appendChild(l);var s=document.createElement('script');s.src=base+'leaflet.js?v=71';s.onload=function(){window.L?ok():no()};s.onerror=function(){lp=null;no()};document.head.appendChild(s)});return lp}
 var cur=null;
 function close(){if(!cur)return;try{cur.map&&cur.map.remove()}catch(e){}cur.el.remove();cur=null}
 function pick(init,cb){close();
