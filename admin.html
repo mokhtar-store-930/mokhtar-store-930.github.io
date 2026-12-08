@@ -8973,14 +8973,14 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   function bkey(){return X.bgt?String(X.bgt):'now'}
   function tsv(v){if(!v)return 0;var t=new Date(v).getTime();return isNaN(t)?0:t}
   function pageAll(path){
-   var PS=200,out=[],guard=0;
+   var PS=1000,out=[],guard=0;
    function step(){
     return api('/rest/v1/'+path+'&limit='+PS+'&offset='+out.length).then(function(r){
      r=r||[];
      for(var i=0;i<r.length;i++)out.push(r[i]);
      guard++;
      if(r.length<PS)return out;
-     if(out.length>=80000||guard>=400)return out;
+     if(out.length>=80000||guard>=100)return out;
      return step();
     });
    }
@@ -8991,22 +8991,28 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    var k=bkey();
    if(CACHE&&CACHE.key===k&&(CACHE.done||CACHE.busy||CACHE.err))return;
    CACHE={key:k,busy:true};
+   var tm=setTimeout(function(){
+    if(CACHE&&CACHE.busy&&CACHE.key===k){CACHE={key:k,err:'timeout'};try{render()}catch(e){}}
+   },20000);
    var L=function(n,p){return p.catch(function(e){throw new Error(n+': '+((e&&e.message)||e))})};
    Promise.all([
     L('sales',pageAll('sales?select=id,d,total,paid,cancelled,created_at&order=id.asc')),
     L('buys',pageAll('buys?select=id,d,total,paid,cancelled,created_at&order=id.asc')),
-    L('payments',fullRead('payments?select=*')),
-    L('expenses',fullRead('expenses?select=*')),
-    L('returns',fullRead('returns?select=*')),
+    L('payments',pageAll('payments?select=*&order=created_at.asc')),
+    L('expenses',pageAll('expenses?select=*&order=created_at.asc')),
+    L('returns',pageAll('returns?select=*&order=created_at.asc')),
     L('shifts',pageAll('cashier_shifts?select=*&order=id.asc'))
    ]).then(function(a){
+    clearTimeout(tm);
     CACHE={key:k,done:true,sales:a[0]||[],buys:a[1]||[],pays:a[2]||[],exps:a[3]||[],rets:a[4]||[],shifts:a[5]||[]};
     try{render()}catch(e){}
    }).catch(function(e){
+    clearTimeout(tm);
     CACHE={key:k,err:(e&&e.message)||'تعذّر التحميل'};
     try{render()}catch(e2){}
    });
   }
+  window.__BGRETRY=function(){CACHE=null;try{render()}catch(e){}};
   vBudget=function(){
    try{
     load();
@@ -9025,7 +9031,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
      return out;
     }
     if(CACHE.err){
-     out+='<div class="box"><div class="err">تعذّر تحميل المستندات: '+esc(CACHE.err)+'</div></div></div>';
+     out+='<div class="box"><div class="err">'+(CACHE.err==='timeout'?'الحساب أخد وقت أطول من المسموح، فوقفناه بدل ما الصفحة تعلّق. جرّب تاني.':'تعذّر تحميل المستندات: '+esc(CACHE.err))+'</div><button class="btn" style="margin-top:10px" onclick="window.__BGRETRY&&window.__BGRETRY()">إعادة المحاولة</button></div></div>';
      return out;
     }
     var S=CACHE.sales,B=CACHE.buys,PA=CACHE.pays,EX=CACHE.exps,RE=CACHE.rets,SH=CACHE.shifts;
@@ -9049,7 +9055,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
      +'<div class="row" style="border-top:1px solid #e6e9f6;margin-top:6px;padding-top:6px"><span class="sp">صافي الحركة (مبيعات − مشتريات − مصروفات)</span><b>'+money(netP)+' ج</b></div>'
      +'<div class="row mut"><span class="sp">داخل الخزينة</span><span>'+money(salesPaid+coll)+' ج</span></div>'
      +'<div class="row mut"><span class="sp">خارج الخزينة</span><span>'+money(buysPaid+exps+supPay)+' ج</span></div>'
-     +'<div class="mut" style="margin-top:8px;font-size:12px">محسوبة على كل مستندات الفترة: '+cnt(S)+' بيع · '+cnt(B)+' شراء · '+cnt(PA)+' سند · '+cnt(EX)+' مصروف · '+cnt(RE)+' مرتجع</div>'
+     +'<div class="mut" style="margin-top:8px;font-size:12px">محسوبة على مستندات الفترة (بدون الملغي): '+cnt(S.filter(function(x){return !x.cancelled}))+' بيع · '+cnt(B.filter(function(x){return !x.cancelled}))+' شراء · '+cnt(PA)+' سند · '+cnt(EX)+' مصروف · '+cnt(RE)+' مرتجع</div>'
      +'</div>';
     var best=null,first=null;
     SH.forEach(function(s){
