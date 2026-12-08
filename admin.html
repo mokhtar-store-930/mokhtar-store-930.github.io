@@ -3000,7 +3000,7 @@ function vRpt(){var h=rrHead(RR.sub!=='debt'&&RR.sub!=='inv'&&RR.sub!=='ov'&&RR.
  else if(RR.sub==='slow'){var m=itemAgg();var l=ST.prods.filter(function(p){return p.stock>0}).map(function(p){var s=m[p.id];return{p:p,sold:s?s.pcs:0}}).sort(function(a,c){return a.sold-c.sold||(c.p.stock*c.p.cost-a.p.stock*a.p.cost)}).slice(0,40);var dead=l.filter(function(x){return x.sold===0}).reduce(function(t,x){return t+x.p.stock*Number(x.p.cost||0)},0);
   b='<div class="box"><div class="mut">أصناف مخزونها موجود وبيعها في الفترة المختارة قليل أو صفر.</div><div class="row"><span class="sp">قيمة المخزون الراكد (صفر مبيعات)</span><b>'+n(dead)+' ج</b></div></div>'+l.map(function(x){return '<div class="box" style="padding:12px;cursor:pointer" data-a="xcard" data-id="'+x.p.id+'"><div class="row"><b class="sp">'+esc(x.p.name)+'</b><b style="color:'+(x.sold===0?'#b91c1c':'#b45309')+'">'+(x.sold===0?'ماتباعش':n(x.sold)+' قطعة')+'</b></div><div class="mut">مخزون '+n(x.p.stock)+' • قيمته '+n(x.p.stock*Number(x.p.cost||0))+' ج</div></div>'}).join('')}
  else if(RR.sub==='cust'){var m={};RR.sales.forEach(function(s){var o=m[s.customer_id||0]||(m[s.customer_id||0]={n:0,tot:0});o.n++;o.tot+=Number(s.total)});b=Object.keys(m).map(function(k){return{id:+k,v:m[k]}}).sort(function(a,c){return c.v.tot-a.v.tot}).slice(0,30).map(function(x,i){return '<div class="box" style="padding:12px"><div class="row"><b class="sp">'+(i+1)+'. '+esc(cname(x.id))+'</b><b>'+n(x.v.tot)+' ج</b></div><div class="mut">'+n(x.v.n)+' فاتورة</div></div>'}).join('')||'<div class="empty">مفيش مبيعات في الفترة دي</div>'}
- else if(RR.sub==='inv'){var by={},tot=0,ret=0;ST.prods.forEach(function(p){var v=p.stock*Number(p.cost||0),r=p.stock*Number(p.carton_price&&p.per?p.carton_price/p.per:p.piece_price||0);var k=p.cat||'عام';by[k]=(by[k]||0)+v;tot+=v;ret+=r});
+ else if(RR.sub==='inv'){var by={},tot=0,ret=0;ST.prods.forEach(function(p){var v=p.stock*Number(p.cost||0),r=p.stock*Number(p.piece_price||0);var k=p.cat||'عام';by[k]=(by[k]||0)+v;tot+=v;ret+=r});
   b='<div class="box"><div class="row"><span class="sp">قيمة المخزون بالتكلفة</span><b class="total">'+n(tot)+' ج</b></div><div class="row mut"><span class="sp">بسعر البيع تقريباً</span><span>'+n(ret)+' ج</span></div></div>'+Object.keys(by).sort(function(a,c){return by[c]-by[a]}).map(function(k){return '<div class="box" style="padding:12px"><div class="row"><b class="sp">'+esc(k)+'</b><b>'+n(by[k])+' ج</b></div></div>'}).join('')}
  return '<div class="page"><h2>التقارير</h2>'+h+(ST.err&&RR.sub!=='ov'?'<div class="err">'+esc(ST.err)+'</div>':'')+b+'</div>'}
 var XB={xcsub:function(d){X.csub=d.v;ST.err='';if(d.v==='log')loadCountLog();else render()},xccat:function(d){X.cc=d.v;render()},xclopen:function(d){X.clopen=X.clopen===+d.id?null:+d.id;render()},
@@ -3725,7 +3725,7 @@ function vInvRpt(){var h=rrHead(false);
  if(RR.cat){var l=ST.prods.filter(function(p){return (p.cat||'عام')===RR.cat});var tot=0;
   var rows=l.map(function(p){var line=p.stock*Number(p.cost||0);tot+=line;return '<div class="box" style="padding:12px;cursor:pointer" data-a="xcard" data-id="'+p.id+'"><div class="row"><b class="sp">'+esc(p.name)+'</b><b>'+n(line)+' ج</b></div><div class="mut">المتاح: '+n(p.stock)+' قطعة • سعر الشراء: '+n(p.cost||0)+' ج • سعر البيع: '+n(p.piece_price||0)+' ج</div></div>'}).join('');
   return '<div class="page"><h2>التقارير</h2>'+h+'<button class="pill" style="background:#1e2380;border:0;margin-bottom:10px" data-a="xrcat" data-c="">‹ رجوع لكل الأقسام</button><h3 style="margin:6px 4px">قسم: '+esc(RR.cat)+' ('+l.length+' صنف)</h3>'+(rows||'<div class="empty">مفيش أصناف في القسم ده</div>')+'<div class="box"><div class="row"><span class="sp"><b>إجمالي تكلفة شراء القسم</b></span><b class="total">'+n(tot)+' ج</b></div></div></div>'}
- var by={},tot=0,ret=0;ST.prods.forEach(function(p){var v=p.stock*Number(p.cost||0),r=p.stock*Number(p.carton_price&&p.per?p.carton_price/p.per:p.piece_price||0);var k=p.cat||'عام';by[k]=(by[k]||0)+v;tot+=v;ret+=r});
+ var by={},tot=0,ret=0;ST.prods.forEach(function(p){var v=p.stock*Number(p.cost||0),r=p.stock*Number(p.piece_price||0);var k=p.cat||'عام';by[k]=(by[k]||0)+v;tot+=v;ret+=r});
  var b='<div class="box"><div class="row"><span class="sp">قيمة المخزون بالتكلفة</span><b class="total">'+n(tot)+' ج</b></div><div class="row mut"><span class="sp">بسعر البيع تقريباً</span><span>'+n(ret)+' ج</span></div></div>'+Object.keys(by).sort(function(a,c){return by[c]-by[a]}).map(function(k){return '<div class="box" style="padding:12px;cursor:pointer" data-a="xrcat" data-c="'+esc(k)+'"><div class="row"><b class="sp">'+esc(k)+'</b><b>'+n(by[k])+' ج</b></div><div class="mut" style="font-size:11px">اضغط لعرض أصناف القسم ‹</div></div>'}).join('');
  return '<div class="page"><h2>التقارير</h2>'+h+b+'</div>'}
 (function(){var vRptP=vRpt;vRpt=function(){if(RR.sub==='inv')return vInvRpt();return vRptP()}})();
@@ -7071,8 +7071,30 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
           persist(); paint(); safeRender(); scheduleWake(300); return;
         }
         e.status = 'failed'; e.err = mkAr(m); e.raw = m; e.at = Date.now();
-        persist(); paint(); safeRender();
+        persist(); paint();
+        restoreFailed(e);
+        safeRender();
       });
+    }
+    /* a save the server refused: bring the invoice back into the window, with the reason */
+    function restoreFailed(e) {
+      try {
+        if (X.nv && X.nv.items && X.nv.items.length) {
+          try { rawToast.call(window, e.err); } catch (x) {}
+          return;
+        }
+        var d = e.doc || {};
+        var cust = null;
+        if (d.customer_id) cust = (ST.custs || []).filter(function (c) { return String(c.id) === String(d.customer_id); })[0] || null;
+        X.nv = { cust: cust, items: (d.items || []).map(function (l) { return Object.assign({}, l); }),
+          pay: d.pay || 'cash', paid: d.paid || 0, disc: d.disc || 0, note: d.note || '', level: (ST.role === 'cashier' ? 'r' : 'w') };
+        if (d.d) X.nv.date = d.d;
+        ST.tab = 'sale'; X.sub = 'new';
+        ST.err = e.err || 'الفاتورة ماتحفظتش. راجعها واضغط حفظ تاني';
+        Q = Q.filter(function (x) { return x.lid !== e.lid; });
+        persist(); paint();
+        try { rawToast.call(window, 'الفاتورة ماتحفظتش: ' + ST.err); } catch (x) {}
+      } catch (x) {}
     }
     function refreshSoon() {
       if (MKQ.refreshTimer) return;
@@ -7923,6 +7945,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       }
       if (whBox && wcell && whBox.parentElement !== wcell) wcell.appendChild(whBox);
       if (!whBox && wcell) wcell.style.display = 'none';
+      else if (whBox && wcell && wcell.style.display === 'none') wcell.style.display = '';
 
       var di = dcell ? dcell.querySelector('input') : null;
       if (di) {
@@ -8186,7 +8209,12 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         var m = {};
         (rows || []).forEach(function (r) { m[String(r.id)] = r; });
         FL.map = m; FL.loaded = true; FL.busy = 0;
-      }).catch(function () { FL.map = {}; FL.loaded = true; FL.busy = 0; FL.missing = true; });
+        flagsRepaint();
+      }).catch(function () { FL.map = {}; FL.loaded = true; FL.busy = 0; FL.missing = true; flagsRepaint(); });
+    }
+    function flagsRepaint() {
+      try { [].slice.call(document.querySelectorAll('[data-mkuf-open]')).forEach(function (b) { if (b.parentNode) b.parentNode.removeChild(b); }); } catch (e) {}
+      safeRender();
     }
     function flagsOf(uid) {
       var d = { allow_credit: true, price_mode: 'both' };
@@ -8209,8 +8237,12 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       if (!FL.loaded) flagsLoad();
       var f = myFlags();
       [].slice.call(win.querySelectorAll('[data-a="xpay"]')).forEach(function (b) {
-        b.style.display = f.allow_credit ? '' : 'none';
+        var isCredit = b.getAttribute('data-v') === 'credit';
+        b.style.display = (isCredit && !f.allow_credit) ? 'none' : '';
       });
+      if (!f.allow_credit && FL.loaded && X.nv && X.nv.pay === 'credit' && win.querySelector('[data-a="xpay"][data-v="cash"]')) {
+        X.nv.pay = 'cash'; safeRender();
+      }
       var lv = win.querySelector('.mklv');
       if (!lv) return;
       [].slice.call(lv.querySelectorAll('[data-a="xlvl"]')).forEach(function (b) {
@@ -8224,7 +8256,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     function paintUserFlags() {
       var btns = document.querySelectorAll('[data-mkwhu-open]');
       if (!btns.length) return;
-      if (!FL.loaded) flagsLoad();
+      if (!FL.loaded) { flagsLoad(); return; }   /* no default values before the real ones arrive */
       [].slice.call(btns).forEach(function (wb) {
         var host = wb.parentElement;
         if (!host || host.querySelector('[data-mkuf-open]')) return;
@@ -8339,6 +8371,60 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     /* ------------------------------------------------------------------
        after-render hooks
     ------------------------------------------------------------------ */
+    /* ---- warehouse list per user in the invoice screen ---- */
+    window.whSel95 = function () {
+      var l = allowed();
+      if (!l.length) return '';
+      var cur = validWh() || '', o = '';
+      for (var i = 0; i < l.length; i++) {
+        o += '<option value="' + esc2(l[i].id) + '"' + (l[i].id === cur ? ' selected' : '') + '>' + esc2(l[i].name || '') + '</option>';
+      }
+      var one = l.length === 1;
+      return '<div class="box" style="padding:10px;display:flex;gap:8px;align-items:center">' +
+        '<span class="mut" style="font-size:13px;white-space:nowrap">المخزن</span>' +
+        '<select id="whinv98" ' + (one ? 'disabled ' : '') + 'style="margin:0;flex:1;min-width:0;min-height:42px" onchange="try{window.whPick95(this.value)}catch(e){}">' + o + '</select></div>';
+    };
+
+    /* ---- warehouse transfer: a real item in the side menu under المخزون ---- */
+    function paintTransferTab() {
+      [].slice.call(document.querySelectorAll('.dov [data-a="xgo"][data-v="whadm"]')).forEach(function (b) {
+        var nx = b.nextElementSibling;
+        if (nx && nx.getAttribute && nx.getAttribute('data-mktr')) return;
+        var t = document.createElement('button');
+        t.type = 'button'; t.className = b.className.replace(/\bon\b/, '').trim();
+        t.setAttribute('data-mktr', '1');
+        t.textContent = 'تحويل بين المخازن';
+        b.parentNode.insertBefore(t, b.nextSibling);
+      });
+    }
+    document.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('[data-mktr]') : null;
+      if (!b) return;
+      ev.preventDefault(); ev.stopPropagation();
+      try {
+        if (!window.matchMedia('(min-width:1024px)').matches && X.menu) { X.menu = false; safeRender(); }
+        if (window.__WHT && typeof window.__WHT.open === 'function') window.__WHT.open();
+      } catch (e) {}
+    }, true);
+
+    /* ---- list counter: say how many are not cancelled ---- */
+    function fixListCount() {
+      if (ST.tab !== 'sale' || X.sub !== 'list') return;
+      var divs = document.querySelectorAll('.page div');
+      for (var i = 0; i < divs.length; i++) {
+        var d = divs[i];
+        if (d.children.length) continue;
+        var m = /^(\d+)\s*فاتورة مطابقة/.exec((d.textContent || '').trim());
+        if (!m) continue;
+        var N = Number(m[1]), all = X.sales || [];
+        if (all.length === N) {
+          var ok = all.filter(function (x) { return !x.cancelled; }).length;
+          d.textContent = ok + ' فاتورة غير ملغية، القائمة أسفل على صفحات';
+        }
+        break;
+      }
+    }
+
     function afterRender() {
       injectCss();
       try { sweep(); } catch (e) {}
@@ -8353,6 +8439,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       try { paintCustWh(); } catch (e) {}
       try { applyFlags(); } catch (e) {}
       try { paintUserFlags(); } catch (e) {}
+      try { paintTransferTab(); } catch (e) {}
+      try { fixListCount(); } catch (e) {}
     }
     if (typeof rawRender === 'function') {
       window.render = function () {
