@@ -8466,6 +8466,59 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     wrapToast();
     try { if (window.__WH && window.__WH.load) { var l0 = window.__WH.load; window.__WH.load = function () { var p = l0.apply(this, arguments); if (p && p.then) p.then(function () { syncWh(); }); return p; }; } } catch (e) {}
     loadWhUsers();
+    /* reload the per-user map + warehouse list whenever the signed-in user changes */
+    var whUid = '';
+    function curUid() { return (ST.sess && ST.sess.user && ST.sess.user.id) || ''; }
+    setInterval(function () {
+      try {
+        var u = curUid();
+        if (u === whUid) return;
+        whUid = u;
+        WHU.map = null; WHU.loaded = false;
+        if (!u) return;
+        loadWhUsers();
+        if (window.__WH && window.__WH.load) { window.__WH.load(); }
+      } catch (e) {}
+    }, 500);
+    /* rep delivery: send the warehouse (falls back to the old call if the new function is not installed) */
+    try {
+      var rpcPrev = window.rpc || rpc;
+      var rpcWrap = function (f, b) {
+        if (f === 'rep_set_status' && b && b.p_status === 'delivered' && !b.p_wh) {
+          var wid = null;
+          try { wid = validWh() || (window.__WH && window.__WH.id) || null; } catch (e) {}
+          if (wid) {
+            var nb = { p_id: b.p_id, p_status: b.p_status, p_wh: wid };
+            return rpcPrev('rep_set_status_v2', nb).catch(function (er) {
+              var m = String((er && er.message) || '');
+              if (/PGRST202|Could not find|schema cache|not find the function|404/i.test(m)) return rpcPrev(f, b);
+              throw er;
+            });
+          }
+        }
+        return rpcPrev.apply(this, arguments);
+      };
+      rpc = rpcWrap; window.rpc = rpcWrap;
+    } catch (e) {}
+    /* login: always show why it failed */
+    try {
+      var lgAt = 0, lgPrev = A.login;
+      if (typeof lgPrev === 'function') {
+        A.login = function () { lgAt = Date.now(); return lgPrev.apply(this, arguments); };
+        setInterval(function () {
+          try {
+            if (!lgAt || Date.now() - lgAt < 1500) return;
+            if (Date.now() - lgAt > 20000) { lgAt = 0; return; }
+            if (ST.sess || ST.busy || ST.err) { if (ST.sess || ST.err) lgAt = 0; return; }
+            var onLogin = document.getElementById('a_email') && document.getElementById('a_pass');
+            if (!onLogin) return;
+            var rep = /دخول المندوب/.test((document.querySelector('.app') || document.body).textContent.slice(0, 400));
+            ST.err = rep ? 'الحساب ده مش حساب مندوب أو لسه متفعلش. كلّم الإدارة.' : 'الحساب ده مش مسموح له يدخل من الصفحة دي، أو الإيميل وكلمة السر مش مظبوطين.';
+            lgAt = 0; safeRender();
+          } catch (e) {}
+        }, 700);
+      }
+    } catch (e) {}
     /* load unit names once */
     if (!(window.__UN && window.__UN.list && window.__UN.list.length) && rawApi) {
       rawApi('/rest/v1/units?select=code,name,pieces,active&order=sort_no').then(function (r) {
@@ -8481,6 +8534,5 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     try { console.error('[patch140]', e && e.message); } catch (x) {}
   }
 })();
-
 </script>
 </body></html>
