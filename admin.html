@@ -3106,7 +3106,7 @@ var KL={sale:['بيع كاش','🧾','in'],receipt:['سند قبض','📥','in']
 function msChips(){return '<div class="chips" style="padding:0 0 8px">'+[['tr','الخزنة'],['ex','المصروفات'],['pv','سند صرف'],['rc','سند قبض'],['cu','عهدة المناديب']].map(function(x){return '<button class="chip '+(X.ms===x[0]?'on':'')+'" data-a="xms" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'}
 function dateRow(pre,o){return '<div class="box"><div class="row" style="gap:8px"><div class="sp"><div class="mut" style="font-size:11px">من</div><input type="date" data-ch="'+pre+'f:" value="'+o.from+'"></div><div class="sp"><div class="mut" style="font-size:11px">إلى</div><input type="date" data-ch="'+pre+'t:" value="'+o.to+'"></div></div></div>'}
 function loadCust(){X.cu.err='';return rpc('admin_rep_custody',{}).then(function(r){X.cu.loaded=true;X.cu.reps=(r&&r.reps)||[];X.cu.cols=(r&&r.collections)||[];X.cu.hands=(r&&r.handins)||[];render()}).catch(function(e){X.cu.loaded=true;X.cu.reps=[];X.cu.cols=[];X.cu.hands=[];X.cu.err=/admin_rep_custody|schema cache|404/i.test(e.message)?'شغّل patch33 في Supabase الأول':tr(e.message);render()})}
-function loadTr(){X.tr.err='';rpc('get_opening',{p_kind:'k',p_party:0}).then(function(o){X.tr.ko=o?+o.amount:0;render()}).catch(function(){});return rpc('treasury_ledger',{p_from:X.tr.from||null,p_to:X.tr.to||null,p_limit:500}).then(function(r){X.tr.d=r;render()}).catch(function(e){X.tr.d=null;X.tr.err=/treasury_ledger|schema cache/i.test(e.message)?'شغّل patch10 الأول':tr(e.message);render()})}
+function loadTr(){X.tr.err='';window.__TROPEN().then(function(v){X.tr.ko=+v||0;render()}).catch(function(){});return window.__TRLED(X.tr.from,X.tr.to,500).then(function(r){X.tr.d=r;render()}).catch(function(e){X.tr.d=null;X.tr.err=tr(String(e&&e.message||e));render()})}
 function loadEx(){return Promise.all([api('/rest/v1/expense_cats?select=*&order=name'),api('/rest/v1/expenses?select=*&d=gte.'+X.ex.from+'&d=lte.'+X.ex.to+'&order=d.desc,created_at.desc&limit=2000')]).then(function(r){X.ex.cats=r[0]||[];X.ex.rows=r[1]||[];X.ex.loaded=true;render()}).catch(function(e){X.ex.loaded=true;X.ex.err=/expense_cats|schema cache/i.test(e.message)?'شغّل patch10 الأول':tr(e.message);render()})}
 function vMoney(){if(!can53('treasury.view'))return '<div class="page"><h2>الخزنة</h2><div class="empty">الخزنة مش من صلاحيات حسابك.</div></div>';var b='';
  if(X.ms==='tr'){var d=X.tr.d;
@@ -9044,6 +9044,97 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   };
   A.bgper=function(d){P.per=d.v;render()};
   A.bgapply=function(){try{var f=document.getElementById('bg_from'),t=document.getElementById('bg_to');if(f)P.from=f.value;if(t)P.to=t.value}catch(e){}render()};
+ }catch(e){}
+})();
+
+/* Orvix 1 - patch146: treasury screen reads the tables directly (no treasury_ledger rpc) */
+(function(){
+ try{
+  function ds3(d){var p=function(v){return('0'+v).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+  function ts3(v){if(!v)return 0;var t=new Date(v).getTime();return isNaN(t)?0:t}
+  function dt3(x){var v=x&&(x.d||x.created_at);return v?String(v).slice(0,10):''}
+  function nm(list,id){if(id==null)return '';var f=(list||[]).filter(function(c){return String(c.id)===String(id)||String(c.ledger_id)===String(id)})[0];return f?(f.name||''):''}
+  function pageAll3(path){
+   var PS=200,out=[],g=0;
+   function step(){
+    return api('/rest/v1/'+path+'&limit='+PS+'&offset='+out.length).then(function(r){
+     r=r||[];for(var i=0;i<r.length;i++)out.push(r[i]);g++;
+     if(r.length<PS||g>=400)return out;
+     return step();
+    });
+   }
+   return step();
+  }
+  var CACHE=null,BUSY=null;
+  function build(){
+   if(BUSY)return BUSY;
+   BUSY=Promise.all([
+    pageAll3('sales?select=id,no,d,paid,cancelled,customer_id,created_at&order=id.asc'),
+    pageAll3('buys?select=id,no,d,paid,cancelled,supplier_id,created_at&order=id.asc'),
+    api('/rest/v1/payments?select=*'),
+    api('/rest/v1/expenses?select=*'),
+    api('/rest/v1/returns?select=*'),
+    pageAll3('opening_balance_entries?select=id,kind,party_id,amount,note,d,created_at&order=id.asc')
+   ]).then(function(a){
+    CACHE={sales:a[0]||[],buys:a[1]||[],pays:a[2]||[],exps:a[3]||[],rets:a[4]||[],open:a[5]||[]};
+    BUSY=null;return CACHE;
+   }).catch(function(e){BUSY=null;throw e});
+   return BUSY;
+  }
+  function openSum(C){
+   var s=0;(C.open||[]).forEach(function(x){
+    if(String(x.kind||'')!=='k')return;
+    if(x.party_id&&Number(x.party_id)!==0)return;
+    s+=Number(x.amount||0);
+   });
+   return s;
+  }
+  function moves(C){
+   var out=[];
+   (C.sales||[]).forEach(function(x){if(x.cancelled)return;var p=Number(x.paid||0);if(p>0)out.push({k:'sale',a:p,d:dt3(x),ref:x.no,party:nm(ST.custs,x.customer_id),t:ts3(x.created_at)})});
+   (C.pays||[]).forEach(function(x){var a=Number(x.amount||0);if(!a)return;var inc=x.kind==='c';out.push({k:inc?'receipt':'pay',a:inc?a:-a,d:dt3(x),ref:x.no,party:nm(inc?ST.custs:X.sbal,x.party_id),t:ts3(x.created_at)})});
+   (C.buys||[]).forEach(function(x){if(x.cancelled)return;var p=Number(x.paid||0);if(p>0)out.push({k:'buy',a:-p,d:dt3(x),ref:x.no,party:nm(X.sbal,x.supplier_id),t:ts3(x.created_at)})});
+   (C.exps||[]).forEach(function(x){var a=Number(x.amount||0);if(!a)return;out.push({k:'expense',a:-a,d:dt3(x),ref:x.no,party:x.cat||'',t:ts3(x.created_at)})});
+   (C.rets||[]).forEach(function(x){var t=Number(x.total||0);if(!t)return;
+    if(x.kind==='s'&&x.refund==='cash')out.push({k:'sret',a:-t,d:dt3(x),ref:x.no,party:nm(ST.custs,x.party_id),t:ts3(x.created_at)});
+    else if(x.kind==='c')out.push({k:'bret',a:t,d:dt3(x),ref:x.no,party:nm(X.sbal,x.party_id),t:ts3(x.created_at)});
+   });
+   out.sort(function(p,q){return (p.t-q.t)||String(p.d).localeCompare(String(q.d))});
+   return out;
+  }
+  function ledger(args){
+   args=args||{};
+   var from=args.p_from?String(args.p_from).slice(0,10):'';
+   var to=args.p_to?String(args.p_to).slice(0,10):ds3(new Date());
+   var lim=Number(args.p_limit||500)||500;
+   return build().then(function(C){
+    var all=moves(C),opening=openSum(C),inP=[];
+    all.forEach(function(r){
+     if(!r.d)return;
+     if(from&&r.d<from){opening+=r.a;return}
+     if(r.d>to)return;
+     inP.push(r);
+    });
+    var bal=opening,tin=0,tout=0;
+    inP.forEach(function(r){bal+=r.a;if(r.a>0)tin+=r.a;else tout+=-r.a});
+    var rows=[],b=opening;
+    inP.forEach(function(r){b+=r.a;rows.push({kind:r.k,amt:r.a,d:r.d,ref:r.ref,party:r.party,bal:b})});
+    if(rows.length>lim)rows=rows.slice(rows.length-lim);
+    return {balance_all:bal,opening:opening,total_in:tin,total_out:tout,closing:bal,rows:rows,from:from,to:to,limit:lim};
+   });
+  }
+  window.__TRLED=function(from,to,lim){return ledger({p_from:from,p_to:to,p_limit:lim})};
+  window.__TROPEN=function(){return build().then(function(C){return openSum(C)})};
+  var rpcB=window.rpc;
+  window.rpc=function(name,args){
+   try{
+    if(name==='treasury_ledger')return ledger(args);
+    if(name==='get_opening'&&args&&String(args.p_kind)==='k'&&(!args.p_party||Number(args.p_party)===0)){
+     return build().then(function(C){return {amount:openSum(C)}});
+    }
+   }catch(e){}
+   return rpcB.apply(this,arguments);
+  };
  }catch(e){}
 })();
 </script>
