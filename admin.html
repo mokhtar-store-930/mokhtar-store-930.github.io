@@ -2643,8 +2643,8 @@ function oCard0(o){var items=(o.items||[]).map(function(i){return '<div class="r
  var rep=ST.reps.filter(function(r){return r.id===o.rep_id})[0];var act='';
  if(ST.role!=='rep'){
   if(o.status==='new')act='<select id="slot_'+o.id+'" style="margin-bottom:8px"><option value="">معاد التوصيل (اختياري)</option>'+(ST.slots||[]).filter(function(s){return s.active}).map(function(s){return '<option value="'+esc(s.label)+'">'+esc(s.label)+'</option>'}).join('')+'</select><button class="btn" data-a="st" data-id="'+o.id+'" data-v="approved">اعتماد</button> <button class="btn ghost" style="margin-top:8px" data-a="st" data-id="'+o.id+'" data-v="cancelled">رفض / إلغاء</button>';
-  if(o.status==='approved')act='<select id="rep_'+o.id+'"><option value="">اختر مندوب</option>'+ST.reps.filter(function(r){return r.active&&r.role==='rep'}).map(function(r){return '<option value="'+r.id+'">'+esc(r.name)+(r.available===false?' (مش متاح)':'')+'</option>'}).join('')+'</select><button class="btn am" style="margin-top:8px" data-a="assign" data-id="'+o.id+'">تعيين للمندوب</button>';
-  if(o.status==='assigned')act='<select id="chrep_'+o.id+'" style="margin-bottom:8px">'+ST.reps.filter(function(r){return r.active&&r.role==='rep'}).map(function(r){return '<option value="'+r.id+'" '+(r.id===o.rep_id?'selected':'')+'>'+esc(r.name)+(r.available===false?' (مش متاح)':'')+'</option>'}).join('')+'</select><button class="btn ghost" style="margin-top:8px" data-a="chrep" data-id="'+o.id+'">تغيير المندوب</button><button class="btn" style="margin-top:8px" data-a="st" data-id="'+o.id+'" data-v="delivered">تم التسليم</button>'}
+  if(o.status==='approved')act='<select id="rep_'+o.id+'"><option value="">اختر مندوب</option>'+ST.reps.filter(function(r){return r.active!==false&&r.role==='rep'}).map(function(r){return '<option value="'+r.id+'">'+esc(r.name)+(r.available===false?' (مش متاح)':'')+'</option>'}).join('')+'</select><button class="btn am" style="margin-top:8px" data-a="assign" data-id="'+o.id+'">تعيين للمندوب</button>';
+  if(o.status==='assigned')act='<select id="chrep_'+o.id+'" style="margin-bottom:8px">'+ST.reps.filter(function(r){return r.active!==false&&r.role==='rep'}).map(function(r){return '<option value="'+r.id+'" '+(r.id===o.rep_id?'selected':'')+'>'+esc(r.name)+(r.available===false?' (مش متاح)':'')+'</option>'}).join('')+'</select><button class="btn ghost" style="margin-top:8px" data-a="chrep" data-id="'+o.id+'">تغيير المندوب</button><button class="btn" style="margin-top:8px" data-a="st" data-id="'+o.id+'" data-v="delivered">تم التسليم</button>'}
  else if(o.status==='assigned')act='<button class="btn" data-a="deliver" data-id="'+o.id+'">تم التسليم للعميل</button>';
  return '<div class="box"><div class="row"><b class="sp">'+esc(o.id)+' - '+esc(o.name)+'</b>'+badge(o.status)+'</div><div class="mut">'+esc(o.phone)+' • '+esc(o.addr)+'</div><div class="mut">'+(o.pay==='credit'?'آجل':'كاش')+(rep?' • المندوب: '+esc(rep.name):'')+' • '+new Date(o.created_at).toLocaleString('ar-EG-u-nu-latn',{dateStyle:'short',timeStyle:'short'})+'</div>'+(o.delivery_slot?'<div style="color:#1e2380;font-weight:700;margin-top:4px">🕒 معاد التوصيل: '+esc(o.delivery_slot)+'</div>':'')+'<div class="hr"></div>'+items+'<div class="row" style="margin:8px 0"><span class="sp">الإجمالي</span><b class="total" style="font-size:18px">'+n(o.total)+' ج</b></div>'+act+'</div>'}
 function vOrd0(){var f=['new','approved','assigned','delivered','cancelled'];var cnt={};ST.orders.forEach(function(o){cnt[o.status]=(cnt[o.status]||0)+1});
@@ -10397,6 +10397,65 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    return r;
   };
   A.saveprod.__sp157=1;
+ }catch(e){}
+})();
+/* patch158: staff status changes are written into orders.history so the timeline matches the title */
+(function(){
+ try{
+  if(window.__ORDH158)return; window.__ORDH158=1;
+  var _ord=window.__ORD;
+  if(typeof _ord!=='function')return;
+  window.__ORD=function(id,f){
+   var st=f&&f.status;
+   if(!st)return _ord.apply(this,arguments);
+   var o=null;
+   try{o=(window.ST&&ST.orders||[]).filter(function(x){return String(x.id)===String(id)})[0]}catch(e){}
+   var hist=[];
+   try{hist=Array.isArray(o&&o.history)?o.history.slice():[]}catch(e){hist=[]}
+   var last=hist[hist.length-1];
+   if(!last||String(last.st)!==String(st))hist.push({st:String(st),ts:new Date().toISOString()});
+   var b={status:st,history:hist};
+   if(f&&f.rep)b.rep_id=f.rep;
+   if(f&&f.slot)b.delivery_slot=f.slot;
+   return api('/rest/v1/orders?id=eq.'+id,{method:'PATCH',body:b}).catch(function(e){
+    var p={p_id:id,p_status:st};
+    if(f&&f.rep)p.p_rep=f.rep;
+    if(f&&f.slot)p.p_slot=f.slot;
+    return rpc('admin_set_order',p);
+   });
+  };
+ }catch(e){}
+})();
+
+/* patch159: the assign picker must say why it is empty instead of showing a bare dropdown */
+(function(){
+ try{
+  if(window.__REP159)return; window.__REP159=1;
+  if(typeof render!=='function')return;
+  var r0=render;
+  render=function(){
+   var out=r0.apply(this,arguments);
+   try{
+    var sels=document.querySelectorAll('select[id^="rep_"]');
+    for(var i=0;i<sels.length;i++){
+     var s=sels[i]; if(!s||!s.parentNode)continue;
+     if(s.options&&s.options.length>1)continue;
+     var host=s.parentNode;
+     if(host.querySelector('.repnone159'))continue;
+     var all=[]; try{all=(ST.reps||[]).filter(function(r){return r&&r.role==='rep'})}catch(e){}
+     var d=document.createElement('div');
+     d.className='mut repnone159';
+     d.style.marginTop='6px';
+     d.textContent=all.length
+       ?('فيه '+all.length+' حساب مندوب بس مش مفعّل. فعّله من «الفريق» الأول.')
+       :'مفيش حساب مندوب متاح. أضف مندوب من «الفريق» الأول.';
+     host.insertBefore(d,s.nextSibling);
+     var b=host.querySelector('[data-a="assign"]');
+     if(b){b.disabled=true;b.style.opacity='.55'}
+    }
+   }catch(e){}
+   return out;
+  };
  }catch(e){}
 })();
 </script>
