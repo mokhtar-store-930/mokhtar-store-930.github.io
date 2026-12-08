@@ -7429,6 +7429,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         '.mkwin .box:has([data-a=xrm])>*:nth-child(n+6){display:none!important}',
         '.mkwin .box:has([data-a=xrm])>*:nth-child(5) span{display:none!important}',
         '.mkwin.mkwinmin{display:none!important}',
+        'body.mkminmode .mkwinback{display:none!important}',
+        '.mkerrbar{margin:4px 12px 2px;background:#fdecec;border:1px solid #f3b4b4;color:#b91c1c;border-radius:12px;padding:9px 12px;font-size:13px;font-weight:800}',
         '.mkwin{display:flex!important;flex-direction:column;height:calc(100vh - 32px)!important;max-height:calc(100vh - 32px)!important;overflow:hidden!important}',
         '.mkwin>.mkwinhead,.mkwin>.mksavebar,.mkwin>.mkmeta,.mkwin>.mkentry{flex:0 0 auto}',
         '.mkwin>.btn.ghost,.mkwin>.pill,.mkwin>.mkmorebtn{flex:0 0 auto;align-self:flex-start;width:auto!important}',
@@ -7457,6 +7459,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         if (back && back.parentNode) back.parentNode.removeChild(back);
         var chip0 = document.getElementById('mkwinchip');
         if (chip0 && chip0.parentNode) chip0.parentNode.removeChild(chip0);
+        try { document.body.classList.remove('mkminmode'); } catch (e) {}
         return;
       }
       if (!back) {
@@ -7516,6 +7519,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       if (h2) h2.classList.add('mkdupsave');
       if (MKQ.min) {
         page.classList.add('mkwinmin');
+        try { document.body.classList.add('mkminmode'); } catch (e) {}
         var chip = document.getElementById('mkwinchip');
         if (!chip) {
           chip = document.createElement('button');
@@ -7526,9 +7530,51 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         chip.textContent = 'فاتورة مفتوحة • ' + (t2 ? t2.textContent : '') + ' — اضغط للتكبير';
       } else {
         page.classList.remove('mkwinmin');
+        try { document.body.classList.remove('mkminmode'); } catch (e) {}
         var c2 = document.getElementById('mkwinchip');
         if (c2 && c2.parentNode) c2.parentNode.removeChild(c2);
       }
+    }
+
+    /* زر الرجوع الحقيقي للشاشة: مبيعات xback، مشتريات xbsub=list */
+    function winBackEl(pg) {
+      if (!pg) return null;
+      return pg.querySelector('[data-a="xback"]') ||
+        pg.querySelector('[data-a="xbsub"][data-v="list"]') ||
+        pg.querySelector('[data-a="xbsub"]');
+    }
+    function closeWin() {
+      var pg = document.querySelector('.mkwin');
+      if (!pg) return;
+      var b = winBackEl(pg);
+      if (b) { try { b.click(); } catch (e) {} return; }
+      /* مفيش زر رجوع: اقفل بالطريقة اللي الشاشة بتفهمها */
+      if (pg.querySelector('[data-a="xsaveb"]')) { try { A.xbsub({ v: 'list' }); } catch (e) {} }
+      else { try { X.sub = 'list'; X.nv = null; ST.err = ''; safeRender(); } catch (e) {} }
+    }
+    /* ✓ = حفظ وبعدين إغلاق. الحفظ في المبيعات بيدخل الطابور (مش بيرجع promise)،
+       فبنستنى السلة تتفرّغ (معناها إن الحفظ اتقبل) وبعدها نقفل. */
+    function saveAndClose() {
+      var pg = document.querySelector('.mkwin');
+      if (!pg) return;
+      var isBuy = !!pg.querySelector('[data-a="xsaveb"]');
+      var before = isBuy ? ((X.nb && X.nb.items) || []).length : ((X.nv && X.nv.items) || []).length;
+      try { ST.err = ''; } catch (e) {}   /* امسح رسالة المحاولة اللي فاتت قبل ما نجرّب */
+      try {
+        if (isBuy) A.xsaveb({ a: 'xsaveb', m: 'save' });
+        else A.xsave({ a: 'xsave', m: 'save' });
+      } catch (e) { return; }
+      var tries = 0;
+      (function tick() {
+        tries++;
+        var w2 = document.querySelector('.mkwin');
+        if (!w2) return;                 /* اتقفل خلاص */
+        if (ST.err) return;              /* الحفظ فشل: نسيب الفاتورة زي ما هي والرسالة توضح السبب */
+        var now = isBuy ? ((X.nb && X.nb.items) || []).length : ((X.nv && X.nv.items) || []).length;
+        if (before > 0 && now === 0) { closeWin(); return; }   /* الحفظ اتقبل */
+        if (tries > 80) return;          /* ~12 ثانية ونسيبها مفتوحة */
+        setTimeout(tick, 150);
+      })();
     }
     document.addEventListener('click', function (ev) {
       var b = ev.target && ev.target.closest ? ev.target.closest('[data-mkact]') : null;
@@ -7536,9 +7582,9 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         var act = b.getAttribute('data-mkact');
         var page = document.querySelector('.mkwin');
         if (act === 'min') { MKQ.min = true; winify(); }
-        else if (act === 'ok') { var okb = page && page.querySelector('[data-mksave="save"]'); if (okb) okb.click(); }
+        else if (act === 'ok') { saveAndClose(); }
         else if (act === 'max') { MKQ.min = false; if (page) page.classList.toggle('mkwinmax'); winify(); }
-        else if (act === 'close') { MKQ.min = false; var xb = page && page.querySelector('[data-a="xback"]'); if (xb) xb.click(); }
+        else if (act === 'close') { MKQ.min = false; closeWin(); }
         ev.preventDefault(); ev.stopPropagation();
         return;
       }
@@ -8006,10 +8052,58 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       var pg2 = document.querySelector('.mkwin');
       var isBuySave = !!(pg2 && pg2.querySelector('[data-a="xsaveb"]'));
       try {
-        if (isBuySave && typeof A.xsaveb === 'function') A.xsaveb({ a: 'xsaveb', m: m });
-        else A.xsave({ a: 'xsave', m: m });
+        if (!isBuySave) { A.xsave({ a: 'xsave', m: m }); return; }
+        /* المشتريات: A.xsaveb مبياخدش باراميتر طباعة. لو الشراء السريع شغال
+           بنستخدم زراره هو اللي بيطبع فعلاً. */
+        var quick = !!(ST.tab === 'buy' && X.bsub === 'new' && X.nb && !X.nb.eid);
+        if (m === 'print' && quick && typeof A.bpprintsave62 === 'function') { A.bpprintsave62(); return; }
+        var before = {};
+        (X.buys || []).forEach(function (x) { before[x.id] = 1; });
+        var draft = X.nb ? JSON.parse(JSON.stringify(X.nb)) : null;
+        var p2 = (typeof A.xsaveb === 'function') ? A.xsaveb({ a: 'xsaveb', m: m }) : null;
+        if (m === 'print' && p2 && typeof p2.then === 'function') {
+          p2.then(function () {
+            if (ST.err) return;
+            var nw = (X.buys || []).filter(function (x) { return !before[x.id]; })[0];
+            if (!nw) { try { rawToast.call(window, 'الفاتورة اتحفظت. لو الطباعة مظهرتش اطبعها من قائمة المشتريات.'); } catch (x) {} return; }
+            var doc = Object.assign({}, nw, { t: 'b', items: (nw.items && nw.items.length) ? nw.items : ((draft && draft.items) || []) });
+            try { A.xprint({ k: 'b' }, doc); } catch (x) {}
+          }, function () {});
+        }
       } catch (e) {}
     }, true);
+
+    /* ------------------------------------------------------------------
+       any ST.err must be visible: red bar under the save buttons + toast
+    ------------------------------------------------------------------ */
+    (function () {
+      var lastErr = '';
+      function paintErr() {
+        var e = '';
+        try { e = String(ST.err || ''); } catch (x) { e = ''; }
+        var win = document.querySelector('.mkwin');
+        var old = document.getElementById('mkerrbar');
+        if (!e) {
+          lastErr = '';
+          if (old && old.parentNode) old.parentNode.removeChild(old);
+          return;
+        }
+        if (e !== lastErr) {
+          lastErr = e;
+          try { rawToast.call(window, e); } catch (x) {}
+        }
+        if (!win) { if (old && old.parentNode) old.parentNode.removeChild(old); return; }
+        var bar = old;
+        if (!bar) { bar = document.createElement('div'); bar.id = 'mkerrbar'; bar.className = 'mkerrbar'; }
+        if (bar.textContent !== e) bar.textContent = e;
+        var anchor = win.querySelector('.mksavebar') || win.querySelector('.mkwinhead');
+        if (anchor && anchor.parentNode && bar.previousElementSibling !== anchor) {
+          anchor.parentNode.insertBefore(bar, anchor.nextSibling);
+        }
+      }
+      setInterval(paintErr, 350);
+      setTimeout(paintErr, 900);
+    })();
 
     /* reload refused because an invoice is open: say it once, not every time */
     (function () {
