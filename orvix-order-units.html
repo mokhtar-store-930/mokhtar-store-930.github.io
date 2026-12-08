@@ -1,0 +1,494 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أورفكس ١ - كود الوحدات</title>
+<style>body{font-family:system-ui,-apple-system,Segoe UI,Arial;background:#0f172a;color:#e2e8f0;margin:0;padding:16px}h1{font-size:20px;margin:0 0 8px}p{font-size:14px;color:#94a3b8;line-height:1.7}button{width:100%;padding:16px;font-size:18px;font-weight:700;border:0;border-radius:12px;background:#14b8a6;color:#04222b;margin:12px 0}pre{white-space:pre-wrap;word-break:break-all;background:#1e293b;padding:12px;border-radius:10px;font-size:11px;max-height:40vh;overflow:auto}</style></head><body>
+<h1>أورفكس ١ — كود الوحدات</h1>
+<p>١. دوس الزرار تحت. ٢. افتح محرر SQL والصق. ٣. دوس Run.</p>
+<button id="b">انسخ كل الكود</button>
+<pre id="t">-- ============================================================
+-- Orvix 1 -- customer order: any unit the product has, and clear messages.
+-- ASCII only. Safe to run more than once. Only the unit handling and the
+-- two messages the customer app showed raw are changed; everything else in
+-- both functions is exactly the current live body.
+--
+--   1) _order_unit_pcs(pid, per, unit, qty) -&gt; pieces of one line:
+--        p  -&gt; qty
+--        c  -&gt; qty * products.per   (same as _unit_pcs today)
+--        any other code -&gt; the product&#x27;s own unit in product_units
+--        a code the product does not have -&gt; readable Arabic error
+--   2) place_order_core80  (the order the customer app really calls through
+--      place_order80): accepts any unit code of the product and prices it:
+--        p -&gt; piece price, c -&gt; carton price,
+--        other -&gt; product_units.price, else piece price x pieces
+--      An active offer still wins: its piece price x pieces for a custom unit.
+--   3) customer_edit_order: same unit handling, so editing an order that
+--      holds a custom unit does not fail. Adds the missing no_price guard.
+--   4) customer_product_units(ids) -&gt; for each product the units the customer
+--      can pick: p, c and the product&#x27;s own units, each with its name, how
+--      many pieces it holds and the price the order will charge for it
+--      (customer warehouse price, else the unit price, else piece x pieces).
+--      It reads only the signed-in customer&#x27;s warehouse, so no other
+--      warehouse price can come out of it.
+--
+-- Messages now readable instead of a raw code:
+--   empty cart, invalid qty/unit, product that no longer exists or is
+--   stopped (the app shows these texts as they are).
+--
+-- If the customer app still says a product is missing, the cart on that
+-- phone holds an old product id: the app has to clear the cart, not SQL.
+-- ============================================================
+
+-- ------------------------------------------------------------
+-- pieces of one order line, in pieces, whatever the unit is
+--   p -&gt; qty, c -&gt; qty * products.per (same as _unit_pcs today)
+--   any other code -&gt; the product&#x27;s own unit in product_units
+--   a code the product does not have -&gt; clear Arabic error
+-- ------------------------------------------------------------
+create or replace function public._order_unit_pcs(p_pid bigint, p_per text, p_u text, p_q numeric)
+returns int
+language plpgsql stable security definer set search_path = public
+as $fn$
+declare
+  v_u text := lower(trim(coalesce(p_u, &#x27;p&#x27;)));
+  v_p numeric;
+begin
+  if p_q is null or p_q &lt;= 0 then raise exception E&#x27;\u0643\u0645\u064A\u0629 \u0623\u0648 \u0648\u062D\u062F\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D\u0629 \u0641\u064A \u0623\u062D\u062F \u0627\u0644\u0623\u0635\u0646\u0627\u0641&#x27;; end if;
+  if v_u = &#x27;p&#x27; then return p_q::int; end if;
+  if v_u = &#x27;c&#x27; then
+    v_p := nullif(p_per, &#x27;&#x27;)::numeric;
+    if coalesce(v_p, 0) &lt;= 0 then raise exception E&#x27;\u0627\u0644\u0648\u062D\u062F\u0629 \u0645\u0634 \u0645\u062A\u0638\u0628\u0637\u0629 \u0644\u0644\u0635\u0646\u0641: %&#x27;, &#x27;c&#x27;; end if;
+    return (p_q * v_p)::int;
+  end if;
+  select u.pieces into v_p from public.product_units u
+   where u.product_id = p_pid and lower(trim(u.unit)) = v_u and coalesce(u.active, true)
+   limit 1;
+  if not found then raise exception E&#x27;\u0627\u0644\u0648\u062D\u062F\u0629 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u0644\u0644\u0635\u0646\u0641: %&#x27;, v_u; end if;
+  if coalesce(v_p, 0) &lt;= 0 then raise exception E&#x27;\u0627\u0644\u0648\u062D\u062F\u0629 \u0645\u0634 \u0645\u062A\u0638\u0628\u0637\u0629 \u0644\u0644\u0635\u0646\u0641: %&#x27;, v_u; end if;
+  return (p_q * v_p)::int;
+end $fn$;
+
+
+create or replace function public.place_order_core80(p_name text, p_phone text, p_addr text, p_pay text, p_items jsonb, p_coupon text default null::text, p_note text default null::text, p_pay_method text default &#x27;cash&#x27;::text, p_pay_to text default null::text, p_pay_proof text default null::text)
+ returns jsonb
+ language plpgsql
+ security definer
+ set search_path to &#x27;public&#x27;
+as $function$
+declare
+  it jsonb; pr public.products%rowtype; v_items jsonb := &#x27;[]&#x27;; v_total numeric := 0;
+  v_pcs int; v_price numeric; v_q int; v_u text; v_ul text; o public.orders%rowtype;
+  v_used jsonb := &#x27;{}&#x27;; v_lim numeric; v_led bigint; v_allowed boolean; v_disc numeric := 0; v_cp public.coupons%rowtype;
+  ofr public.offers%rowtype; v_set public.settings%rowtype; v_pm text; v_fee numeric := 0;
+  v_wh uuid; v_avail numeric; v_pp numeric; v_pc numeric;
+  v_eff_ok boolean := true; v_ps_ok boolean := true;
+begin
+  select * into v_set from public.settings where id = 1;
+  if coalesce(v_set.maint,false) then raise exception E&#x27;\u0627\u0644\u0645\u062A\u062C\u0631 \u0641\u064A \u0635\u064A\u0627\u0646\u0629\u060C \u062C\u0631\u0651\u0628 \u0628\u0639\u062F \u0634\u0648\u064A\u0629&#x27;; end if;
+  if not coalesce(v_set.orders_open,true) then raise exception E&#x27;\u0627\u0644\u0637\u0644\u0628\u0627\u062A \u0645\u0642\u0641\u0648\u0644\u0629 \u062F\u0644\u0648\u0642\u062A\u064A\u060C \u062C\u0631\u0651\u0628 \u0628\u0639\u062F \u0634\u0648\u064A\u0629&#x27;; end if;
+  if coalesce(trim(p_name),&#x27;&#x27;) = &#x27;&#x27; or length(p_name) &gt; 80 then raise exception E&#x27;\u0627\u0643\u062A\u0628 \u0627\u0633\u0645\u0643 \u0635\u062D (\u0644\u062D\u062F 80 \u062D\u0631\u0641)&#x27;; end if;
+  if coalesce(trim(p_phone),&#x27;&#x27;) = &#x27;&#x27; or length(p_phone) &gt; 20 then raise exception E&#x27;\u0627\u0643\u062A\u0628 \u0631\u0642\u0645 \u062A\u0644\u064A\u0641\u0648\u0646 \u0635\u062D&#x27;; end if;
+  if length(coalesce(p_addr,&#x27;&#x27;)) &gt; 300 then raise exception E&#x27;\u0627\u0643\u062A\u0628 \u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u0635\u062D&#x27;; end if;
+  if p_pay not in (&#x27;cash&#x27;,&#x27;credit&#x27;) then raise exception E&#x27;\u0627\u062E\u062A\u0627\u0631 \u0637\u0631\u064A\u0642\u0629 \u062F\u0641\u0639 \u0635\u062D\u064A\u062D\u0629&#x27;; end if;
+  v_pm := coalesce(nullif(trim(p_pay_method),&#x27;&#x27;),&#x27;cash&#x27;);
+  if v_pm not in (&#x27;cash&#x27;,&#x27;vf&#x27;,&#x27;ip&#x27;) then raise exception E&#x27;\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u062F\u0641\u0639 \u0645\u0634 \u0645\u062A\u0627\u062D\u0629 \u0644\u0644\u0637\u0644\u0628 \u062F\u0647&#x27;; end if;
+  if p_pay = &#x27;credit&#x27; and v_pm &lt;&gt; &#x27;cash&#x27; then raise exception E&#x27;\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u062F\u0641\u0639 \u0645\u0634 \u0645\u062A\u0627\u062D\u0629 \u0644\u0644\u0637\u0644\u0628 \u062F\u0647&#x27;; end if;
+  if v_pm = &#x27;vf&#x27; then
+    if not coalesce(v_set.pay_vf,false) then raise exception E&#x27;\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u062F\u0641\u0639 \u062F\u064A \u0645\u0634 \u0645\u0641\u0639\u0651\u0644\u0629 \u062F\u0644\u0648\u0642\u062A\u064A&#x27;; end if;
+    if jsonb_array_length(coalesce(v_set.pay_vf_numbers,&#x27;[]&#x27;::jsonb)) &gt; 0 then
+      if coalesce(trim(p_pay_to),&#x27;&#x27;) = &#x27;&#x27; or not coalesce(v_set.pay_vf_numbers,&#x27;[]&#x27;::jsonb) @&gt; to_jsonb(trim(p_pay_to)) then raise exception &#x27;bad_pay_to&#x27;; end if;
+      if coalesce(trim(p_pay_proof),&#x27;&#x27;) = &#x27;&#x27; then raise exception E&#x27;\u0627\u0631\u0641\u0639 \u0635\u0648\u0631\u0629 \u0625\u062B\u0628\u0627\u062A \u0627\u0644\u062A\u062D\u0648\u064A\u0644&#x27;; end if;
+    end if;
+  end if;
+  if v_pm = &#x27;ip&#x27; then
+    if not coalesce(v_set.pay_ip,false) then raise exception E&#x27;\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u062F\u0641\u0639 \u062F\u064A \u0645\u0634 \u0645\u0641\u0639\u0651\u0644\u0629 \u062F\u0644\u0648\u0642\u062A\u064A&#x27;; end if;
+    if jsonb_array_length(coalesce(v_set.pay_ip_accounts,&#x27;[]&#x27;::jsonb) || coalesce(v_set.pay_ip_numbers,&#x27;[]&#x27;::jsonb)) &gt; 0 then
+      if coalesce(trim(p_pay_to),&#x27;&#x27;) = &#x27;&#x27; or not (coalesce(v_set.pay_ip_accounts,&#x27;[]&#x27;::jsonb) || coalesce(v_set.pay_ip_numbers,&#x27;[]&#x27;::jsonb)) @&gt; to_jsonb(trim(p_pay_to)) then raise exception &#x27;bad_pay_to&#x27;; end if;
+      if coalesce(trim(p_pay_proof),&#x27;&#x27;) = &#x27;&#x27; then raise exception E&#x27;\u0627\u0631\u0641\u0639 \u0635\u0648\u0631\u0629 \u0625\u062B\u0628\u0627\u062A \u0627\u0644\u062A\u062D\u0648\u064A\u0644&#x27;; end if;
+    end if;
+  end if;
+  if exists (select 1 from public.customer_profiles where id = auth.uid() and blocked) then raise exception &#x27;account_blocked&#x27;; end if;
+  if jsonb_typeof(p_items) &lt;&gt; &#x27;array&#x27; or jsonb_array_length(p_items) = 0 then raise exception E&#x27;\u0627\u0644\u0633\u0644\u0629 \u0641\u0627\u0636\u064A\u0629\u060C \u0636\u064A\u0641 \u0623\u0635\u0646\u0627\u0641 \u0642\u0628\u0644 \u0627\u0644\u0625\u0631\u0633\u0627\u0644&#x27;; end if;
+  if jsonb_array_length(p_items) &gt; 60 then raise exception E&#x27;\u0639\u062F\u062F \u0627\u0644\u0623\u0635\u0646\u0627\u0641 \u0643\u0628\u064A\u0631\u060C \u0642\u0644\u0644 \u0627\u0644\u0623\u0635\u0646\u0627\u0641 \u0642\u0628\u0644 \u0627\u0644\u0625\u0631\u0633\u0627\u0644&#x27;; end if;
+
+  -- ----------------------------------------------------------
+  -- the warehouse this order works on
+  -- same chain as the cust_wh_order trigger, so the price and
+  -- the stock check hit the warehouse the order will be saved on
+  -- ----------------------------------------------------------
+  begin
+    select c.warehouse_id into v_wh
+      from public.customer_profiles cp
+      join public.customers c on c.id = cp.ledger_id
+      join public.warehouses w on w.id = c.warehouse_id and w.active
+     where cp.id = auth.uid()
+     limit 1;
+  exception when undefined_column or undefined_table then
+    v_wh := null;
+  end;
+  if v_wh is null and coalesce(trim(p_phone),&#x27;&#x27;) &lt;&gt; &#x27;&#x27; then
+    begin
+      select c.warehouse_id into v_wh
+        from public.customers c
+        join public.warehouses w on w.id = c.warehouse_id and w.active
+       where c.phone = trim(p_phone)
+       order by c.id
+       limit 1;
+    exception when undefined_column or undefined_table then
+      v_wh := null;
+    end;
+  end if;
+  if v_wh is null then
+    begin
+      select id into v_wh from public.warehouses where is_default is true order by created_at limit 1;
+      if v_wh is null then
+        select id into v_wh from public.warehouses order by is_default desc, created_at limit 1;
+      end if;
+    exception when undefined_table then
+      v_wh := null;
+    end;
+  end if;
+  begin
+    perform 1 from public.product_price_eff limit 1;
+  exception when undefined_table then
+    v_eff_ok := false;
+  end;
+  begin
+    perform 1 from public.product_stock limit 1;
+  exception when undefined_table then
+    v_ps_ok := false;
+  end;
+
+  for it in select * from jsonb_array_elements(p_items) loop
+    v_q := (it-&gt;&gt;&#x27;q&#x27;)::int; v_u := it-&gt;&gt;&#x27;u&#x27;; v_ul := lower(trim(v_u));
+    if v_q is null or v_q &lt; 1 or v_q &gt; 1000 or coalesce(trim(v_u),&#x27;&#x27;) = &#x27;&#x27; then raise exception E&#x27;\u0643\u0645\u064A\u0629 \u0623\u0648 \u0648\u062D\u062F\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D\u0629 \u0641\u064A \u0623\u062D\u062F \u0627\u0644\u0623\u0635\u0646\u0627\u0641&#x27;; end if;
+    select * into pr from public.products where id = (it-&gt;&gt;&#x27;pid&#x27;)::bigint and active;
+    if not found then raise exception E&#x27;\u0627\u0644\u0635\u0646\u0641 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F \u0623\u0648 \u0627\u062A\u0648\u0642\u0641: %&#x27;, coalesce(nullif(it-&gt;&gt;&#x27;name&#x27;,&#x27;&#x27;), it-&gt;&gt;&#x27;pid&#x27;); end if;
+    v_pcs := public._order_unit_pcs(pr.id, pr.per::text, v_u, v_q::numeric);
+    v_used := jsonb_set(v_used, array[pr.id::text], to_jsonb(coalesce((v_used-&gt;&gt;pr.id::text)::int,0) + v_pcs));
+    -- available quantity is the customer warehouse&#x27;s row, not the shop total
+    if v_ps_ok and v_wh is not null then
+      select coalesce(sum(ps.qty),0) into v_avail
+        from public.product_stock ps
+       where ps.product_id = pr.id and ps.warehouse_id = v_wh;
+    else
+      v_avail := pr.stock;
+    end if;
+    if (v_used-&gt;&gt;pr.id::text)::int &gt; v_avail then raise exception &#x27;out_of_stock:%&#x27;, pr.name; end if;
+    -- the price of the customer warehouse; product_price_eff already
+    -- falls back to the product price when the warehouse has no own price
+    v_pp := null; v_pc := null;
+    if v_eff_ok and v_wh is not null then
+      select e.piece_price, e.carton_price into v_pp, v_pc
+        from public.product_price_eff e
+       where e.product_id = pr.id and e.warehouse_id = v_wh
+       limit 1;
+    end if;
+    if v_ul = &#x27;c&#x27; then
+      v_price := coalesce(nullif(v_pc,0), nullif(pr.carton_price,0));
+    elsif v_ul = &#x27;p&#x27; then
+      v_price := coalesce(nullif(v_pp,0), nullif(pr.piece_price,0));
+    else
+      -- a unit of the product itself: its own price, else the piece price x pieces
+      v_price := (select nullif(u.price,0) from public.product_units u
+                   where u.product_id = pr.id and lower(trim(u.unit)) = lower(trim(v_u))
+                     and coalesce(u.active,true) limit 1);
+      if v_price is null then
+        v_price := round(coalesce(nullif(v_pp,0), nullif(pr.piece_price,0)) * v_pcs / v_q, 2);
+      end if;
+    end if;
+    if it ? &#x27;oid&#x27; and jsonb_typeof(it-&gt;&#x27;oid&#x27;) = &#x27;number&#x27; then
+      select * into ofr from public.offers
+       where id = (it-&gt;&gt;&#x27;oid&#x27;)::bigint and active and product_id = pr.id
+         and (starts_at is null or starts_at &lt;= now()) and (ends_at is null or ends_at &gt;= now())
+         and (total_qty is null or sold_qty &lt; total_qty);
+      if not found then raise exception E&#x27;\u0627\u0644\u0639\u0631\u0636 \u062E\u0644\u0635\u060C \u062D\u062F\u0651\u062B \u0627\u0644\u0633\u0644\u0629 \u0648\u062C\u0631\u0651\u0628 \u062A\u0627\u0646\u064A&#x27;; end if;
+      if v_ul = &#x27;c&#x27; then
+        if ofr.price_c is null then raise exception E&#x27;\u0627\u0644\u0639\u0631\u0636 \u0645\u0634 \u0645\u062A\u0627\u062D \u0644\u0644\u0648\u062D\u062F\u0629 \u062F\u064A\u060C \u0627\u062E\u062A\u0627\u0631 \u0648\u062D\u062F\u0629 \u062A\u0627\u0646\u064A\u0629&#x27;; end if;
+        v_price := ofr.price_c;
+      else
+        if ofr.price is null then raise exception E&#x27;\u0627\u0644\u0639\u0631\u0636 \u0645\u0634 \u0645\u062A\u0627\u062D \u0644\u0644\u0648\u062D\u062F\u0629 \u062F\u064A\u060C \u0627\u062E\u062A\u0627\u0631 \u0648\u062D\u062F\u0629 \u062A\u0627\u0646\u064A\u0629&#x27;; end if;
+        v_price := case when v_ul = &#x27;p&#x27; then ofr.price else round(ofr.price * v_pcs / v_q, 2) end;
+      end if;
+    else
+      -- an active offer is the only price: it attaches even when the
+      -- customer picked the product from the normal catalog
+      select * into ofr from public.offers
+       where product_id = pr.id and active
+         and (starts_at is null or starts_at &lt;= now()) and (ends_at is null or ends_at &gt;= now())
+         and (total_qty is null or sold_qty &lt; total_qty)
+         and (case when v_ul = &#x27;c&#x27; then price_c is not null else price is not null end)
+       order by id desc limit 1;
+      if found then
+        v_price := case when v_ul = &#x27;c&#x27; then ofr.price_c
+                        when v_ul = &#x27;p&#x27; then ofr.price
+                        else round(ofr.price * v_pcs / v_q, 2) end;
+      end if;
+    end if;
+    if ofr.id is not null then
+      if ofr.max_qty is not null and v_q &gt; ofr.max_qty then raise exception E&#x27;\u0623\u0642\u0635\u0649 \u0643\u0645\u064A\u0629 \u0645\u0646 \u0627\u0644\u0639\u0631\u0636 \u062F\u0647 %&#x27;, ofr.max_qty; end if;
+      update public.offers set sold_qty = sold_qty + v_q where id = ofr.id;
+    end if;
+    if v_price is null or v_price &lt;= 0 then raise exception E&#x27;\u0627\u0644\u0635\u0646\u0641 \u0645\u0634 \u0645\u062A\u0633\u0639\u0651\u0631: %\u060C \u0643\u0644\u0645 \u0627\u0644\u0645\u062A\u062C\u0631&#x27;, pr.name; end if;
+    v_total := v_total + v_price * v_q;
+    v_items := v_items || jsonb_build_array(jsonb_build_object(&#x27;pid&#x27;, pr.id, &#x27;name&#x27;, pr.name, &#x27;u&#x27;, v_ul, &#x27;q&#x27;, v_q, &#x27;pcs&#x27;, v_pcs, &#x27;price&#x27;, v_price));
+  end loop;
+
+  if coalesce(trim(p_coupon),&#x27;&#x27;) &lt;&gt; &#x27;&#x27; then
+    select * into v_cp from public.coupons where upper(code) = upper(trim(p_coupon)) and active and (expires_at is null or expires_at &gt; now()) and (max_uses is null or used_count &lt; max_uses) for update;
+    if not found then raise exception E&#x27;\u0643\u0648\u062F \u0627\u0644\u062E\u0635\u0645 \u063A\u0644\u0637 \u0623\u0648 \u0645\u0646\u062A\u0647\u064A&#x27;; end if;
+    if v_total &lt; v_cp.min_order then raise exception E&#x27;\u0627\u0644\u0637\u0644\u0628 \u0623\u0642\u0644 \u0645\u0646 \u0627\u0644\u062D\u062F \u0627\u0644\u0623\u062F\u0646\u0649 \u0644\u0643\u0648\u062F \u0627\u0644\u062E\u0635\u0645&#x27;; end if;
+    if v_cp.once_per_customer and exists (select 1 from public.orders where customer_id = auth.uid() and upper(coupon) = upper(v_cp.code) and status &lt;&gt; &#x27;cancelled&#x27;) then raise exception &#x27;coupon_used&#x27;; end if;
+    v_disc := least(v_total, case when v_cp.kind = &#x27;pct&#x27; then round(v_total * v_cp.value / 100, 2) else v_cp.value end);
+    v_total := v_total - v_disc;
+    update public.coupons set used_count = used_count + 1 where id = v_cp.id;
+  end if;
+  -- min order and delivery fee (from settings)
+  if coalesce(v_set.min_order,0) &gt; 0 and v_total &lt; v_set.min_order then
+    raise exception E&#x27;\u0623\u0642\u0644 \u0642\u064A\u0645\u0629 \u0644\u0644\u0637\u0644\u0628 % \u062C\u0646\u064A\u0647&#x27;, v_set.min_order;
+  end if;
+  if coalesce(v_set.fee_below,0) &gt; 0 and coalesce(v_set.fee_amount,0) &gt; 0 and v_total &lt; v_set.fee_below then
+    v_fee := v_set.fee_amount;
+    v_total := v_total + v_fee;
+  end if;
+  if p_pay = &#x27;credit&#x27; then
+    if not coalesce(v_set.credit_enabled,true) then raise exception E&#x27;\u0627\u0644\u0634\u0631\u0627\u0621 \u0627\u0644\u0622\u062C\u0644 \u0645\u0642\u0641\u0648\u0644 \u062F\u0644\u0648\u0642\u062A\u064A&#x27;; end if;
+    select cp.credit_limit, cp.ledger_id, cp.credit_allowed into v_lim, v_led, v_allowed from public.customer_profiles cp where cp.id = auth.uid();
+    if not coalesce(v_allowed,false) or coalesce(v_lim,0) &lt;= 0 then raise exception &#x27;credit_not_allowed&#x27;; end if;
+    if coalesce(public.customer_balance(v_led),0) + v_total &gt; v_lim then raise exception &#x27;credit_limit_exceeded&#x27;; end if;
+  end if;
+  insert into public.orders (name, phone, addr, pay, items, total, history, customer_id, discount, coupon, note, pay_method, pay_to, pay_proof, delivery_fee)
+  values (trim(p_name), trim(p_phone), trim(coalesce(p_addr,&#x27;&#x27;)), p_pay, v_items, v_total,
+          jsonb_build_array(jsonb_build_object(&#x27;st&#x27;,&#x27;new&#x27;,&#x27;ts&#x27;, now())),
+          (select id from public.customer_profiles where id = auth.uid()), v_disc, coalesce(v_cp.code,&#x27;&#x27;), left(coalesce(p_note,&#x27;&#x27;), 300),
+          v_pm, left(coalesce(trim(p_pay_to),&#x27;&#x27;), 120), left(coalesce(trim(p_pay_proof),&#x27;&#x27;), 400), v_fee)
+  returning * into o;
+  return jsonb_build_object(&#x27;id&#x27;, o.id, &#x27;token&#x27;, o.token, &#x27;total&#x27;, o.total, &#x27;discount&#x27;, v_disc, &#x27;fee&#x27;, v_fee);
+end $function$;
+
+
+CREATE OR REPLACE FUNCTION public.customer_edit_order(p_id text, p_name text, p_phone text, p_addr text, p_pay text, p_note text, p_items jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO &#x27;public&#x27;
+AS $function$
+declare
+  o public.orders%rowtype; it jsonb; pr public.products%rowtype; v_items jsonb := &#x27;[]&#x27;; v_total numeric := 0;
+  v_pcs int; v_price numeric; v_q int; v_u text; v_ul text; v_used jsonb := &#x27;{}&#x27;; v_lim numeric; v_led bigint; v_allowed boolean;
+  v_cp public.coupons%rowtype; v_disc numeric := 0; v_code text := &#x27;&#x27;; v_set public.settings%rowtype; v_fee numeric := 0;
+begin
+  if auth.uid() is null then raise exception E&#x27;\u0633\u062C\u0651\u0644 \u062F\u062E\u0648\u0644 \u0627\u0644\u0623\u0648\u0644&#x27;; end if;
+  select * into v_set from public.settings where id = 1;
+  select * into o from public.orders where id = p_id and customer_id = auth.uid() for update;
+  if not found then raise exception E&#x27;\u0627\u0644\u0637\u0644\u0628 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F&#x27;; end if;
+  if o.status &lt;&gt; &#x27;new&#x27; then raise exception E&#x27;\u0627\u0644\u0637\u0644\u0628 \u0627\u062A\u0642\u0641\u0644\u060C \u0645\u0634 \u064A\u0646\u0641\u0639 \u064A\u062A\u0639\u062F\u0644&#x27;; end if;
+  if coalesce(trim(p_name),&#x27;&#x27;) = &#x27;&#x27; or length(p_name) &gt; 80 then raise exception E&#x27;\u0627\u0643\u062A\u0628 \u0627\u0633\u0645\u0643 \u0635\u062D (\u0644\u062D\u062F 80 \u062D\u0631\u0641)&#x27;; end if;
+  if coalesce(trim(p_phone),&#x27;&#x27;) = &#x27;&#x27; or length(p_phone) &gt; 20 then raise exception E&#x27;\u0627\u0643\u062A\u0628 \u0631\u0642\u0645 \u062A\u0644\u064A\u0641\u0648\u0646 \u0635\u062D&#x27;; end if;
+  if length(coalesce(p_addr,&#x27;&#x27;)) &gt; 300 or coalesce(trim(p_addr),&#x27;&#x27;) = &#x27;&#x27; then raise exception E&#x27;\u0627\u0643\u062A\u0628 \u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u0635\u062D&#x27;; end if;
+  if p_pay not in (&#x27;cash&#x27;,&#x27;credit&#x27;) then raise exception E&#x27;\u0627\u062E\u062A\u0627\u0631 \u0637\u0631\u064A\u0642\u0629 \u062F\u0641\u0639 \u0635\u062D\u064A\u062D\u0629&#x27;; end if;
+  if jsonb_typeof(p_items) &lt;&gt; &#x27;array&#x27; or jsonb_array_length(p_items) = 0 then raise exception E&#x27;\u0627\u0644\u0633\u0644\u0629 \u0641\u0627\u0636\u064A\u0629\u060C \u0636\u064A\u0641 \u0623\u0635\u0646\u0627\u0641 \u0642\u0628\u0644 \u0627\u0644\u0625\u0631\u0633\u0627\u0644&#x27;; end if;
+    if jsonb_array_length(p_items) &gt; 60 then raise exception E&#x27;\u0639\u062F\u062F \u0627\u0644\u0623\u0635\u0646\u0627\u0641 \u0643\u0628\u064A\u0631\u060C \u0642\u0644\u0644 \u0627\u0644\u0623\u0635\u0646\u0627\u0641 \u0642\u0628\u0644 \u0627\u0644\u0625\u0631\u0633\u0627\u0644&#x27;; end if;
+  for it in select * from jsonb_array_elements(p_items) loop
+    v_q := (it-&gt;&gt;&#x27;q&#x27;)::int; v_u := it-&gt;&gt;&#x27;u&#x27;; v_ul := lower(trim(v_u));
+    if v_q is null or v_q &lt; 1 or v_q &gt; 1000 or coalesce(trim(v_u),&#x27;&#x27;) = &#x27;&#x27; then raise exception E&#x27;\u0643\u0645\u064A\u0629 \u0623\u0648 \u0648\u062D\u062F\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D\u0629 \u0641\u064A \u0623\u062D\u062F \u0627\u0644\u0623\u0635\u0646\u0627\u0641&#x27;; end if;
+    select * into pr from public.products where id = (it-&gt;&gt;&#x27;pid&#x27;)::bigint and active;
+    if not found then raise exception E&#x27;\u0627\u0644\u0635\u0646\u0641 \u0645\u0634 \u0645\u0648\u062C\u0648\u062F \u0623\u0648 \u0627\u062A\u0648\u0642\u0641: %&#x27;, coalesce(nullif(it-&gt;&gt;&#x27;name&#x27;,&#x27;&#x27;), it-&gt;&gt;&#x27;pid&#x27;); end if;
+    v_pcs := public._order_unit_pcs(pr.id, pr.per::text, v_u, v_q::numeric);
+    v_used := jsonb_set(v_used, array[pr.id::text], to_jsonb(coalesce((v_used-&gt;&gt;pr.id::text)::int,0) + v_pcs));
+    if (v_used-&gt;&gt;pr.id::text)::int &gt; pr.stock then raise exception &#x27;out_of_stock:%&#x27;, pr.name; end if;
+    if v_ul = &#x27;c&#x27; then
+      v_price := pr.carton_price;
+    elsif v_ul = &#x27;p&#x27; then
+      v_price := pr.piece_price;
+    else
+      v_price := (select nullif(u.price,0) from public.product_units u
+                   where u.product_id = pr.id and lower(trim(u.unit)) = lower(trim(v_u))
+                     and coalesce(u.active,true) limit 1);
+      if v_price is null then
+        v_price := round(coalesce(pr.piece_price,0) * v_pcs / v_q, 2);
+      end if;
+    end if;
+    if v_price is null or v_price &lt;= 0 then raise exception E&#x27;\u0627\u0644\u0635\u0646\u0641 \u0645\u0634 \u0645\u062A\u0633\u0639\u0651\u0631: %\u060C \u0643\u0644\u0645 \u0627\u0644\u0645\u062A\u062C\u0631&#x27;, pr.name; end if;
+    v_total := v_total + v_price * v_q;
+    v_items := v_items || jsonb_build_array(jsonb_build_object(&#x27;pid&#x27;, pr.id, &#x27;name&#x27;, pr.name, &#x27;u&#x27;, v_ul, &#x27;q&#x27;, v_q, &#x27;pcs&#x27;, v_pcs, &#x27;price&#x27;, v_price));
+  end loop;
+  v_code := o.coupon;
+  if coalesce(o.coupon,&#x27;&#x27;) &lt;&gt; &#x27;&#x27; then
+    select * into v_cp from public.coupons where upper(code) = upper(o.coupon);
+    if found and v_total &gt;= v_cp.min_order then
+      v_disc := least(v_total, case when v_cp.kind = &#x27;pct&#x27; then round(v_total * v_cp.value / 100, 2) else v_cp.value end);
+      v_total := v_total - v_disc;
+    else
+      if found then update public.coupons set used_count = greatest(0, used_count - 1) where id = v_cp.id; end if;
+      v_code := &#x27;&#x27;;
+    end if;
+  end if;
+  -- min order and delivery fee (from settings)
+  if coalesce(v_set.min_order,0) &gt; 0 and v_total &lt; v_set.min_order then
+    raise exception E&#x27;\u0623\u0642\u0644 \u0642\u064A\u0645\u0629 \u0644\u0644\u0637\u0644\u0628 % \u062C\u0646\u064A\u0647&#x27;, v_set.min_order;
+  end if;
+  if coalesce(v_set.fee_below,0) &gt; 0 and coalesce(v_set.fee_amount,0) &gt; 0 and v_total &lt; v_set.fee_below then
+    v_fee := v_set.fee_amount;
+    v_total := v_total + v_fee;
+  end if;
+  if p_pay = &#x27;credit&#x27; then
+    if not coalesce(v_set.credit_enabled,true) then raise exception E&#x27;\u0627\u0644\u0634\u0631\u0627\u0621 \u0627\u0644\u0622\u062C\u0644 \u0645\u0642\u0641\u0648\u0644 \u062F\u0644\u0648\u0642\u062A\u064A&#x27;; end if;
+    select cp.credit_limit, cp.ledger_id, cp.credit_allowed into v_lim, v_led, v_allowed from public.customer_profiles cp where cp.id = auth.uid();
+    if not coalesce(v_allowed,false) or coalesce(v_lim,0) &lt;= 0 then raise exception &#x27;credit_not_allowed&#x27;; end if;
+    if coalesce(public.customer_balance(v_led),0) + v_total &gt; v_lim then raise exception &#x27;credit_limit_exceeded&#x27;; end if;
+  end if;
+  update public.orders set name = trim(p_name), phone = trim(p_phone), addr = trim(p_addr), pay = p_pay, note = left(coalesce(p_note,&#x27;&#x27;), 300),
+    items = v_items, total = v_total, delivery_fee = v_fee, discount = v_disc, coupon = coalesce(v_code,&#x27;&#x27;), updated_at = now(),
+    history = history || jsonb_build_array(jsonb_build_object(&#x27;st&#x27;,&#x27;edited&#x27;,&#x27;ts&#x27;, now()))
+   where id = p_id;
+  return jsonb_build_object(&#x27;id&#x27;, p_id, &#x27;total&#x27;, v_total, &#x27;discount&#x27;, v_disc, &#x27;fee&#x27;, v_fee);
+end $function$;
+
+-- ------------------------------------------------------------
+-- units a customer can pick for a product, with the price
+-- place_order_core80 will charge for that unit
+--   p and c always come back, plus every active product_units row
+--   price: customer warehouse price, else the unit&#x27;s own price,
+--          else piece price x pieces; an active offer wins, the
+--          same offer the order function uses
+--   only the signed-in customer&#x27;s warehouse is read: no price of
+--   another warehouse can come out of this function
+-- ------------------------------------------------------------
+create or replace function public.customer_product_units(p_ids bigint[])
+returns table(pid bigint, unit text, unit_name text, pieces int, price numeric)
+language plpgsql
+stable
+security definer
+set search_path = public
+as $cpu$
+declare
+  v_wh uuid;
+  v_eff_ok boolean := true;
+  v_pp numeric; v_pc numeric; v_base numeric;
+  v_oc numeric; v_op numeric;
+  v_pcs int; v_nm text;
+  r record; u record;
+begin
+  if p_ids is null or coalesce(array_length(p_ids, 1), 0) = 0 then return; end if;
+
+  begin
+    select c.warehouse_id into v_wh
+      from public.customer_profiles cp
+      join public.customers c on c.id = cp.ledger_id
+      join public.warehouses w on w.id = c.warehouse_id and w.active
+     where cp.id = auth.uid()
+     limit 1;
+  exception when undefined_column or undefined_table then v_wh := null; end;
+  if v_wh is null then
+    begin
+      select w.id into v_wh from public.warehouses w where w.is_default is true order by w.created_at limit 1;
+      if v_wh is null then
+        select w.id into v_wh from public.warehouses w order by w.is_default desc, w.created_at limit 1;
+      end if;
+    exception when undefined_table then v_wh := null; end;
+  end if;
+  begin
+    perform 1 from public.product_price_eff limit 1;
+  exception when undefined_table then v_eff_ok := false; end;
+
+  for r in select pr.id, pr.per, pr.piece_price, pr.carton_price
+             from public.products pr
+            where pr.id = any(p_ids) and coalesce(pr.active, true)
+            order by pr.id loop
+    v_pp := null; v_pc := null;
+    if v_eff_ok and v_wh is not null then
+      select e.piece_price, e.carton_price into v_pp, v_pc
+        from public.product_price_eff e
+       where e.product_id = r.id and e.warehouse_id = v_wh
+       limit 1;
+    end if;
+    v_base := coalesce(nullif(v_pp, 0), nullif(r.piece_price, 0));
+
+    v_oc := null; v_op := null;
+    begin
+      select o.price_c into v_oc from public.offers o
+       where o.product_id = r.id and o.active and o.price_c is not null
+         and (o.starts_at is null or o.starts_at &lt;= now())
+         and (o.ends_at is null or o.ends_at &gt;= now())
+         and (o.total_qty is null or o.sold_qty &lt; o.total_qty)
+       order by o.id desc limit 1;
+      select o.price into v_op from public.offers o
+       where o.product_id = r.id and o.active and o.price is not null
+         and (o.starts_at is null or o.starts_at &lt;= now())
+         and (o.ends_at is null or o.ends_at &gt;= now())
+         and (o.total_qty is null or o.sold_qty &lt; o.total_qty)
+       order by o.id desc limit 1;
+    exception when undefined_table or undefined_column then v_oc := null; v_op := null; end;
+
+    v_nm := null;
+    begin
+      select uu.name into v_nm from public.units uu
+       where lower(uu.code) = &#x27;p&#x27; and coalesce(uu.active, true) limit 1;
+    exception when undefined_table or undefined_column then v_nm := null; end;
+    pid := r.id;
+    unit := &#x27;p&#x27;;
+    unit_name := coalesce(v_nm, E&#x27;\u0642\u0637\u0639\u0629&#x27;);
+    pieces := 1;
+    price := coalesce(v_op, v_base);
+    return next;
+
+    v_pcs := greatest(coalesce(nullif((r.per)::text, &#x27;&#x27;)::numeric, 1), 1)::int;
+    v_nm := null;
+    begin
+      select uu.name into v_nm from public.units uu
+       where lower(uu.code) = &#x27;c&#x27; and coalesce(uu.active, true) limit 1;
+    exception when undefined_table or undefined_column then v_nm := null; end;
+    pid := r.id;
+    unit := &#x27;c&#x27;;
+    unit_name := coalesce(v_nm, E&#x27;\u0643\u0631\u062A\u0648\u0646\u0629&#x27;);
+    pieces := v_pcs;
+    price := coalesce(v_oc, nullif(v_pc, 0), nullif(r.carton_price, 0));
+    return next;
+
+    for u in select pu.unit, pu.pieces, pu.price
+               from public.product_units pu
+              where pu.product_id = r.id and coalesce(pu.active, true)
+                and lower(trim(pu.unit)) not in (&#x27;c&#x27;, &#x27;p&#x27;)
+              order by pu.pieces desc, pu.unit loop
+      v_pcs := greatest(coalesce(u.pieces, 1), 1)::int;
+      v_nm := null;
+      begin
+        select uu.name into v_nm from public.units uu
+         where lower(uu.code) = lower(trim(u.unit)) limit 1;
+      exception when undefined_table or undefined_column then v_nm := null; end;
+      pid := r.id;
+      unit := lower(trim(u.unit));
+      unit_name := coalesce(v_nm, lower(trim(u.unit)));
+      pieces := v_pcs;
+      price := coalesce(nullif(u.price, 0),
+                        case when v_op is not null then round(v_op * v_pcs, 2)
+                             else round(v_base * v_pcs, 2) end);
+      return next;
+    end loop;
+  end loop;
+end $cpu$;
+
+do $g$
+begin
+  begin
+    execute &#x27;grant execute on function public.customer_product_units(bigint[]) to anon, authenticated&#x27;;
+  exception when others then null; end;
+end $g$;
+
+notify pgrst, &#x27;reload schema&#x27;;
+
+select &#x27;helper _order_unit_pcs&#x27; as item,
+       (select count(*)::text from pg_proc where proname = &#x27;_order_unit_pcs&#x27;) as value
+union all select &#x27;place_order_core80 uses it&#x27;,
+       (select case when pg_get_functiondef(p.oid) like &#x27;%_order_unit_pcs%&#x27; then &#x27;1&#x27; else &#x27;0&#x27; end
+          from pg_proc p where p.proname = &#x27;place_order_core80&#x27; limit 1)
+union all select &#x27;customer_edit_order uses it&#x27;,
+       (select case when pg_get_functiondef(p.oid) like &#x27;%_order_unit_pcs%&#x27; then &#x27;1&#x27; else &#x27;0&#x27; end
+          from pg_proc p where p.proname = &#x27;customer_edit_order&#x27; limit 1)
+union all select &#x27;customer_product_units exists&#x27;,
+       (select count(*)::text from pg_proc where proname = &#x27;customer_product_units&#x27;)
+union all select &#x27;active products now&#x27;,
+       (select count(*)::text from public.products where active)
+union all select &#x27;products with more than 2 units&#x27;,
+       (select count(*)::text from (select product_id from public.product_units
+                                     where coalesce(active,true) group by 1 having count(*) &gt; 2) z);
+</pre>
+<script>document.getElementById('b').onclick=function(){var t=document.getElementById('t').innerText;navigator.clipboard.writeText(t).then(function(){document.getElementById('b').textContent='اتنسخ ✓'},function(){var r=document.createRange();r.selectNode(document.getElementById('t'));window.getSelection().removeAllRanges();window.getSelection().addRange(r);document.execCommand('copy');document.getElementById('b').textContent='اتنسخ ✓'})}</script></body></html>
