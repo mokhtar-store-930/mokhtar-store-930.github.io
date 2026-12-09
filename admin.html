@@ -4694,6 +4694,86 @@ var buy27=vBuy;vBuy=function(){var h=buy27();if(X.bsub==='view'||X.bsub==='new'|
  return h+'<div class="page"><div class="box"><b>مرتجعات المشتريات</b><div class="mut" style="font-size:12px;margin-top:4px">اضغط على المرتجع لعرضه أو إلغائه.</div></div>'+rs.map(function(r){return '<button class="box" style="display:block;width:100%;text-align:right" data-a="retview27" data-id="'+r.id+'"><div class="row"><b class="sp">'+esc(r.no)+' • '+esc(sname(r.party_id))+'</b><b>'+n(r.total)+' ج</b></div><div class="mut">'+esc(r.d)+(retCancelled27(r)?' • <span style="color:#b91c1c">ملغي</span>':'')+'</div></button>'}).join('')+'</div>'};
 A.retview27=function(d){var r=(X.rets||[]).filter(function(x){return String(x.id)===String(d.id)})[0];if(!r)return;var v=Object.assign({t:'r'},r);if(!v.supplier_id)v.supplier_id=r.party_id;if(!v.customer_id)v.customer_id=r.party_id;X.sv=v;ST.tab='buy';X.bsub='view';X.sub='list';ST.err='';render()};
 var back27=A.xback;A.xback=function(d){if(X.sv&&X.sv.t==='r'&&ST.tab==='buy'){X.bsub='list';back27(d);return}back27(d)};
+/* patch28: one warehouse for the customer app (all customers) */
+var GCW28={id:'',name:'',active:true,defName:'',own:0,usedNow:null,loaded:false,err:'',msg:'',whs:[]};
+function gcwWhs28(){var l=(window.__WH&&window.__WH.list)||(window.__CW155L&&window.__CW155L.list)||[];return (l||[]).filter(function(w){return w&&w.active!==false})}
+function gcwParse28(r){var o=r||{};if(typeof o==='string'){try{o=JSON.parse(o)}catch(e){o={}}}if(o&&!Array.isArray(o)&&o.data&&typeof o.data==='object')o=o.data;
+ return {id:String(o.warehouse_id||''),name:String(o.warehouse_name||''),active:(o.active===undefined?true:o.active!==false),
+  defName:String(o.shop_default||''),own:Number(o.customers_with_own||0)||0,
+  usedNow:(typeof o.used_now==='number')?o.used_now:(o.used_now===true?1:(o.used_now===false?0:null))}}
+function gcwName28(id){var l=(GCW28.whs&&GCW28.whs.length)?GCW28.whs:gcwWhs28();var w=(l||[]).filter(function(x){return String(x.id)===String(id)})[0];return w?String(w.name||''):''}
+function gcwLabel28(){return GCW28.name||gcwName28(GCW28.id)||'مخزن المحل'}
+window.__GCW28={label:gcwLabel28};
+function gcwPaint28(){var sel=document.getElementById('gcw28sel');
+ if(sel){if(!GCW28.whs.length)GCW28.whs=gcwWhs28();
+  if(GCW28.whs.length){sel.innerHTML='<option value="">بدون إعداد (مخزن المحل الافتراضي)</option>'+GCW28.whs.map(function(w){return '<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>'}).join('');sel.value=GCW28.id||''}
+  if(!sel.__gcw28){sel.__gcw28=1;sel.addEventListener('change',function(){try{A.gcwsave28()}catch(e){}})}}
+ var m=document.getElementById('gcw28msg');if(m)m.textContent=GCW28.err||GCW28.msg||(GCW28.loaded?'':'جاري التحميل...');
+ var s=document.getElementById('gcw28sum');if(s){var a=[];
+  a.push('المخزن الحالي: '+(GCW28.id?esc(gcwLabel28()):'بدون إعداد (مخزن المحل الافتراضي)'));
+  if(GCW28.id&&!GCW28.active)a.push('المخزن ده مش شغال دلوقتي، اختار مخزن تاني.');
+  if(GCW28.defName&&(!GCW28.id||String(GCW28.defName)!==String(gcwLabel28())))a.push('مخزن المحل الافتراضي: '+esc(GCW28.defName));
+  if(GCW28.usedNow!==null)a.push('بيستخدمه دلوقتي: '+n(GCW28.usedNow)+' عميل.');
+  a.push(GCW28.own?('فيه '+n(GCW28.own)+' عميل عندهم مخزن خاص بيهم، ومخزنهم الخاص بيكسب على الإعداد العام.'):'مفيش عملاء ليهم مخزن خاص، كلهم بيتبعوا الإعداد العام.');
+  s.innerHTML=a.join('<br>')}}
+function gcwBoot28(){if(!GCW28.whs.length)api('/rest/v1/warehouses?select=id,name,active&order=is_default.desc,name').then(function(r){GCW28.whs=(r||[]).filter(function(w){return w&&w.active!==false});gcwPaint28()}).catch(function(){});
+ if(!GCW28.loaded)rpc('cust_default_warehouse',{}).then(function(r){var p=gcwParse28(r);GCW28.id=p.id;GCW28.name=p.name;GCW28.active=p.active;GCW28.defName=p.defName;GCW28.own=p.own;GCW28.usedNow=p.usedNow;GCW28.loaded=true;GCW28.err='';gcwPaint28()}).catch(function(e){var t=String((e&&e.message)||e||'');GCW28.loaded=true;GCW28.err=/pgrst202|does not exist|schema cache|could not find/i.test(t)?'قراءة إعداد مخزن العميل مش متاحة على السيرفر دلوقتي، كلّم المسؤول':t;gcwPaint28()});
+ return gcwPaint28()}
+A.gcwsave28=function(){var sel=document.getElementById('gcw28sel');if(!sel)return;var v=String(sel.value||'');
+ GCW28.err='';GCW28.msg='جاري الحفظ...';gcwPaint28();
+ rpc('admin_set_default_customer_warehouse',{p_id:v}).then(function(r){var p=gcwParse28(r);GCW28.id=p.id||v;GCW28.name=p.name||gcwName28(v);GCW28.active=p.active;GCW28.msg='اتحفظ مخزن تطبيق العميل';GCW28.err='';gcwPaint28();try{render()}catch(e){}}).catch(function(e){var t=String((e&&e.message)||e||'');var m;
+  if(/bad_id/i.test(t))m='المخزن المختار غير صحيح';
+  else if(/unknown_warehouse/i.test(t))m='المخزن ده مش موجود';
+  else if(/not_authorized|not_allowed|permission/i.test(t))m='مش مسموح';
+  else if(/pgrst202|does not exist|schema cache|could not find/i.test(t))m='الحفظ مش متاح على السيرفر دلوقتي، كلّم المسؤول';
+  else m=t||'مش قادر يحفظ';
+  GCW28.msg='';GCW28.err=m;gcwPaint28()})};
+function gcwBox28(){return '<div class="box"><b>مخزن تطبيق العميل (لكل العملاء)</b><label class="lbl">المخزن اللي العميل بيشتري منه ويشوف مخزونه</label><select id="gcw28sel"></select><div class="mut" id="gcw28sum" style="font-size:12px;margin-top:6px;line-height:1.9"></div><div class="mut" style="font-size:12px;margin-top:6px">ده مخزن تطبيق العميل لكل العملاء. لو العميل ليه مخزن خاص في كارت العميل، مخزنه الخاص بيكسب. ولو مفيش، بيتبع المخزن ده.</div><div class="mut" id="gcw28msg" style="font-size:12px;margin-top:4px"></div></div>'}
+var vc28=vCust;vCust=function(){var h=vc28();if(!can53('customers.manage'))return h;var a='<div class="page"><div class="row"><div class="box sp"';var i=h.indexOf(a);if(i<0)return h;
+ setTimeout(function(){try{gcwBoot28()}catch(e){}},0);
+ return h.slice(0,i+18)+gcwBox28()+h.slice(i+18)};
+/* patch30: optional warehouse on returns, stock adjustment and loss (falls back when the wh function is missing) */
+var WH30={names:{ret:['post_return_wh','post_return'],adj:['stock_adjust_wh','stock_adjust']},ret:''};
+var ADJ30=null;
+function whList30(){var l=(window.__WH&&window.__WH.list)||[];return l.filter(function(w){return w&&w.active!==false})}
+function whDef30(){var l=whList30();var d=l.filter(function(w){return w.is_default||w.d})[0]||l[0];return d?String(d.id):''}
+function whCur30(){return String((window.__WH&&window.__WH.id)||'')||whDef30()}
+function whBox30(id,label){var l=whList30();if(!l.length)return '';var cur=String(whCur30());
+ return '<label class="lbl">'+label+'</label><select id="'+id+'">'+l.map(function(w){return '<option value="'+esc(w.id)+'"'+(String(w.id)===cur?' selected':'')+'>'+esc(w.name)+'</option>'}).join('')+'</select>'}
+function whVal30(id){var e=document.getElementById(id);return e?String(e.value||''):''}
+function whMiss30(e){var m=String((e&&e.message)||e||'');return /pgrst202|could not find the function|does not exist|schema cache/i.test(m)}
+/* the shipped cwh114 wrapper rewrites the plain names to the _wh ones; blank __WH.id for the one call so the
+   plain function really is called (no p_wh) when the wh function is missing on the server */
+function whPlain30(fn,body){var w=window.__WH;var old=w?w.id:null;try{if(w)w.id=''}catch(e){}
+ var pr;try{pr=rpc(fn,body)}catch(e){try{if(w)w.id=old}catch(x){}throw e}
+ setTimeout(function(){try{if(w)w.id=old}catch(e){}},0);return pr}
+WH30.dead={};
+function whCall30(kind,plain,wh,body){var nm=WH30.names[kind];if(WH30.dead[kind])return whPlain30(nm[1],plain);
+ if(!wh)return rpc(nm[1],plain);
+ return rpc(nm[0],body(wh)).catch(function(e){if(whMiss30(e)){WH30.dead[kind]=1;return whPlain30(nm[1],plain)}throw e})}
+/* returns: warehouse row in the return form, wh-aware save when a warehouse is chosen */
+var rf30=returnForm53;returnForm53=function(){var h=rf30();if(!h)return h;return h.replace('<div class="box"><label class="lbl">','<div class="box">'+whBox30('retwh30','المخزن اللي المرتجع يتسجل عليه')+'<label class="lbl">')};
+var rs30=A.retsave53;A.retsave53=function(){try{WH30.ret=whVal30('retwh30')}catch(e){WH30.ret=''}return rs30.apply(this,arguments)};
+/* adjustment: a small sheet instead of the two prompts, with a warehouse picker */
+A.stockdialog53=function(d){if(!can53('stock.adjust'))return;var p=ST.prods.filter(function(x){return String(x.id)===String(d.id)})[0];if(!p)return;ADJ30={pid:p.id,name:p.name};render()};
+A.adjclose30=function(){ADJ30=null;render()};
+A.adjsave30=function(){var a=ADJ30;if(!a)return;var v=Number(val('adjd30'));if(!Number.isInteger(v)||!v){toast('اكتب فرق صحيح غير صفر');return}
+ var wh=whVal30('adjwh30');var plain={p_pid:a.pid,p_delta:v,p_type:'adjustment',p_note:'تسوية مخزون'};
+ whCall30('adj',plain,wh,function(w){return {p_pid:a.pid,p_delta:v,p_type:'adjustment',p_note:'تسوية مخزون',p_wh:w}}).then(function(){ADJ30=null;toast('تمت التسوية');return loadAll()}).then(render).catch(function(e){toast(tr((e&&e.message)||e))})};
+function adjSheet30(){return '<div class="sheet" data-a="adjclose30"><div data-stop="1"><h2 style="margin-top:0">تسوية مخزون</h2><div class="mut">'+esc(ADJ30.name)+'</div>'+whBox30('adjwh30','المخزن')+'<label class="lbl">فرق المخزون بالقطعة (موجب إضافة / سالب خصم)</label><input id="adjd30" inputmode="numeric" placeholder="مثال: 5 أو -3"><div class="mut" style="margin-top:8px">التسوية بتتسجل على المخزن المختار. لو الدالة المشغلة للمخزن مش متاحة على السيرفر، بتتسجل على المخزن الافتراضي زي الأول.</div><div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost sp" data-a="adjclose30">إلغاء</button><button class="btn am sp" data-a="adjsave30">تسجيل التسوية</button></div></div></div>'}
+var rd30=render;render=function(){var out=rd30.apply(this,arguments);try{if(ADJ30&&!document.getElementById('adj30')){var app=document.querySelector('.app');if(app){var b=document.createElement('div');b.id='adj30';b.innerHTML=adjSheet30();app.appendChild(b)}}}catch(e){}return out};
+/* loss: capture the picker value at save time (the sheet re-renders while saving) */
+var ls30=A.losssave;A.losssave=function(){try{var e=document.getElementById('losswh30');WH30.loss=e?String(e.value||''):''}catch(x){WH30.loss=''}return ls30.apply(this,arguments)};
+/* one rpc gate: only redirect when a warehouse is actually chosen */
+var rpc30=rpc;rpc=function(f,b){
+ if((f==='stock_adjust'||f==='stock_adjust_wh')&&b&&Number(b.p_delta)<0){var lwh=WH30.loss||window.__WH30L||'';WH30.loss='';
+  if(lwh){if(WH30.dead.dmg)return rpc30(f,b);
+   var dmg={p_pid:b.p_pid,p_pcs:Math.abs(Number(b.p_delta)||0),p_note:String(b.p_note||''),p_wh:lwh};
+   return rpc30('post_damage_wh',dmg).catch(function(e){if(whMiss30(e)){WH30.dead.dmg=1;return rpc30(f,b)}throw e})}}
+ if(f==='post_return'&&WH30.ret){var w1=WH30.ret;WH30.ret='';var nm1=WH30.names.ret;
+  if(WH30.dead.ret)return whPlain30(nm1[1],b);
+  return rpc(nm1[0],{p:b,p_wh:w1}).catch(function(e){if(whMiss30(e)){WH30.dead.ret=1;return whPlain30(nm1[1],b)}throw e})}
+ return rpc30(f,b)};
 boot().then(function(){return lcBoot()}).then(render);window.window.__MK={};try{window.__CAN80=can80}catch(e){}try{window.__CAN53=can53}catch(e){}try{window.__MK.render=render}catch(e){}try{window.__MK.rrHead=rrHead}catch(e){}try{window.__MK.esc=esc}catch(e){}try{window.__MK.n=n}catch(e){}try{window.__MK.api=api}catch(e){}try{window.__MK.toast=toast}catch(e){}try{window.__MK.X=X}catch(e){}try{window.__MK.ST=ST}catch(e){}try{window.__MK.A=A}catch(e){}try{window.__MK.RR=RR}catch(e){}try{window.__MK.rpc=rpc}catch(e){}try{window.__MK.loadAll=loadAll}catch(e){}try{window.__MK.loadRR=loadRR}catch(e){}try{window.__MK.vUsers=vUsers}catch(e){}try{window.__MK.vRep=vRep}catch(e){}try{window.__MK.inlineWindow69=inlineWindow69}catch(e){}window.__MKREADY=1;
 })();
 </script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=70;
@@ -10323,11 +10403,11 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   function paint(){
    var sel=document.getElementById('cw155sel');if(!sel)return;
    var v=S.cur||'';
-   sel.innerHTML='<option value="">الافتراضي (مخزن المحل)</option>'+whs().map(function(w){
+   var gl=(window.__GCW28&&window.__GCW28.label)?window.__GCW28.label():'مخزن المحل';sel.innerHTML='<option value="">حسب الإعداد العام ('+gl+')</option>'+whs().map(function(w){
     return '<option value="'+e5(w.id)+'"'+(String(w.id)===String(v)?' selected':'')+'>'+e5(w.name)+'</option>';
    }).join('');
    var m=document.getElementById('cw155msg');
-   if(m)m.innerHTML=e5(S.err||S.msg||'الفاضي = مخزن المحل الافتراضي. طلبات العميل وحسابها على المخزن ده.');
+   if(m)m.innerHTML=e5(S.err||S.msg||('الفاضي = يتبع الإعداد العام ('+gl+'). طلبات العميل وحسابها على المخزن ده.'));
   }
   function load(lid){
    if(S.pid===String(lid))return paint();
@@ -11327,5 +11407,39 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   setInterval(function(){try{place()}catch(e){}},600);
  }catch(e){}
 })();
+</script>
+<script id="whkeep29">
+/* patch29: the invoice warehouse picker must not vanish while the list reloads */
+(function(){try{
+ var w95=window.whSel95;if(typeof w95!=='function'||w95.__keep29)return;
+ var keep=function(){var h='';try{h=w95()||''}catch(e){h=''}
+  if(h){try{window.__WHH98=h}catch(e){}return h}
+  var c=window.__WHH98||'';var cur=(window.__WH&&window.__WH.id)||'';
+  if(c){c=c.replace(/ selected/g,'');if(cur){c=c.replace('value="'+cur+'"','value="'+cur+'" selected')}return c}
+  return '<div class="box" style="padding:10px;display:flex;gap:8px;align-items:center"><span class="mut" style="font-size:13px;white-space:nowrap">المخزن</span><select id="whinv98" disabled style="margin:0;flex:1;min-width:0;min-height:42px"><option>جاري تحميل المخازن...</option></select></div>'};
+ keep.__keep29=1;window.whSel95=keep;
+}catch(e){}})();
+</script>
+<script id="whloss30">
+/* patch31: warehouse picker for the loss sheet; the loss stock move goes to post_damage_wh, else the plain stock_adjust */
+(function(){try{
+ function whs(){var l=(window.__WH&&window.__WH.list)||[];return l.filter(function(w){return w&&w.active!==false})}
+ function cur(){var l=whs();var d=l.filter(function(w){return w.is_default||w.d})[0]||l[0];return String((window.__WH&&window.__WH.id)||(d?d.id:''))}
+ function inject(){try{
+  if(document.getElementById('losswh30'))return;
+  var inp=document.querySelector('[data-ch="lossq:1"]');if(!inp)return;
+  var l=whs();if(!l.length)return;
+  var c=cur();var w=document.createElement('div');w.id='losswh30wrap';
+  w.innerHTML='<label class="lbl">المخزن</label><select id="losswh30">'+l.map(function(x){return '<option value="'+String(x.id)+'"'+(String(x.id)===c?' selected':'')+'>'+String(x.name||'')+'</option>'}).join('')+'</select>';
+  var sl=w.querySelector('select');if(sl){window.__WH30L=sl.value;sl.addEventListener('change',function(){window.__WH30L=this.value})}
+  var lbl=inp.previousElementSibling;
+  if(lbl&&lbl.parentNode){lbl.parentNode.insertBefore(w,lbl)}else if(inp.parentNode){inp.parentNode.insertBefore(w,inp)}
+ }catch(e){}}
+ setInterval(inject,400);
+ function err30(m){try{window.__MK_ST.err=m;if(window.__MK&&window.__MK.render)window.__MK.render()}catch(e){}}
+ var A=window.__MK_A;if(A&&A.losssave&&!A.losssave.__w30){var ls=A.losssave;
+  A.losssave=function(){try{var e=document.getElementById('losswh30');window.__WH30LOSS=e?String(e.value||''):''}catch(x){window.__WH30LOSS=''}return ls.apply(this,arguments)};
+  A.losssave.__w30=1}
+}catch(e){}})();
 </script>
 </body></html>
