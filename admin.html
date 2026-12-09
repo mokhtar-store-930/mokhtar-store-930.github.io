@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=overlays-content"><title>اورفكس</title><style>body{margin:0}.app{--g1:#0a0c26;--g2:#1e2380;--g3:#3b43e0;--am:#f59e0b;--am2:#22d3ee;--cream:#f4f6fc;--ink:#14231d;--mut:#6b7a73;--line:#d3d6ea;
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><script id="cold166">(function(){try{var p=String(location.pathname||"");if(/rep\.html$/i.test(p))return;var ks=["mk_asess","mk_aat","mk_sess","zz_sess"];for(var i=0;i<ks.length;i++){try{localStorage.removeItem(ks[i])}catch(e){}try{sessionStorage.removeItem(ks[i])}catch(e){}}}catch(e){}})();</script><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=overlays-content"><title>اورفكس</title><style>body{margin:0}.app{--g1:#0a0c26;--g2:#1e2380;--g3:#3b43e0;--am:#f59e0b;--am2:#22d3ee;--cream:#f4f6fc;--ink:#14231d;--mut:#6b7a73;--line:#d3d6ea;
 font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;direction:rtl;background:var(--cream);color:var(--ink);min-height:100vh;max-width:520px;margin:0 auto;position:relative;padding-bottom:84px;font-size:15px;line-height:1.5}
 .app *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 .app :where(button){font:inherit;cursor:pointer;border:0;background:none;color:inherit}
@@ -11797,6 +11797,277 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    var el=document.getElementById('supf163');
    if(el&&el.style.display==='block')close();
   },true);
+ }catch(e){}
+})();
+</script>
+
+<script id="patch164">
+/* patch164: transfer screen sits inside the normal shell, under the app bar, so the menu stays usable */
+(function(){
+ try{
+  if(window.__WHT62)return; window.__WHT62=1;
+  function place(){
+   try{
+    var el=document.getElementById('whtr');
+    if(!el)return;
+    var t=document.querySelector('.top');
+    var h=t?Math.round(t.getBoundingClientRect().height):0;
+    el.style.top=(h>0?h:0)+'px';
+    el.style.zIndex='30';
+    el.style.paddingTop='10px';
+    el.style.paddingBottom='calc(96px + env(safe-area-inset-bottom))';
+   }catch(e){}
+  }
+  var W=window.__WHT;
+  if(W&&typeof W.open==='function'&&!W.__q164){
+   var _o=W.open;
+   W.open=function(){
+    var r=_o.apply(this,arguments);
+    place();setTimeout(place,60);setTimeout(place,300);setTimeout(place,900);
+    return r;
+   };
+   W.__q164=1;
+  }
+  var _c=W&&W.close;
+  if(typeof _c==='function'&&!W.__qc164){
+   W.close=function(){var r=_c.apply(this,arguments);try{var el=document.getElementById('whtr');if(el)el.style.display='none'}catch(e){}return r};
+   W.__qc164=1;
+  }
+  window.addEventListener('resize',place);
+  document.addEventListener('click',function(){setTimeout(place,40)},true);
+  try{
+   var st=document.createElement('style');st.id='whtr62';
+   st.textContent='#whtr{z-index:30!important}#whtr .page{max-width:760px;margin:0 auto}';
+   (document.head||document.documentElement).appendChild(st);
+  }catch(e){}
+ }catch(e){}
+})();
+</script>
+
+<script id="patch165">
+/* patch165: the team tab leads with the add-employee form, and the users tab gets an add-employee button */
+(function(){
+ try{
+  if(window.__TEAM165)return; window.__TEAM165=1;
+  function ST(){return (window.__MK&&window.__MK.ST)||{}}
+  function AA(){return window.__MK_A||(window.__MK&&window.__MK.A)||window.A}
+  function isAdmin(){var r=ST().role;return r==='admin'||r==='manager'}
+  var busy=false;
+  function fixTeam(){
+   try{
+    var em=document.getElementById('r_email');
+    if(!em)return;
+    var form=em.closest?em.closest('.page'):null;
+    if(!form)return;
+    var wrap=form.parentElement;
+    if(wrap&&wrap.firstElementChild!==form)wrap.insertBefore(form,wrap.firstElementChild);
+    if(!document.getElementById('teamhint165')){
+     var h=document.createElement('div');
+     h.id='teamhint165';
+     h.className='box';
+     h.style.cssText='background:#eef0ff;border:1px solid #d6daf7;margin-bottom:10px';
+     h.innerHTML='<b>إضافة موظف جديد</b><div class="mut" style="font-size:12px;margin-top:4px">اختار الوظيفة، اكتب الاسم والإيميل وكلمة السر، واضغط إضافة. الموظف بيدخل بعدها بإيميله من شاشة الدخول.</div>';
+     form.insertBefore(h,form.firstChild?form.firstChild.nextSibling:null);
+    }
+   }catch(e){}
+  }
+  function fixUsers(){
+   try{
+    if(!isAdmin())return;
+    if(document.getElementById('addemp165'))return;
+    var pg=document.querySelector('.app .page');
+    if(!pg)return;
+    var b=document.createElement('button');
+    b.id='addemp165';b.type='button';b.className='btn am';
+    b.textContent='+ إضافة موظف';
+    b.style.cssText='margin-bottom:10px';
+    b.addEventListener('click',function(e){
+     try{e.preventDefault();e.stopPropagation()}catch(x){}
+     var a=AA();if(a&&a.xgo)a.xgo({v:'rep'});
+     setTimeout(function(){try{var em=document.getElementById('r_email');if(em){em.scrollIntoView({block:'center'});em.focus()}}catch(x){}},500);
+    });
+    pg.insertBefore(b,pg.firstChild);
+   }catch(e){}
+  }
+  function tick(){
+   if(busy)return; busy=true;
+   try{
+    var tab=ST().tab;
+    if(tab==='rep')fixTeam();
+    else if(tab==='users')fixUsers();
+   }catch(e){}
+   setTimeout(function(){busy=false},60);
+  }
+  try{
+   var app=document.querySelector('.app');
+   if(app)new MutationObserver(function(){setTimeout(tick,20)}).observe(app,{childList:true,subtree:false});
+   document.addEventListener('click',function(){setTimeout(tick,80)},true);
+  }catch(e){}
+  setTimeout(tick,1500);
+  setInterval(function(){try{if(ST().tab==='users'&&!document.getElementById('addemp165'))tick()}catch(e){}},1500);
+ }catch(e){}
+})();
+</script>
+
+<script id="patch166">
+/* patch166: admin «تم التسليم» calls admin_deliver_order (invoice + warehouse stock + customer balance) and shows the numbers it returns */
+(function(){
+ try{
+  if(window.__DLV166)return; window.__DLV166=1;
+  var RES166={},LAST166=null;
+  function MK(){return window.__MK||{}}
+  function S(){return (MK().ST)||{}}
+  function api(p,o){var f=MK().api;if(!f)throw new Error('no_api');return f(p,o)}
+  function ord(id){var l=(S().orders||[]);for(var i=0;i<l.length;i++){if(String(l[i].id)===String(id))return l[i]}return null}
+  function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function nn(x){try{return Number(x||0).toLocaleString('ar-EG-u-nu-latn',{maximumFractionDigits:2})}catch(e){return String(x||0)}}
+  function has(x){return x!==undefined&&x!==null&&x!==''}
+  function msg(s){s=String(s||'');
+   if(/not allowed|42501|permission denied|row-level security/i.test(s))return 'الحساب اللي داخل مش مسموح له يسجل التسليم. كلم الإدارة.';
+   if(/order not found/i.test(s))return 'الطلب مش موجود. حدّث الصفحة وجرّب تاني.';
+   if(/cancelled or returned/i.test(s))return 'الطلب ملغي أو مرتجع، مينفعش يتسجل تسليم.';
+   if(/order_total_missing/i.test(s))return 'إجمالي الطلب ناقص، مينفعش تتولد فاتورة. راجع الطلب الأول.';
+   if(/paid_over_total/i.test(s))return 'المبلغ المدفوع أكبر من إجمالي الطلب.';
+   if(/credit_limit_exceeded/i.test(s))return 'حد الآجل بتاع العميل اتعدّى. راجع الحساب أو خلي الطلب كاش.';
+   if(/not assigned|wh_first/i.test(s))return 'الطلب مش مسند لمندوب، أو لسه مااتأكدش استلامه من المخزن.';
+   if(/date\/time|invalid input syntax|out of range/i.test(s))return 'مش قادر أسجل استلام الفاتورة من المخزن، جرّب تاني.';
+   if(/PGRST202|Could not find|schema cache|does not exist/i.test(s))return 'خدمة تسجيل التسليم مش متاحة دلوقتي. كلم الإدارة.';
+   return 'مش قادر أسجل التسليم دلوقتي، جرّب تاني.'}
+  function log(t,s){try{console.warn('[orvix] '+t,String(s))}catch(e){}}
+  function rp(f,b){return api('/rest/v1/rpc/'+f,{method:'POST',body:b||{}})}
+  function boom(s){var er=new Error(msg(s));er.__ar=msg(s);return er}
+  function notFound(s){return /PGRST202|Could not find|schema cache|does not exist|404/i.test(String(s||''))}
+
+  /* admin_deliver_order returns: ok, already, order_id, status, invoice, total, paid, due, warehouse, rep_custody, moves_moved */
+  function nums(res,o){
+   if(!res||typeof res!=='object')return {inv:(o&&o.invoice_no)||null,total:null,paid:null,due:null,cust:null,already:false};
+   return {inv:has(res.invoice)?res.invoice:((o&&o.invoice_no)||null),
+     total:has(res.total)?res.total:null,
+     paid:has(res.paid)?res.paid:null,
+     due:has(res.due)?res.due:null,
+     cust:has(res.rep_custody)?res.rep_custody:null,
+     already:res.already===true};
+  }
+  function line(res,o){
+   var v=nums(res,o);
+   if(!v.inv&&v.cust===null&&v.paid===null&&v.due===null)return '';
+   var h='';
+   if(v.inv)h='فاتورة '+esc(v.inv);
+   if(v.cust!==null&&Number(v.cust)>0)h+=(h?' • ':'')+'عهدة المندوب '+nn(v.cust)+' ج';
+   if(v.paid!==null&&Number(v.paid)>0)h+=(h?' • ':'')+'اتدفع '+nn(v.paid)+' ج';
+   if(v.due!==null&&Number(v.due)>0)h+=(h?' • ':'')+'المتبقي '+nn(v.due)+' ج';
+   if(!h&&v.total!==null)h='فاتورة '+esc(v.inv)+' • الإجمالي '+nn(v.total)+' ج';
+   return h;
+  }
+  function title(res){return (res&&res.already===true)?'التسليم كان متسجل قبل كده':'تم التسليم وسجلت العملية'}
+  function banner(){
+   var res=LAST166&&LAST166.res,o=LAST166&&LAST166.o;
+   var t=line(res,o);if(!t)return;
+   if(document.getElementById('dlv166res'))return;
+   var box=document.createElement('div');
+   box.id='dlv166res';
+   box.className='box';
+   box.style.cssText='margin:10px 12px;border:1px solid #16a34a;background:#f0fdf4';
+   box.innerHTML='<div style="font-weight:800;color:#166534">'+title(res)+'</div>'+
+     '<div style="color:#166534;font-weight:700;margin-top:4px">'+t+'</div>'+
+     '<div style="margin-top:8px"><button type="button" class="btn ghost" id="dlv166ok">تمام</button></div>';
+   var app=document.querySelector('.app');
+   if(app){var top=app.querySelector('.top');if(top&&top.parentNode===app)app.insertBefore(box,top.nextSibling);else app.insertBefore(box,app.firstChild)}
+   var bt=document.getElementById('dlv166ok');
+   if(bt)bt.addEventListener('click',function(){LAST166=null;try{box.remove()}catch(e){}});
+  }
+  function paint(){
+   try{
+    banner();
+    var app=document.querySelector('.app');if(!app)return;
+    var boxes=app.querySelectorAll('.box');
+    for(var i=0;i<boxes.length;i++){
+     var bx=boxes[i],h=bx.querySelector('.row > b.sp');
+     if(!h)continue;
+     var txt=String(h.textContent||''),id=txt.split(' - ')[0].trim();
+     if(!id||id.length>40)continue;
+     var o=ord(id),r=RES166[String(id)]||null,t=line(r,o);
+     var el=bx.querySelector('.dlv166line');
+     if(!t){if(el)el.remove();continue}
+     if(!el){el=document.createElement('div');el.className='dlv166line';el.style.cssText='color:#166534;font-weight:700;margin-top:4px';var hr=bx.querySelector('.hr');if(hr&&hr.parentNode===bx)bx.insertBefore(el,hr);else bx.appendChild(el)}
+     if(el.textContent!==t)el.textContent=t;
+    }
+   }catch(e){}
+  }
+  try{var ro=new MutationObserver(function(){paint()});var ap=document.querySelector('.app');if(ap)ro.observe(ap,{childList:true,subtree:true})}catch(e){}
+  setInterval(paint,1200);
+
+  /* fallback while admin_deliver_order is not installed yet: the rep path */
+  function repPath(id,o,paid,wid){
+   var p=Promise.resolve();
+   if(!(o&&o.wh_received_at))p=rp('rep_wh_received',{p_id:id}).catch(function(e){
+     var s=String((e&&e.message)||e||'');log('rep_wh_received',s);throw boom(s)});
+   return p.then(function(){
+    return rp('rep_set_status_v2',{p_id:id,p_status:'delivered',p_paid:paid,p_wh:wid}).catch(function(e){
+     var s=String((e&&e.message)||e||'');log('rep_set_status_v2',s);
+     if(notFound(s))return rp('rep_set_status',{p_id:id,p_status:'delivered',p_paid:paid}).catch(function(e2){
+        var s2=String((e2&&e2.message)||e2||'');log('rep_set_status',s2);throw boom(s2)});
+     throw boom(s)});
+   });
+  }
+  function deliver(id){
+   var o=ord(id),wid=(o&&o.warehouse_id)||null,paid=-1;
+   if(o&&o.pay==='credit'){var c=Number(o.collected||0);paid=c>0?c:-1}
+   return rp('admin_deliver_order',{p_id:id,p_paid:paid,p_wh:wid}).catch(function(e){
+     var s=String((e&&e.message)||e||'');log('admin_deliver_order',s);
+     if(notFound(s))return repPath(id,o,paid,wid);
+     throw boom(s);
+   }).then(function(res){return {res:res||null,o:o}});
+  }
+  function go(id){
+   var x=S();
+   if(x.busy)return Promise.resolve(null);
+   x.busy=true;x.err='';
+   return deliver(id).then(function(r){
+     x.busy=false;
+     var v=nums(r.res,r.o);
+     RES166[String(id)]={invoice:v.inv,total:v.total,paid:v.paid,due:v.due,cust:v.cust,already:v.already};
+     LAST166={res:r.res,o:r.o,id:id};
+     try{if(MK().toast)MK().toast((v.already?'كان متسجل قبل كده • ':'')+(line(r.res,r.o)||'تم التسليم'))}catch(e){}
+     var fin=function(){try{MK().render&&MK().render()}catch(e){};setTimeout(paint,0);setTimeout(paint,300)};
+     try{if(MK().loadAll)return MK().loadAll().then(fin,fin)}catch(e){}
+     fin();
+     return null;
+   }).catch(function(er){
+     x.busy=false;
+     x.err=(er&&(er.__ar||er.message))||'مش قادر أسجل التسليم دلوقتي، جرّب تاني.';
+     try{MK().render&&MK().render()}catch(e){}
+     return null;
+   });
+  }
+  window.__ORD166GO=go;
+  window.__DLV166RES=RES166;
+
+  var A=MK().A; if(!A)return;
+  var st0=A.st;
+  if(typeof st0==='function')A.st=function(d){ if(d&&d.v==='delivered'){go(d.id);return} return st0.apply(this,arguments) };
+  var dl0=A.deliver;
+  if(typeof dl0==='function')A.deliver=function(d){ if(d&&d.id){go(d.id);return} return dl0.apply(this,arguments) };
+  var o0=window.__ORD;
+  if(typeof o0==='function')window.__ORD=function(id,f){ if(f&&f.status==='delivered')return go(id); return o0.apply(this,arguments) };
+ }catch(e){}
+})();
+</script>
+
+<script id="patch167">
+/* patch167: a date that is missing or unreadable shows «—», never "Invalid Date" */
+(function(){
+ try{
+  if(window.__DT167)return; window.__DT167=1;
+  function wrap(name){
+   try{
+    var orig=Date.prototype[name];
+    if(typeof orig!=='function'||orig.__dt167)return;
+    var f=function(){try{if(isNaN(this.getTime()))return '—'}catch(e){return '—'}return orig.apply(this,arguments)};
+    f.__dt167=1;Date.prototype[name]=f;
+   }catch(e){}
+  }
+  wrap('toLocaleString');wrap('toLocaleDateString');wrap('toLocaleTimeString');
  }catch(e){}
 })();
 </script>
