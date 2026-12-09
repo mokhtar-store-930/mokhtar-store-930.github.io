@@ -4824,6 +4824,123 @@ function gcwBtn33(h){if(!h)return h;var b='<button class="btn am" data-a="gcwope
 var vctl33=typeof vCtl==='function'?vCtl:null;
 if(vctl33){vCtl=function(){return gcwBtn33(vctl33.apply(this,arguments))}}
 var vc33b=vCust;vCust=function(){return gcwBtn33(vc33b.apply(this,arguments))};
+
+/* ===== patch169 ===== */
+/* patch169: delete guard, budget actions, slot + banner write checks, print formats, list refresh */
+(function(){
+ try{
+  function E169(m){try{ST.err=m;render()}catch(e){}}
+  function reloadBans169(){return api('/rest/v1/banners?select=*&order=sort,id').then(function(r){ST.banners=r||[];return ST.banners})}
+  /* 1) حذف الصنف: ممنوع لو عليه حركة أو رصيد في أي مخزن */
+  A.xdelprod=function(d){
+   var p=(ST.prods||[]).filter(function(x){return String(x.id)===String(d.id)})[0];
+   if(!p||ST.busy)return;
+   ST.busy=true;ST.err='';render();
+   var idq=encodeURIComponent(String(p.id));
+   Promise.all([
+    api('/rest/v1/stock_moves?product_id=eq.'+idq+'&select=id&limit=1'),
+    api('/rest/v1/product_stock?product_id=eq.'+idq+'&select=qty&limit=50')
+   ]).then(function(r){
+    var mv=(r&&r[0])||[],stk=((r&&r[1])||[]).filter(function(x){return Number(x.qty||0)!==0});
+    ST.busy=false;
+    if(mv.length||stk.length||Number(p.stock||0)!==0){E169('الصنف عليه حركات ومينفعش يتمسح، وقّفه بدل ما تمسحه');return}
+    var typed=null;try{typed=prompt('للتأكيد اكتب اسم الصنف زي ما هو مكتوب:\n'+p.name)}catch(e){typed=null}
+    if(typed===null)return;
+    if(String(typed).trim()!==String(p.name).trim()){E169('الاسم مش مطابق، فممسحناش الصنف');return}
+    ST.busy=true;render();
+    api('/rest/v1/products?id=eq.'+idq,{method:'DELETE'}).then(function(){
+     ST.busy=false;ST.prods=(ST.prods||[]).filter(function(x){return String(x.id)!==String(p.id)});ST.err='';render();toast('تم حذف الصنف')
+    }).catch(function(e){
+     ST.busy=false;var m=String((e&&e.message)||e);
+     E169(/23503|foreign key|violates/i.test(m)?'الصنف عليه حركات ومينفعش يتمسح، وقّفه بدل ما تمسحه':'تعذّر حذف الصنف، جرّب تاني')
+    })
+   }).catch(function(){ST.busy=false;E169('مقدرتش أتأكد إن الصنف ملهوش حركات، فممسحناهش. جرّب تاني')});
+  };
+  /* 4) احسب اللحظة دي — بنمسك الكليك في الكابتشر عشان الهاندلر القديم ميشتغلش */
+  document.addEventListener('click',function(e){
+   var t=(e.target&&e.target.closest)?e.target.closest('[data-a="bgset"],[data-a="bgreset"]'):null;
+   if(!t)return;
+   e.preventDefault();e.stopPropagation();
+   var act=t.getAttribute('data-a');
+   try{
+    if(act==='bgreset'){X.bgt=null;ST.err='';render();return}
+    var el=document.getElementById('bg_t'),v=el?String(el.value||'').trim():'';
+    if(!v){E169('اختار التاريخ والوقت الأول');return}
+    var dt=new Date(v);
+    if(isNaN(dt.getTime())){E169('الوقت مش مظبوط، جرّب تاني');return}
+    X.bgt=dt.toISOString();ST.err='';render();
+   }catch(err){E169('تعذّر حساب اللحظة: '+String((err&&err.message)||err))}
+  },true);
+  /* 6) مواعيد التوصيل: نتأكد إن الصف اتكتب فعلًا */
+  A.xslotadd=function(){
+   var lbl=val('sl_lbl'),cap=parseInt(val('sl_cap'))||20;
+   if(!lbl){E169('اكتب المعاد');return}
+   ST.busy=true;ST.err='';render();
+   var SV=window.__SLSAVE;
+   Promise.resolve(typeof SV==='function'?SV({p_id:null,p_label:lbl,p_capacity:cap,p_active:true,p_sort:(ST.slots||[]).length+1}):null)
+    .then(function(){return api('/rest/v1/delivery_slots?select=*&order=sort,id')})
+    .then(function(rows){
+     ST.slots=rows||[];ST.busy=false;
+     var ok=(rows||[]).filter(function(x){return String(x.label||'').trim()===String(lbl).trim()}).length>0;
+     if(!ok){E169('المعاد متسجلش في القاعدة. جرّب تاني أو كلّم المسؤول.');return}
+     render();toast('تمت الإضافة')
+    }).catch(function(e){ST.busy=false;E169('تعذّر إضافة المعاد: '+String((e&&e.message)||e))});
+  };
+  /* 7) تنسيقات الطباعة: نقرا الاختيار الصح ونتأكد إنه اتكتب */
+  A.pcsave68=function(d){
+   if(ST.role!=='admin'||PC68.busy[d.id])return;
+   var el=document.querySelector('[data-pc68="'+String(d.id)+'"]');
+   var pend=PC68.edits[d.id];
+   var v=(pend&&pend!=='mixed')?pend:(el?el.value:'');
+   if(!v||v==='mixed'){toast('اختار مقاس الورق الأول');return}
+   var f={};Object.keys(PRINT_KEYS).forEach(function(k){f[k]=v});
+   PC68.edits[d.id]=v;PC68.busy[d.id]=true;render();
+   rpc('admin_set_user_print_preferences',{p_uid:d.id,p_formats:f}).then(function(){
+    return rpc('admin_print_preferences68').then(function(fm){
+     var got=(fm&&fm[d.id])||{},same=true;
+     Object.keys(PRINT_KEYS).forEach(function(k){if(got[k]!==v)same=false});
+     PC68.busy[d.id]=false;
+     if(!same){PC68.edits[d.id]=v;E169('الحفظ مترجعش من القاعدة. جرّب تاني أو كلّم المسؤول.');return}
+     PC68.formats[d.id]=f;if(ST.prof&&ST.prof.id===d.id)PRINT.mine=f;delete PC68.edits[d.id];render();toast('تم حفظ إعدادات طباعة المستخدم')
+    }).catch(function(){
+     PC68.formats[d.id]=f;if(ST.prof&&ST.prof.id===d.id)PRINT.mine=f;delete PC68.edits[d.id];PC68.busy[d.id]=false;render();toast('تم إرسال الحفظ')
+    })
+   }).catch(function(){PC68.busy[d.id]=false;E169('تعذر الحفظ. الإعداد القديم لم يتغير.')});
+  };
+  /* 8) البانرات بعد الحفظ */
+  A.saveban=function(){
+   var b=ST.ebn;if(!b)return;
+   var act=document.getElementById('b_act');
+   var v={title:val('b_title'),sub:val('b_sub'),image_url:val('b_img'),color:val('b_color')||'#1e2380',link_cat:val('b_cat'),link_url:val('b_url'),sort:parseInt(val('b_sort'))||0,active:!!(act&&act.checked)};
+   if(!v.title){E169('اكتب عنوان');return}
+   ST.busy=true;ST.err='';render();
+   var req=b.id?api('/rest/v1/banners?id=eq.'+encodeURIComponent(String(b.id)),{method:'PATCH',body:v}):api('/rest/v1/banners',{method:'POST',body:v});
+   req.then(reloadBans169).then(function(rows){
+    ST.busy=false;
+    var ok=(rows||[]).filter(function(x){return String(x.title||'').trim()===String(v.title).trim()}).length>0;
+    if(!ok){E169('البانر متحفظش في القاعدة. جرّب تاني.');return}
+    ST.ebn=null;render();toast('تم الحفظ')
+   }).catch(function(e){ST.busy=false;E169('تعذّر حفظ البانر: '+String((e&&e.message)||e))});
+  };
+  /* 8) تحديث القوائم بعد الجلسة */
+  window.__refresh169=function(){
+   try{var W=window.__WH;if(W&&typeof W.load==='function'&&!(W.list&&W.list.length)){W.loaded=false;W.load()}}catch(e){}
+   try{var U=window.__UN;if(U&&typeof U.load==='function'&&!(U.list&&U.list.length)){U.err='';U.loaded=false;U.load()}}catch(e){}
+   try{return loadExt().catch(function(){})}catch(e){return Promise.resolve()}
+  };
+  var _r169=render;
+  render=function(){
+   var out=_r169.apply(null,arguments);
+   try{
+    if(ST&&ST.sess&&ST.role){
+     if(!window.__sess169){window.__sess169=1;setTimeout(function(){try{window.__refresh169()}catch(e){}},400)}
+    }else{window.__sess169=0}
+   }catch(e){}
+   return out;
+  };
+  setTimeout(function(){try{window.__MK.loadAll=loadAll;window.__MK.loadExt=loadExt;window.__MK.refresh169=window.__refresh169}catch(e){}},0);
+ }catch(e){}
+})();
 boot().then(function(){return lcBoot()}).then(render);window.window.__MK={};try{window.__CAN80=can80}catch(e){}try{window.__CAN53=can53}catch(e){}try{window.__MK.render=render}catch(e){}try{window.__MK.rrHead=rrHead}catch(e){}try{window.__MK.esc=esc}catch(e){}try{window.__MK.n=n}catch(e){}try{window.__MK.api=api}catch(e){}try{window.__MK.toast=toast}catch(e){}try{window.__MK.X=X}catch(e){}try{window.__MK.ST=ST}catch(e){}try{window.__MK.A=A}catch(e){}try{window.__MK.RR=RR}catch(e){}try{window.__MK.rpc=rpc}catch(e){}try{window.__MK.loadAll=loadAll}catch(e){}try{window.__MK.loadRR=loadRR}catch(e){}try{window.__MK.vUsers=vUsers}catch(e){}try{window.__MK.vRep=vRep}catch(e){}try{window.__MK.inlineWindow69=inlineWindow69}catch(e){}window.__MKREADY=1;
 })();
 </script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=70;
@@ -9431,7 +9548,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
      +'<div class="row" style="border-top:1px solid #e6e9f6;margin-top:6px;padding-top:6px"><span class="sp">صافي الحركة (مبيعات − مشتريات − مصروفات)</span><b>'+money(netP)+' ج</b></div>'
      +'<div class="row mut"><span class="sp">داخل الخزينة</span><span>'+money(salesPaid+coll)+' ج</span></div>'
      +'<div class="row mut"><span class="sp">خارج الخزينة</span><span>'+money(buysPaid+exps+supPay+retCash)+' ج</span></div>'
-     +'<div class="mut" style="margin-top:8px;font-size:12px">محسوبة على مستندات الفترة (بدون الملغي): '+cnt(S.filter(function(x){return !x.cancelled}))+' بيع · '+cnt(B.filter(function(x){return !x.cancelled}))+' شراء · '+cnt(PA)+' سند · '+cnt(EX)+' مصروف · '+cnt(RE)+' مرتجع</div>'
+     +'<div class="mut" style="margin-top:8px;font-size:12px">محسوبة على مستندات الفترة (بدون الملغي): '+cnt(S.filter(function(x){return !x.cancelled}))+' بيع · '+cnt(B.filter(function(x){return !x.cancelled}))+' شراء · '+cnt(PA.filter(function(x){return !x.cancelled}))+' سند · '+cnt(EX.filter(function(x){return !x.cancelled}))+' مصروف · '+cnt(RE.filter(function(x){return !x.cancelled}))+' مرتجع</div>'
      +'</div>';
     var best=null,first=null;
     SH.forEach(function(s){
@@ -9446,8 +9563,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     var dInv=0;
     if(cutT!==Infinity&&Array.isArray(ST.mv)){var C=_pcost();ST.mv.forEach(function(m){if(tsv(m.created_at)>cutT)dInv+=Number(m.delta||0)*Number(C[m.product_id]||0)})}
     var inv=(ST.prods||[]).reduce(function(a,p){return a+Number(p.stock||0)*Number(p.cost||0)},0)-dInv;
-    var recv=tot(S,function(x){return x.cancelled?0:Number(x.total||0)-Number(x.paid||0)})-tot(PA,function(x){return x.kind==='c'?x.amount:0})-tot(RE,function(x){return x.kind==='s'&&x.refund!=='cash'?x.total:0});
-    var pay=tot(B,function(x){return x.cancelled?0:Number(x.total||0)-Number(x.paid||0)})-tot(PA,function(x){return x.kind==='s'?x.amount:0})-tot(RE,function(x){return x.kind==='c'?x.total:0});
+    var recv=tot(S,function(x){return x.cancelled?0:Number(x.total||0)-Number(x.paid||0)})-tot(PA,function(x){return x.kind==='c'?x.amount:0})-tot(RE,function(x){return (x.kind==='s'&&x.refund!=='cash'&&!x.cancelled)?x.total:0});
+    var pay=tot(B,function(x){return x.cancelled?0:Number(x.total||0)-Number(x.paid||0)})-tot(PA,function(x){return x.kind==='s'?x.amount:0})-tot(RE,function(x){return ((x.kind==='b'||x.kind==='c')&&!x.cancelled)?x.total:0});
     var assets=cash+inv+recv,net=assets-pay;
     var prov='نفس رقم رصيد الخزنة في كشف الخزنة'+(X.bgt?' لغاية '+esc(_loc(X.bgt).replace('T',' ')):'');
     out+='<div class="box" style="background:linear-gradient(135deg,#0a0c26,#1e2380);color:#fff"><div class="mut" style="color:#bfe9d8">صافي مركز الشركة</div><div class="total" style="color:#22d3ee;font-size:30px">'+n(net)+' ج</div><div class="mut" style="color:#bfe9d8">الأصول '+n(assets)+' − الخصوم '+n(pay)+'</div></div>';
