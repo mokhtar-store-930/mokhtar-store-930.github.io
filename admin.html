@@ -4774,6 +4774,52 @@ var rpc30=rpc;rpc=function(f,b){
   if(WH30.dead.ret)return whPlain30(nm1[1],b);
   return rpc(nm1[0],{p:b,p_wh:w1}).catch(function(e){if(whMiss30(e)){WH30.dead.ret=1;return whPlain30(nm1[1],b)}throw e})}
  return rpc30(f,b)};
+/* patch33: a clear button + sheet for the customer-app warehouse, and the list on every customer card */
+var GCW33={open:false};
+function gcwS33sum(){var a=[];
+ a.push('المخزن الحالي: '+(GCW28.id?esc(gcwLabel28()):'بدون إعداد (مخزن المحل الافتراضي)'));
+ if(GCW28.id&&!GCW28.active)a.push('المخزن ده مش شغال دلوقتي، اختار مخزن تاني.');
+ if(GCW28.defName&&(!GCW28.id||String(GCW28.defName)!==String(gcwLabel28())))a.push('مخزن المحل الافتراضي: '+esc(GCW28.defName));
+ if(GCW28.usedNow!==null)a.push('بيستخدمه دلوقتي: '+n(GCW28.usedNow)+' عميل.');
+ a.push(GCW28.own?('فيه '+n(GCW28.own)+' عميل عندهم مخزن خاص بيهم، ومخزنهم الخاص بيكسب على الإعداد العام.'):'مفيش عملاء ليهم مخزن خاص، كلهم بيتبعوا الإعداد العام.');
+ return a.join('<br>')}
+function gcwS33paint(){var sel=document.getElementById('gcwS33sel');if(!sel)return;
+ if(!GCW28.whs.length)GCW28.whs=gcwWhs28();
+ sel.innerHTML='<option value="">بدون إعداد (مخزن المحل الافتراضي)</option>'+(GCW28.whs||[]).map(function(w){return '<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>'}).join('');
+ sel.value=GCW28.id||'';
+ if(!sel.__g33){sel.__g33=1;sel.addEventListener('change',function(){try{A.gcwsave33()}catch(e){}})}
+ var m=document.getElementById('gcwS33msg');if(m)m.textContent=GCW28.err||GCW28.msg||(GCW28.loaded?'':'جاري التحميل...');
+ var s=document.getElementById('gcwS33sum');if(s)s.innerHTML=GCW28.loaded?gcwS33sum():''}
+A.gcwsave33=function(){var sel=document.getElementById('gcwS33sel');if(!sel)return;var v=String(sel.value||'');
+ GCW28.err='';GCW28.msg='جاري الحفظ...';gcwS33paint();
+ rpc('admin_set_default_customer_warehouse',{p_id:v}).then(function(r){var p=gcwParse28(r);
+  GCW28.id=p.id||v;GCW28.name=p.name||gcwName28(v);GCW28.active=p.active;GCW28.defName=p.defName||GCW28.defName;GCW28.own=p.own;GCW28.usedNow=p.usedNow;
+  GCW28.msg='اتحفظ مخزن تطبيق العميل';GCW28.err='';gcwS33paint();try{gcwPaint28()}catch(e){};try{render()}catch(e){}
+ }).catch(function(e){var t=String((e&&e.message)||e||'');var m;
+  if(/bad_id/i.test(t))m='المخزن المختار غير صحيح';
+  else if(/unknown_warehouse/i.test(t))m='المخزن ده مش موجود';
+  else if(/pgrst202|could not find the function|does not exist|schema cache/i.test(t))m='حفظ الإعداد مش متاح على السيرفر دلوقتي، كلّم المسؤول';
+  else if(/not allowed|not_authorized/i.test(t))m='مش مسموح';
+  else m=t;
+  GCW28.msg='';GCW28.err=m;gcwS33paint()})};
+A.gcwopen33=function(){GCW33.open=true;try{gcwBoot28()}catch(e){}render()};
+A.gcwclose33=function(){GCW33.open=false;render()};
+var rd33=render;render=function(){var out=rd33.apply(this,arguments);
+ try{if(GCW33.open&&!document.getElementById('gcw33sheet')){var app=document.querySelector('.app');
+  if(app){var b=document.createElement('div');b.id='gcw33sheet';
+   b.innerHTML='<div class="sheet" data-a="gcwclose33"><div data-stop="1"><h2 style="margin-top:0">مخزن تطبيق العميل</h2>'+
+    '<div class="mut" style="margin-bottom:6px">المخزن اللي العميل بيشتري منه ويشوف مخزونه. الاختيار ده لكل العملاء، ومخزن العميل الخاص في كارته بيكسب عليه.</div>'+
+    '<label class="lbl">المخزن</label><select id="gcwS33sel"></select>'+
+    '<div class="mut" id="gcwS33sum" style="font-size:12px;margin-top:6px;line-height:1.9"></div>'+
+    '<div class="mut" id="gcwS33msg" style="font-size:12px;margin-top:4px"></div>'+
+    '<div class="row" style="gap:8px;margin-top:12px"><button class="btn ghost sp" data-a="gcwclose33">إغلاق</button></div></div></div>';
+   app.appendChild(b);gcwS33paint()}}}catch(e){}
+ return out};
+var gp33=gcwPaint28;gcwPaint28=function(){var r=gp33.apply(this,arguments);try{gcwS33paint()}catch(e){}return r};
+function gcwBtn33(h){if(!h)return h;var b='<button class="btn am" data-a="gcwopen33" style="margin:0 0 10px">مخزن تطبيق العميل</button>';var i=h.indexOf('<div class="page">');if(i<0)return h;return h.slice(0,i+18)+b+h.slice(i+18)}
+var vctl33=typeof vCtl==='function'?vCtl:null;
+if(vctl33){vCtl=function(){return gcwBtn33(vctl33.apply(this,arguments))}}
+var vc33b=vCust;vCust=function(){return gcwBtn33(vc33b.apply(this,arguments))};
 boot().then(function(){return lcBoot()}).then(render);window.window.__MK={};try{window.__CAN80=can80}catch(e){}try{window.__CAN53=can53}catch(e){}try{window.__MK.render=render}catch(e){}try{window.__MK.rrHead=rrHead}catch(e){}try{window.__MK.esc=esc}catch(e){}try{window.__MK.n=n}catch(e){}try{window.__MK.api=api}catch(e){}try{window.__MK.toast=toast}catch(e){}try{window.__MK.X=X}catch(e){}try{window.__MK.ST=ST}catch(e){}try{window.__MK.A=A}catch(e){}try{window.__MK.RR=RR}catch(e){}try{window.__MK.rpc=rpc}catch(e){}try{window.__MK.loadAll=loadAll}catch(e){}try{window.__MK.loadRR=loadRR}catch(e){}try{window.__MK.vUsers=vUsers}catch(e){}try{window.__MK.vRep=vRep}catch(e){}try{window.__MK.inlineWindow69=inlineWindow69}catch(e){}window.__MKREADY=1;
 })();
 </script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=70;
@@ -11440,6 +11486,87 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  var A=window.__MK_A;if(A&&A.losssave&&!A.losssave.__w30){var ls=A.losssave;
   A.losssave=function(){try{var e=document.getElementById('losswh30');window.__WH30LOSS=e?String(e.value||''):''}catch(x){window.__WH30LOSS=''}return ls.apply(this,arguments)};
   A.losssave.__w30=1}
+}catch(e){}})();
+</script>
+<script id="cwp158">
+/* patch32: the customer-app warehouse list on the card of a customer registered from the app
+   (no ledger row yet: pid only). Saves to the linked ledger row, or by phone, or to the
+   profile column when the server has one. */
+(function(){try{
+ if(window.__CWP158)return;window.__CWP158=1;
+ var S=window.__CWP158S={cur:null,pid:null,msg:'',err:''};
+ function e8(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function whs(){var l=(window.__WH&&__WH.list)||[];return l.filter(function(w){return w&&w.active!==false})}
+ function gl(){return (window.__GCW28&&window.__GCW28.label)?window.__GCW28.label():'مخزن المحل'}
+ function paint(){
+  var sel=document.getElementById('cw158sel');if(!sel)return;
+  var v=S.cur||'';
+  sel.innerHTML='<option value="">حسب الإعداد العام ('+e8(gl())+')</option>'+whs().map(function(w){
+   return '<option value="'+e8(w.id)+'"'+(String(w.id)===String(v)?' selected':'')+'>'+e8(w.name)+'</option>'}).join('');
+  var m=document.getElementById('cw158msg');
+  if(m)m.innerHTML=e8(S.err||S.msg||('الفاضي = يتبع الإعداد العام ('+gl()+'). طلبات العميل وحسابها على المخزن ده.'));
+ }
+ function prof(pid){var a=(window.ST&&ST.cacc)||[];for(var i=0;i<a.length;i++)if(String(a[i].id)===String(pid))return a[i];return null}
+ function byPhone(phone){if(!phone)return Promise.resolve(null);
+  return api('/rest/v1/customers?select=id,warehouse_id&phone=eq.'+encodeURIComponent(phone)).then(function(r){return (r||[])[0]||null}).catch(function(){return null})}
+ function load(pr){
+  if(S.pid===String(pr.id))return paint();
+  S.pid=String(pr.id);S.cur='';S.err='';S.msg='';
+  if(pr.warehouse_id)S.cur=String(pr.warehouse_id);
+  paint();
+  byPhone(pr.phone).then(function(c){if(c&&c.warehouse_id&&!S.cur){S.cur=String(c.warehouse_id);paint()}});
+ }
+ function save(pr,v){
+  var m=document.getElementById('cw158msg');if(m)m.textContent='جاري الحفظ...';
+  var done=function(){S.cur=v||'';S.err='';S.msg='اتحفظ مخزن العميل';paint()};
+  var fail=function(t){S.err=t;S.msg='';paint()};
+  var lid=pr.ledger_id?Number(pr.ledger_id):0;
+  var go=function(id){
+   if(!id)return Promise.reject({message:'no_ledger'});
+   return rpc('admin_set_customer_warehouse',{p_cid:Number(id),p_wh:v||null});
+  };
+  var first=lid?go(lid):Promise.reject({message:'no_ledger'});
+  first.catch(function(){
+   return rpc('admin_set_customer_profile_warehouse',{p_pid:String(pr.id),p_wh:v||null}).catch(function(e){
+    var t=String(e&&e.message||e);
+    if(/PGRST202|does not exist|schema cache/i.test(t)){
+     return byPhone(pr.phone).then(function(c){
+      if(c&&c.id)return go(c.id);
+      throw {message:'unlinked'}
+     });
+    }
+    throw e;
+   });
+  }).then(done).catch(function(e){
+   var t=String((e&&e.message)||e||'');
+   if(t==='unlinked'||/PGRST202|does not exist|schema cache/i.test(t)){
+    /* the server has no profile setter yet: keep the old behaviour, no error */
+    S.err='';S.msg='حفظ مخزن العميل ده مش متاح على السيرفر دلوقتي.';return paint();
+   }
+   if(/not_authorized/.test(t))t='مش مسموح';
+   fail(t);
+  });
+ }
+ function build(){
+  try{
+   var sheet=document.querySelector('.sheet');if(!sheet)return;
+   var name=document.getElementById('u_name'),addr=document.getElementById('u_addr');
+   if(!name||!addr)return;
+   var e=(window.ST&&ST.ecu)||null;
+   if(!e||e.lid||!e.pid)return;             /* the ledger customers are handled by the other block */
+   var pr=prof(e.pid);if(!pr)return;
+   if(!whs().length)return;
+   if(!document.getElementById('cw158')){
+    var box=document.createElement('div');box.id='cw158';
+    box.innerHTML='<label class="lbl">مخزن العميل (لتطبيق العميل)</label><select id="cw158sel"></select><div class="mut" id="cw158msg" style="font-size:11px;margin-top:2px"></div>';
+    var host=addr.parentNode||addr;host.insertBefore(box,addr.nextSibling);
+    box.querySelector('#cw158sel').addEventListener('change',function(){save(pr,this.value)});
+   }
+   load(pr);
+  }catch(x){}
+ }
+ var _r=render;render=function(){var out=_r.apply(this,arguments);try{setTimeout(build,0)}catch(e){}return out};
+ try{setInterval(function(){try{build()}catch(e){}},500)}catch(e){}
 }catch(e){}})();
 </script>
 </body></html>
