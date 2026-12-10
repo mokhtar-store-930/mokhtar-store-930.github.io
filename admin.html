@@ -9996,6 +9996,25 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     throw e;
    });
   }
+  function openBal97(){
+   try{
+    return api('/rest/v1/opening_balances?select=*').then(function(rows){
+     if(!Array.isArray(rows)||!rows.length)return [];
+     var out=[];
+     rows.forEach(function(x){
+      if(!x)return;
+      var amt=null,keys=['amount','amt','value','total','balance','opening','opening_balance','val'];
+      for(var i=0;i<keys.length;i++){var v=x[keys[i]];if(v!==null&&v!==undefined&&v!==''&&isFinite(Number(v))){amt=Number(v);break}}
+      if(amt===null)return;
+      var ch=String(x.channel!==undefined&&x.channel!==null?x.channel:(x.ch!==undefined&&x.ch!==null?x.ch:(x.box!==undefined&&x.box!==null?x.box:(x.kind!==undefined&&x.kind!==null?x.kind:(x.type||''))))).toLowerCase();
+      var d=String(x.d!==undefined&&x.d!==null?x.d:(x.date||x.day||x.created_at||x.at||'')).slice(0,10);
+      var note=String(x.note!==undefined&&x.note!==null?x.note:(x.description||x.desc||x.label||x.title||''));
+      out.push({a:amt,ch:ch,d:d,note:note,id:x.id});
+     });
+     return out;
+    }).catch(function(){return []});
+   }catch(e){return Promise.resolve([])}
+  }
   function build(){
    if(BUSY)return BUSY;
    DENY3=[];
@@ -10007,18 +10026,32 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     S3('returns',api('/rest/v1/returns?select=*')),
     S3('opening',pageAll3('opening_balance_entries?select=id,kind,party_id,amount,note,d,created_at&order=id.asc')),
     S3('shifts',(window.rpc?window.rpc('shift56_search',{p_cashier:null,p_from:null,p_to:null}).catch(function(){return window.rpc('shift54_list',{p_all:false}).then(function(r){return {rows:r||[]}})}):Promise.resolve({rows:[]})).then(function(r){return (r&&r.rows)||[]}))
+    ,S3('openbal',openBal97())
    ]).then(function(a){
-    CACHE={sales:a[0],buys:a[1],pays:a[2],exps:a[3],rets:a[4],open:a[5],shifts:a[6],denied:DENY3.slice(0)};
+    CACHE={ob:a[7],sales:a[0],buys:a[1],pays:a[2],exps:a[3],rets:a[4],open:a[5],shifts:a[6],denied:DENY3.slice(0)};
     try{window.__TRDENY=DENY3.slice(0)}catch(e){}
     BUSY=null;return CACHE;
    }).catch(function(e){BUSY=null;throw e});
    return BUSY;
   }
   function openSum(C){
-   var s=0;(C.open||[]).forEach(function(x){
+   var s=0,seen={};
+   (C.open||[]).forEach(function(x){
     if(String(x.kind||'')!=='k')return;
     if(x.party_id&&Number(x.party_id)!==0)return;
-    s+=Number(x.amount||0);
+    var a=Number(x.amount||0);
+    try{seen[String(x.d||'').slice(0,10)+'|'+a]=1}catch(e){}
+    s+=a;
+   });
+   (C.ob||[]).forEach(function(x){
+    var ch=String(x.ch||'');
+    if(ch&&ch!=='cash'&&ch!=='نقدي'&&ch!=='كاش')return;
+    var a=Number(x.a||0);
+    if(!isFinite(a)||!a)return;
+    var k=String(x.d||'').slice(0,10)+'|'+a;
+    if(seen[k])return;
+    seen[k]=1;
+    s+=a;
    });
    return s;
   }
@@ -11352,21 +11385,24 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    if(f&&f.rep)b.rep_id=f.rep;
    if(f&&f.slot)b.delivery_slot=f.slot;
    function verify76(){
-    if(!(f&&f.rep))return null;
+    if(!(f&&f.rep))return Promise.resolve(null);
     return api('/rest/v1/orders?select=id,status,rep_id&id=eq.'+encodeURIComponent(id)).then(function(rows){
      var r0=(rows||[])[0];
      if(!r0||String(r0.status)!==String(st)||String(r0.rep_id||'')!==String(f.rep))throw Error('save_not_applied');
      return r0;
     });
    }
-   return api('/rest/v1/orders?id=eq.'+id,{method:'PATCH',body:b}).then(function(r){
-    try{api('/rest/v1/orders?id=eq.'+id,{method:'PATCH',body:{history:hist}}).catch(function(){})}catch(e){}
+   /* patch99: نداء واحد بس — الحالة والسجل في نفس الـPATCH، ولو فشل نداء واحد للـrpc */
+   var body1={status:st,history:hist};
+   if(f&&f.rep)body1.rep_id=f.rep;
+   if(f&&f.slot)body1.delivery_slot=f.slot;
+   return api('/rest/v1/orders?id=eq.'+id,{method:'PATCH',body:body1}).then(function(r){
     return verify76().then(function(){return r});
    }).catch(function(e){
     var p={p_id:id,p_status:st};
     if(f&&f.rep)p.p_rep=f.rep;
     if(f&&f.slot)p.p_slot=f.slot;
-    return rpc('rep_set_status',p).catch(function(){return rpc('admin_set_order',p)}).then(function(r2){
+    return rpc('admin_set_order',p).then(function(r2){
      return verify76().then(function(){return r2});
     });
    });
