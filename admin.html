@@ -2663,7 +2663,7 @@ function vCust(){var q=(ST.cuq||'').trim().toLowerCase();var debt=ST.custs.reduc
  var rows=ST.custs.map(function(c){return{lid:c.id,name:c.name,phone:c.phone,email:c.email||'',addr:c.addr||'',credit_limit:c.credit_limit,credit_allowed:c.credit_allowed,blocked:c.blocked,notes:c.notes||'',balance:Number(c.balance||0),claimed:c.claimed}}).concat(unl.map(function(c){return{pid:c.id,name:c.name,phone:c.phone,email:'',addr:c.addr||'',credit_limit:c.credit_limit,credit_allowed:c.credit_allowed,blocked:c.blocked,notes:c.notes||'',balance:0,claimed:true}}));
  var _seen30={};rows=rows.filter(function(r){var k=String(r.phone||'').replace(/[^0-9]/g,'')||String(r.name||'').trim();if(!k)return true;if(_seen30[k])return false;_seen30[k]=1;return true});
  var l=rows.filter(function(r){return!q||srch(r.name,q)||dmatch(r.phone,q)||dmatch(String(r.lid||''),q)});
- var form=e?'<div class="sheet" data-a="closecu"><div><h2 style="margin-top:0">'+(e.lid||e.pid?'بيانات العميل':'عميل جديد')+'</h2>'+custInfo(e)+'<label class="lbl" style="margin-top:0">الاسم</label><input id="u_name" value="'+esc(e.name)+'"><label class="lbl">الموبايل</label><input id="u_phone" inputmode="tel" value="'+esc(e.phone)+'"><label class="lbl">الإيميل (اختياري - لربط حسابه لما يسجل)</label><input id="u_email" dir="ltr" value="'+esc(e.email)+'"><label class="lbl">العنوان</label><input id="u_addr" value="'+esc(e.addr)+'"><label class="lbl"><input type="checkbox" id="u_allow" style="width:auto" '+(e.credit_allowed?'checked':'')+'> السماح بالشراء الآجل</label><label class="lbl">حد الآجل (جنيه)</label><input id="u_lim" inputmode="decimal" value="'+(e.credit_limit||0)+'"><label class="lbl">ملاحظات</label><input id="u_notes" value="'+esc(e.notes||'')+'"><label class="lbl">رصيد افتتاحي جديد (اختياري)</label><input id="u_open" inputmode="decimal" placeholder="موجب = على العميل • سالب = لصالحه"><div class="mut" style="margin-top:-4px">'+(e.ob!=null?'إجمالي الافتتاحي الحالي: '+n(e.ob)+' ج • ':'')+'كل إضافة بتتسجل لوحدها وبتتجمع على الإجمالي.</div><label class="lbl"><input type="checkbox" id="u_blk" style="width:auto" '+(e.blocked?'checked':'')+'> إيقاف الحساب (منع الطلبات)</label>'+(e.lid||e.pid?'':'<div class="mut" style="margin-top:6px">لو العميل سجّل لاحقًا بنفس الموبايل أو الإيميل، حسابه هيتربط تلقائي بالرصيد ده.</div>')+(ST.err?'<div class="err">'+esc(ST.err)+'</div>':'')+'<br><button class="btn" data-a="savecu">حفظ</button><button class="btn ghost" style="margin-top:8px" data-a="closecu">إلغاء</button>'+(e.pid&&!e.lid?'<div class="hr"></div><button class="btn ghost" style="margin-top:8px" data-a="linkled77">ربط بحساب الدفتر</button><div id="linkled77box"></div>':'')+(e.lid?'<br><button class="btn ghost" style="margin-top:8px" data-a="cudel30" data-id="'+e.lid+'">حذف العميل</button>':'')+(has('accounts')&&(e.lid||e.pid)?'<div class="hr"></div><label class="lbl" style="margin-top:0">تسجيل دفعة مستلمة من العميل</label><input id="u_pay" inputmode="decimal" placeholder="المبلغ"><br><br><button class="btn am" data-a="collect">تسجيل الدفعة</button>':'')+'</div></div>':'';
+ var form=e?'<div class="sheet" data-a="closecu"><div><h2 style="margin-top:0">'+(e.lid||e.pid?'بيانات العميل':'عميل جديد')+'</h2>'+custInfo(e)+'<label class="lbl" style="margin-top:0">الاسم</label><input id="u_name" value="'+esc(e.name)+'"><label class="lbl">الموبايل</label><input id="u_phone" inputmode="tel" value="'+esc(e.phone)+'"><label class="lbl">الإيميل (اختياري - لربط حسابه لما يسجل)</label><input id="u_email" dir="ltr" value="'+esc(e.email)+'"><label class="lbl">العنوان</label><input id="u_addr" value="'+esc(e.addr)+'"><label class="lbl"><input type="checkbox" id="u_allow" style="width:auto" '+(e.credit_allowed?'checked':'')+'> السماح بالشراء الآجل</label><label class="lbl">حد الآجل (جنيه)</label><input id="u_lim" inputmode="decimal" value="'+(e.credit_limit||0)+'"><label class="lbl">ملاحظات</label><input id="u_notes" value="'+esc(e.notes||'')+'"><label class="lbl">رصيد افتتاحي جديد (اختياري)</label><input id="u_open" inputmode="decimal" placeholder="موجب = على العميل • سالب = لصالحه"><div class="mut" style="margin-top:-4px">'+(e.ob!=null?'إجمالي الافتتاحي الحالي: '+n(e.ob)+' ج • ':'')+'كل إضافة بتتسجل لوحدها وبتتجمع على الإجمالي.</div><label class="lbl"><input type="checkbox" id="u_blk" style="width:auto" '+(e.blocked?'checked':'')+'> إيقاف الحساب (منع الطلبات)</label>'+(e.lid||e.pid?'':'<div class="mut" style="margin-top:6px">لو العميل سجّل لاحقًا بنفس الموبايل أو الإيميل، حسابه هيتربط تلقائي بالرصيد ده.</div>')+(ST.err?'<div class="err">'+esc(ST.err)+'</div>':'')+'<br><button class="btn" data-a="savecu">حفظ</button><button class="btn ghost" style="margin-top:8px" data-a="closecu">إلغاء</button>'+(e.pid&&!e.lid?'<div class="hr"></div><button class="btn ghost" style="margin-top:8px" data-a="linkled77">ربط بحساب الدفتر</button><div id="linkled77box"></div>':'')+(e.lid&&(ST.cacc||[]).some(function(c){return c&&!c.ledger_id})?'<div class="hr"></div><button class="btn ghost" style="margin-top:8px" data-a="linkapp78">ربط بحساب التطبيق</button><div id="linkled77box"></div>':'')+(e.lid?'<br><button class="btn ghost" style="margin-top:8px" data-a="cudel30" data-id="'+e.lid+'">حذف العميل</button>':'')+(has('accounts')&&(e.lid||e.pid)?'<div class="hr"></div><label class="lbl" style="margin-top:0">تسجيل دفعة مستلمة من العميل</label><input id="u_pay" inputmode="decimal" placeholder="المبلغ"><br><br><button class="btn am" data-a="collect">تسجيل الدفعة</button>':'')+'</div></div>':'';
  return '<div class="page"><div class="row"><div class="box sp" style="margin:0 0 0 8px"><small class="mut">إجمالي ديون العملاء</small><div class="total">'+n(debt)+' ج</div></div><button class="btn ghost" style="width:auto;padding:14px 18px" data-a="cuprint">🖨️ طباعة القائمة</button><button class="btn am" style="width:auto;padding:14px 18px" data-a="newcu">+ عميل</button></div><input id="cuq" placeholder="ابحث بالاسم أو الموبايل" value="'+esc(ST.cuq||'')+'" style="margin:12px 0"><h2>العملاء ('+l.length+')</h2>'+(l.map(function(c){return '<div class="box" data-a="editcu" data-lid="'+(c.lid||'')+'" data-pid="'+(c.pid||'')+'"><div class="row"><b class="sp">'+esc(c.name||'بدون اسم')+'</b>'+(c.blocked?'<span class="st s-cancelled">موقوف</span>':'')+'<b style="color:'+(c.balance>0?'#b91c1c':'#1e2380')+'">'+n(c.balance)+' ج</b></div><div class="mut">'+esc(c.phone)+(c.addr?' • '+esc(c.addr):'')+'</div><div style="margin-top:6px">'+(c.claimed?'<span class="st s-delivered">مسجل بالتطبيق</span> ':'<span class="st s-new">مضاف يدويًا</span> ')+(c.credit_allowed&&c.credit_limit>0?'<span class="st s-approved">آجل حتى '+n(c.credit_limit)+'</span>':'<span class="st s-cancelled">كاش فقط</span>')+(c.lid?' <button class="pill" style="background:#1e2380;border:0" data-a="xstm" data-k="c" data-id="'+c.lid+'">📒 كشف حساب</button>':'')+'</div></div>'}).join('')||'<div class="empty">لسه مفيش عملاء</div>')+form+'</div>'}
 function vBan(){var e=ST.ebn;var form=e?'<div class="sheet" data-a="closeban"><div><h2 style="margin-top:0">'+(e.id?'تعديل بانر':'بانر جديد')+'</h2><label class="lbl" style="margin-top:0">العنوان</label><input id="b_title" value="'+esc(e.title)+'"><label class="lbl">سطر فرعي</label><input id="b_sub" value="'+esc(e.sub)+'"><label class="lbl">صورة البانر (اختياري)</label>'+upBlock('b_img','banners',e.image_url||'')+'<label class="lbl">لون الخلفية (لو مفيش صورة)</label><input id="b_color" dir="ltr" value="'+esc(e.color)+'"><label class="lbl">يفتح قسم (اسم القسم)</label><input id="b_cat" value="'+esc(e.link_cat)+'"><label class="lbl">أو يفتح رابط</label><input id="b_url" dir="ltr" value="'+esc(e.link_url)+'"><label class="lbl">الترتيب</label><input id="b_sort" inputmode="numeric" value="'+(e.sort||0)+'"><label class="lbl"><input type="checkbox" id="b_act" style="width:auto" '+(e.active?'checked':'')+'> ظاهر للعملاء</label>'+(ST.err?'<div class="err">'+esc(ST.err)+'</div>':'')+'<br><button class="btn" data-a="saveban">حفظ</button>'+(e.id?'<br><button class="btn ghost" data-a="delban">حذف</button>':'')+'</div></div>':'';
  return '<div class="page"><button class="btn am" data-a="newban">+ بانر جديد</button><br>'+(ST.banners.map(function(b){return '<div class="box" data-a="editban" data-id="'+b.id+'"><div class="row"><div style="width:54px;height:36px;border-radius:9px;background:'+(b.image_url?'url('+esc(b.image_url)+') center/cover':esc(b.color))+'"></div><b class="sp">'+esc(b.title)+'</b>'+(b.active?'':'<span class="st s-cancelled">مخفي</span>')+'</div><div class="mut">'+esc(b.sub)+'</div></div>'}).join('')||'<div class="empty">مفيش بانرات. البانر بيظهر أعلى صفحة العميل.</div>')+form+'</div>'}
@@ -5185,6 +5185,68 @@ A.odinv=function(d){
   },true);
   document.addEventListener('keyup',function(ev){if(ev.target&&ev.target.id==='cuq'){setTimeout(cuqFix77,0);setTimeout(cuqFix77,140)}},true);
   window.addEventListener('search',function(ev){if(ev.target&&ev.target.id==='cuq'){setTimeout(cuqFix77,0);setTimeout(cuqFix77,140)}},true);
+ }catch(e){}
+})();
+
+
+/* fix78: كارت عميل الدفتر يربط حساب التطبيق — نفس الموبايل مايبقاش طريق مسدود */
+(function(){
+ try{
+  if(window.__FIX78)return; window.__FIX78=1;
+  var _A=(window.__MK_A||(typeof A!=='undefined'?A:null)||{});
+  function RS(){try{if(typeof render==='function')render();else if(window.render)window.render()}catch(e){}}
+  function REL(){try{if(typeof loadAll==='function'){loadAll().then(function(){RS()}).catch(function(){})}}catch(e){}}
+  function AP(p,o){try{return (typeof api==='function'?api:window.api)(p,o)}catch(e){return Promise.reject(e)}}
+  function TO(m,ms){try{var d=document.createElement('div');d.className='toast';d.textContent=m;d.style.cssText='position:fixed;bottom:92px;left:50%;transform:translateX(-50%);z-index:100060;background:#0a0c26;color:#fff;padding:12px 16px;border-radius:12px;font:14px Tahoma;max-width:88vw;text-align:center;line-height:1.7;box-shadow:0 6px 24px rgba(0,0,0,.35)';document.body.appendChild(d);setTimeout(function(){try{d.remove()}catch(e){}},ms||2600)}catch(e){}}
+  function E(v){try{return (typeof esc==='function')?esc(v):String(v==null?'':v)}catch(e){return String(v==null?'':v)}}
+  function D(v){return String(v==null?'':v).replace(/[^0-9]/g,'')}
+  function box(html){var b=document.getElementById('linkled77box');if(b)b.innerHTML=html}
+  function unlinked(){try{return (window.ST&&ST.cacc||[]).filter(function(c){return c&&!c.ledger_id})}catch(e){return []}}
+  function cands(list,e){
+   var ph=D(e&&e.phone),tail=ph.length>=9?ph.slice(-9):'',nm=String((e&&e.name)||'').trim();
+   var ex=list.filter(function(c){return ph&&D(c.phone)===ph});
+   var near=list.filter(function(c){var d=D(c.phone);return tail&&d&&d.slice(-9)===tail&&ex.indexOf(c)<0});
+   var byn=nm?list.filter(function(c){var cn=String(c.name||'');return cn&&(cn.indexOf(nm)>=0||nm.indexOf(cn)>=0)&&ex.indexOf(c)<0&&near.indexOf(c)<0}).slice(0,3):[];
+   return {ex:ex,all:ex.concat(near).concat(byn)};
+  }
+  function doLink(pid,lid,okText){
+   var url='/rest/v1/customer_profiles?id=eq.'+encodeURIComponent(pid);
+   var body={ledger_id:Number(lid)};
+   return AP(url,{method:'PATCH',body:body,prefer:'return=representation'}).then(function(rows){
+    if(!rows||!rows.length)throw {message:'not_applied'};
+    if(String(rows[0].ledger_id||'')!==String(lid))throw {message:'not_applied'};
+    return true;
+   }).catch(function(e1){
+    if(/not_applied/.test(String((e1&&e1.message)||'')))throw e1;
+    return AP(url,{method:'PATCH',body:body}).then(function(){return true});
+   }).then(function(){
+    try{var a=ST.cacc||[];a.forEach(function(c){if(String(c.id)===String(pid))c.ledger_id=Number(lid)})}catch(e){}
+    TO(okText);RS();REL();
+   }).catch(function(e2){
+    var m=String((e2&&e2.message)||e2||'');
+    if(/permission|not allowed|42501|row-level|401|403/i.test(m))box('<div class="err" style="margin-top:8px">السيرفر مش بيسمح بالربط من هنا — كلّم الإدارة تربطه.</div>');
+    else if(/not_applied/.test(m))box('<div class="err" style="margin-top:8px">الربط ماحصلش — حدّث الصفحة وجرّب تاني.</div>');
+    else box('<div class="err" style="margin-top:8px">مش قادر أربط دلوقتي — جرّب تاني.</div>');
+   });
+  }
+  _A.linkapp78=function(){
+   var e=(window.ST&&ST.ecu)||{},lid=e.lid;
+   if(!lid){box('<div class="err" style="margin-top:8px">افتح الكارت تاني وجرّب.</div>');return}
+   var list=unlinked();
+   if(!list.length){box('<div class="err" style="margin-top:8px">مفيش حساب في التطبيق لسه متربط.</div>');return}
+   var c=cands(list,e),use=c.all.length?c.all:list.slice(0,6);
+   var head=c.all.length?'<div class="mut" style="margin-top:8px">اختار حساب التطبيق اللي يتربط بالعميل ده:</div>':'<div class="mut" style="margin-top:8px">مفيش مطابقة بالموبايل — دي حسابات التطبيق اللي لسه مش مربوطة:</div>';
+   box(head+use.map(function(p){
+    return '<button class="btn ghost" style="margin-top:6px;text-align:right" data-a="pickapp78" data-id="'+E(String(p.id))+'">'+E(p.name||'بدون اسم')+' • '+E(p.phone||'')+'</button>';
+   }).join(''));
+  };
+  _A.pickapp78=function(d){
+   var e=(window.ST&&ST.ecu)||{},lid=e.lid,pid=(d&&d.id)?String(d.id):'';
+   if(!lid||!pid)return;
+   box('<div class="mut" style="margin-top:8px">بتربط…</div>');
+   doLink(pid,lid,'اتربط بحساب التطبيق');
+  };
+  window.__LINKP78=doLink;
  }catch(e){}
 })();
 
