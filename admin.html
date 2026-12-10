@@ -12333,7 +12333,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    var row=rowOf(box);if(!row)return;
    if(row.getAttribute('data-cnt79'))return;
    var sys=whstk(p);
-   var h='<div class="sp"><div class="mut" style="font-size:11px">بالسيستم</div><b style="font-size:17px">'+esc9(dec83(sys,list))+'</b><div class="mut" style="font-size:10px">'+(Math.abs(sys-Math.round(sys))<0.0001?(n9(sys)+' '+esc9(nm(unit89(list)))):esc9(dec83(sys,list)))+'</div></div>';
+   var h='<div class="sp"><div class="mut" style="font-size:11px">بالسيستم</div><b style="font-size:17px">'+esc9(dec83(sys,list))+'</b><div class="mut" style="font-size:10px">'+(Math.abs(sys-Math.round(sys))<0.0001?(n9(sys)+' '+esc9(nm(unit89(list)))):'')+'</div></div>';
    var o=stOf(pid);
    list.forEach(function(u){
     var pc=Number(u.pieces)||1;
