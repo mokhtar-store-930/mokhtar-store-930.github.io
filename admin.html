@@ -12156,6 +12156,154 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  };
 }catch(e){}})();
 </script>
+<script id="fix79-cnt">
+/* fix79: الجرد — خانة عدّ لكل وحدة في الصنف، والعدد بيتحسب بالتحويل الصح في كل المخازن */
+(function(){
+ try{
+  if(window.__FIX79)return; window.__FIX79=1;
+  function ST9(){return window.ST||(window.__MK&&window.__MK.ST)||{}}
+  function X9(){return window.X||(window.__MK&&window.__MK.X)||{}}
+  function esc9(v){return String(v==null?'':v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+  function n9(v){try{var f=window.n||(window.__MK&&window.__MK.n);return f?f(v):String(v)}catch(e){return String(v)}}
+  function prod(pid){var l=ST9().prods||[];for(var i=0;i<l.length;i++)if(String(l[i].id)===String(pid))return l[i];return null}
+  function unitsOf(p){try{return (window.__U4&&window.__U4.unitsOf)?window.__U4.unitsOf(p):null}catch(e){return null}}
+  function nm(u){try{return (window.__U4&&window.__U4.nm)?window.__U4.nm(u):u}catch(e){return u}}
+  function whstk(p){try{return window.WHSTK?Number(window.WHSTK(p)):Number(p.stock||0)}catch(e){return Number(p.stock||0)}}
+  var S=window.__CNTU={wh:null,m:{}};
+  function whId(){try{return String((window.__WH||{}).id||'')}catch(e){return ''}}
+  function stOf(pid){var k=String(pid);if(!S.m[k])S.m[k]={};return S.m[k]}
+  function totalOf(pid,list){var o=stOf(pid),t=0;list.forEach(function(u){var q=Number(o[u.unit]);if(!isFinite(q))q=0;t+=q*(Number(u.pieces)||1)});return Math.round(t*1000)/1000}
+  function hasCount(pid){var o=stOf(pid);for(var k in o){if(!o.hasOwnProperty(k))continue;if(String(o[k]).trim()!==''&&isFinite(Number(o[k])))return true}return false}
+  function summary(){
+   try{
+    var X=X9(),filled=0,dn=0,tot=0;
+    var cnt=(X&&X.cnt)||{};
+    Object.keys(cnt).forEach(function(k){
+     var v=cnt[k];if(v===''||v===undefined||v===null||isNaN(parseInt(v)))return;
+     var p=prod(k);if(!p)return;filled++;
+     var d=Number(v)-whstk(p);if(d!==0)dn++;tot+=d*Number(p.cost||0);
+    });
+    var btn=document.querySelector('[data-a="xapply"]');if(!btn)return;
+    var box=btn.closest?btn.closest('.box'):null;if(!box)return;
+    var bs=box.querySelectorAll('b');
+    if(bs[0])bs[0].textContent=n9(filled);
+    if(bs[1])bs[1].textContent=n9(dn);
+    if(bs[2]){bs[2].textContent=n9(tot)+' ج';bs[2].style.color=tot<0?'#b91c1c':'#1e2380'}
+    btn.textContent='اعتماد الجرد وتسوية المخزون ('+n9(filled)+' صنف)';
+    if(!filled)btn.setAttribute('disabled','');else btn.removeAttribute('disabled');
+   }catch(e){}
+  }
+  function rowOf(box){
+   var rows=box.querySelectorAll('.row');
+   if(!rows||!rows.length)return null;
+   for(var i=rows.length-1;i>=0;i--){if(rows[i].querySelector('input[data-ch^="cnt"]'))return rows[i]}
+   return rows[rows.length-1];
+  }
+  function draw(box,pid,p,list){
+   var row=rowOf(box);if(!row)return;
+   var sys=whstk(p);
+   var h='<div class="sp"><div class="mut" style="font-size:11px">بالسيستم</div><b style="font-size:17px">'+n9(sys)+' قطعة</b></div>';
+   var o=stOf(pid);
+   list.forEach(function(u){
+    var pc=Number(u.pieces)||1;
+    var v=(o[u.unit]===undefined?'':o[u.unit]);
+    h+='<div style="width:86px"><div class="mut" style="font-size:11px">'+esc9(nm(u.unit))+'</div><input inputmode="numeric" data-ch="cntu:'+esc9(String(pid))+':'+esc9(u.unit)+'" value="'+esc9(String(v))+'" placeholder="—"><div class="mut" style="font-size:10px">× '+n9(pc)+'</div></div>';
+   });
+   var has=hasCount(pid);
+   var d=has?totalOf(pid,list)-sys:null;
+   h+='<div style="width:76px;text-align:center"><div class="mut" style="font-size:11px">الفرق (قطعة)</div><b style="font-size:17px;color:'+(!has?'#9aa7a0':d<0?'#b91c1c':d>0?'#1e2380':'#6b7a73')+'">'+(!has?'—':(d>0?'+':'')+n9(d))+'</b><div class="mut" style="font-size:10px" data-tot79="1">'+(has?'عدّيت '+n9(totalOf(pid,list)):'')+'</div></div>';
+   row.innerHTML=h;
+   row.setAttribute('data-cnt79','1');
+   var extra=box.querySelector('[data-cnt4]');
+   if(extra&&extra.parentNode)extra.parentNode.removeChild(extra);
+   box.setAttribute('data-cnt4','1');
+  }
+  function scan(){
+   try{
+    var ST=ST9(),X=X9();
+    if(!ST||ST.tab!=='count')return;
+    if(X&&X.csub==='log')return;
+    var wh=whId();
+    if(S.wh!==wh){S.wh=wh;S.m={}}
+    var boxes=[].slice.call(document.querySelectorAll('.page .box'));
+    boxes.forEach(function(box){
+     var inp=box.querySelector('input[data-ch^="cnt"]');
+     if(!inp)return;
+     var dc=inp.getAttribute('data-ch')||'';
+     var m=dc.match(/^cnt[c|p|u]?:([^:]+)/);if(!m)return;
+     var pid=m[1],p=prod(pid);if(!p)return;
+     var list=unitsOf(p);
+     if(!list){setTimeout(scan,500);return}
+     if(!list.length)list=[{unit:'p',pieces:1}];
+     var ex0=box.querySelector('[data-cnt4]');if(ex0&&ex0.parentNode){ex0.parentNode.removeChild(ex0)}
+     box.setAttribute('data-cnt4','1');
+     var row=rowOf(box);
+     if(row&&row.getAttribute('data-cnt79'))return;
+     draw(box,pid,p,list);
+    });
+    summary();
+   }catch(e){}
+  }
+  window.__CNT79=scan;
+  var t=null;
+  function kick(){clearTimeout(t);t=setTimeout(scan,50)}
+  try{new MutationObserver(kick).observe(document.body,{childList:true,subtree:true})}catch(e){}
+  document.addEventListener('input',function(ev){
+   var el=ev.target;if(!el||!el.getAttribute)return;
+   var dc=el.getAttribute('data-ch')||'';
+   if(dc.indexOf('cntu:')!==0)return;
+   var parts=dc.split(':');var pid=parts[1],unit=parts.slice(2).join(':');
+   var o=stOf(pid);o[unit]=el.value;
+   var p=prod(pid);if(!p)return;
+   var list=unitsOf(p)||[];var tot=totalOf(pid,list);
+   var X=X9();X.cnt=X.cnt||{};
+   try{X.cntWh=whId()}catch(e){}
+   if(hasCount(pid))X.cnt[pid]=String(tot);else delete X.cnt[pid];
+   var box=el.closest?el.closest('.box'):null;
+   if(box){
+    var bs=box.querySelectorAll('b');
+    var has=hasCount(pid);
+    var d=has?tot-whstk(p):null;
+    if(bs.length>=2){var db=bs[bs.length-1];db.textContent=(!has?'—':(d>0?'+':'')+n9(d));db.style.color=(!has?'#9aa7a0':d<0?'#b91c1c':d>0?'#1e2380':'#6b7a73')}
+    var tg=box.querySelector('[data-tot79]');if(tg)tg.textContent=has?'عدّيت '+n9(tot):'';
+   }
+   summary();
+  },true);
+  document.addEventListener('click',function(ev){
+   var t=ev.target;
+   var b=t&&t.closest&&t.closest('[data-a="xapply"]');
+   if(b){S.m={};return}
+   var chip=t&&t.closest&&t.closest('.page .box .chip');
+   if(!chip)return;
+   var txt=String(chip.textContent||'').replace(/\s+/g,' ').trim();
+   var mm=/^\+\s*(.+?)\s*\((\d+(?:\.\d+)?)\)$/.exec(txt);
+   if(!mm)return;
+   var box=chip.closest('.box');if(!box)return;
+   var inp=box.querySelector('input[data-ch^="cntu:"]');if(!inp)return;
+   var dc=inp.getAttribute('data-ch')||'';var parts=dc.split(':');var pid=parts[1];
+   var p=prod(pid);if(!p)return;
+   var list=unitsOf(p)||[];
+   var uname=mm[1],pc=Number(mm[2])||1;
+   var unit=null;
+   list.forEach(function(u){if(String(nm(u.unit))===uname)unit=u.unit});
+   if(!unit)return;
+   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+   var o=stOf(pid);var cur=Number(o[unit]);if(!isFinite(cur))cur=0;
+   o[unit]=String(cur+1);
+   var el=box.querySelector('input[data-ch="cntu:'+esc9(String(pid))+':'+esc9(unit)+'"]');
+   if(el)el.value=o[unit];
+   var tot=totalOf(pid,list);
+   var X=X9();X.cnt=X.cnt||{};try{X.cntWh=whId()}catch(e){}
+   if(hasCount(pid))X.cnt[pid]=String(tot);else delete X.cnt[pid];
+   var bs=box.querySelectorAll('b');var has=hasCount(pid);var d=has?tot-whstk(p):null;
+   if(bs.length>=2){var db=bs[bs.length-1];db.textContent=(!has?'—':(d>0?'+':'')+n9(d));db.style.color=(!has?'#9aa7a0':d<0?'#b91c1c':d>0?'#1e2380':'#6b7a73')}
+   var tg=box.querySelector('[data-tot79]');if(tg)tg.textContent=has?'عدّيت '+n9(tot):'';
+   summary();
+  },true);
+  setTimeout(scan,400);setTimeout(scan,1500);
+ }catch(e){}
+})();
+</script>
 </body></html>
 
 <script>
