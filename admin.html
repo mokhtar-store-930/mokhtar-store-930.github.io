@@ -5266,12 +5266,12 @@ boot().then(function(){return lcBoot()}).then(render);(function(){try{if(window.
  function usedOf(code){var m=usedCount();if(!m)return null;return m[String(code)]||0}
  function warn(p){var out=[],rows=C.map[String(p.id)]||[],per=Number(p.per||1);
   var cRow=rows.filter(function(x){return String(x.unit)==='c'})[0],pRow=rows.filter(function(x){return String(x.unit)==='p'})[0];
-  var uPcs=cRow?Number(cRow.pieces):0;if(cRow&&pRow&&Number(pRow.pieces)>0)uPcs=Math.round((Number(cRow.pieces)/Number(pRow.pieces))*1000)/1000;
+  var uPcs=cRow?Number(cRow.pieces):0;if(cRow&&pRow&&Number(pRow.pieces)>0)uPcs=Math.round((Number(cRow.pieces)/Number(pRow.pieces))*1000)/1000;else if(cRow&&per>1)uPcs=per;
   if(cRow&&uPcs>0&&uPcs!==per)out.push('بيانات الوحدات: الكرتونة = '+n(uPcs)+' قطعة · الصنف: الكرتونة = '+n(per)+' قطعة — الرقمين مش متطابقين.');
   if(cRow&&uPcs===1&&!(per>1))out.push('بيانات الوحدات: الكرتونة معرّفة بقطعة واحدة — راجع وحدات الصنف.');
   var _cp89=(uPcs>1?uPcs:per);if(_cp89>1&&Number(p.carton_price)>0&&Number(p.piece_price)>0){var d=Number(p.piece_price)*_cp89-Number(p.carton_price);if(Math.abs(d)>=1)out.push('سعر الكرتونة '+n(Number(p.carton_price))+' ج، و'+n(_cp89)+' × '+n(Number(p.piece_price))+' = '+n(Number(p.piece_price)*_cp89)+' ج (فرق '+n(d)+' ج).')}
   return out}
- window.__UC84={chain:chain,factor:factor,usedOf:usedOf,usedCount:usedCount,warn:warn,load:load,ready:function(){return C.ready}};
+ window.__UC84={chain:chain,factor:factor,usedOf:usedOf,usedCount:usedCount,warn:warn,load:load,reload:function(){C.ready=false;C.busy=0;C.rows=null;C.map={};try{load()}catch(e){}},ready:function(){return C.ready}};
  try{load()}catch(e){}
 }catch(e){}})();(function(){try{if(window.__SRC86)return;window.__SRC86=1;var rpcOld=rpc;
  rpc=function(f,b){
@@ -10356,7 +10356,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    U3.busy=true;U3.err='';U3.msg='';
    rpc('admin_save_product_units',{p_pid:Number(pid),p_rows:out}).then(function(){
     if(Object.keys(body).length)api('/rest/v1/products?id=eq.'+encodeURIComponent(pid),{method:'PATCH',body:body}).catch(function(){});
-    try{if(window.__PU95)window.__PU95.map={}}catch(e){}
+    try{if(window.__PU95)window.__PU95.map={}}catch(e){};try{if(window.__UC84&&window.__UC84.reload)window.__UC84.reload()}catch(e){}
     try{(window.ST.prods||[]).forEach(function(pp){if(String(pp.id)===String(pid)){if(body.per)pp.per=body.per;if(body.carton_price!=null)pp.carton_price=body.carton_price;if(body.piece_price!=null)pp.piece_price=body.piece_price}})}catch(e){}
     U3.busy=false;U3.msg='اتحفظت وحدات الصنف';U3.pid=pid;try{verify89(pid,out).then(function(miss){if(!miss)return;U3.msg='الوحدات اتحفظت ما عدا: '+miss.map(function(r){return nm(r.unit)}).join('، ')+' — جرّب تحفظ تاني';try{render()}catch(e){}})}catch(e){}try{window.__PU95&&(window.__PU95.map={})}catch(e){};
    }).catch(function(e){U3.busy=false;U3.err=String(e&&e.message||e)})
