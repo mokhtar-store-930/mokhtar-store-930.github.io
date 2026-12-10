@@ -10317,7 +10317,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    var used=U3.rows.map(function(r){return r.unit});
    var pick=ulist().filter(function(u){return used.indexOf(u.code)<0})[0]||ulist()[0];
    var lastAbs=abs.length?abs[abs.length-1]:1;
-   U3.rows.push({unit:pick.code,price:'',f:String(lastAbs||1)});
+   U3.rows.push({unit:pick.code,price:'',f:''});
    U3.basePcs=1;
    U3.msg='';
    try{render()}catch(e){}
@@ -10344,16 +10344,16 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    if(last==='p'&&lp!=null)body.piece_price=lp;
    if(body.piece_price==null&&body.carton_price!=null&&body.per>1)body.piece_price=Math.round(body.carton_price/body.per*100)/100;
    var hp=document.getElementById('e_pp'),hc=document.getElementById('e_cp'),hr=document.getElementById('e_per');
-   if(hp&&body.piece_price!=null)hp.value=body.piece_price;
-   if(hc&&body.carton_price!=null)hc.value=body.carton_price;
-   if(hr&&body.per)hr.value=body.per;
+   void 0;
+   void 0;
+   void 0;
    if(!pid){U3.pending={rows:out,rows0:rows};U3.msg='هتتحفظ مع الصنف';return render()}
    U3.busy=true;U3.err='';U3.msg='';
    rpc('admin_save_product_units',{p_pid:Number(pid),p_rows:out}).then(function(){
     if(Object.keys(body).length)api('/rest/v1/products?id=eq.'+encodeURIComponent(pid),{method:'PATCH',body:body}).catch(function(){});
     try{if(window.__PU95)window.__PU95.map={}}catch(e){}
     try{(window.ST.prods||[]).forEach(function(pp){if(String(pp.id)===String(pid)){if(body.per)pp.per=body.per;if(body.carton_price!=null)pp.carton_price=body.carton_price;if(body.piece_price!=null)pp.piece_price=body.piece_price}})}catch(e){}
-    U3.busy=false;U3.msg='اتحفظت وحدات الصنف';U3.pid=null;setTimeout(function(){try{var p2=null;(window.ST.prods||[]).forEach(function(x){if(String(x.id)===String(pid))p2=x});load(pid,p2||{})}catch(x){}},300);
+    U3.busy=false;U3.msg='اتحفظت وحدات الصنف';U3.pid=pid;try{window.__PU95&&(window.__PU95.map={})}catch(e){};
    }).catch(function(e){U3.busy=false;U3.err=String(e&&e.message||e)})
    .then(function(){try{render()}catch(x){}});
   };
@@ -10370,9 +10370,9 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    var out=rows.map(function(r,i){return {unit:r.unit,pieces:pcs[i],price:(num(r.price)==null?null:num(r.price)),active:true}});
    var top=rows[0].unit,last=rows[rows.length-1].unit,tp=num(rows[0].price),lp=num(rows[rows.length-1].price);
    var hp=document.getElementById('e_pp'),hc=document.getElementById('e_cp'),hr=document.getElementById('e_per');
-   if(hp&&last==='p'&&lp!=null)hp.value=lp;
-   if(hc&&top==='c'&&tp!=null)hc.value=tp;
-   if(hr&&top==='c')hr.value=pcs[0];
+   void 0;
+   void 0;
+   void 0;
    U3.pending={rows:out,rows0:rows};
   }
   U3.collect=collect;
