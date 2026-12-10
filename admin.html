@@ -2922,7 +2922,7 @@ function roleLbl(r){return{admin:'مدير',owner:'مالك',manager:'مدير �
 function uBanned(u){return !!u&&(u.blocked===true||u.banned===true||u.active===false)}
 function vUsers(){var q=(ST.uq||'').trim().toLowerCase(),f=ST.uf||'all';var l=(ST.users||[]).filter(function(u){return(f==='all'||u.role===f)&&(!q||((u.name||'')+(u.email||'')+(u.phone||'')).toLowerCase().indexOf(q)>=0)});var e=ST.eu;
  var form=e?'<div class="sheet" data-a="closeu"><div data-stop="1"><h2 style="margin-top:0">'+esc(e.name||e.email)+' <span class="st s-approved">'+roleLbl(e.role)+'</span></h2><div class="mut" dir="ltr" style="text-align:right">'+esc(e.email||'')+'</div><label class="lbl">الاسم</label><input id="x_name" value="'+esc(e.name)+'"><label class="lbl">الموبايل</label><input id="x_phone" inputmode="tel" value="'+esc(e.phone)+'">'+(['manager','accountant','storekeeper','cashier','orderclerk'].indexOf(e.role)>=0?'<label class="lbl">الوظيفة</label><select id="x_role">'+[['manager','مدير بصلاحيات'],['accountant','محاسب'],['storekeeper','أمين مخزن'],['cashier','كاشير'],['orderclerk','موظف طلبات']].map(function(j){return '<option value="'+j[0]+'"'+(e.role===j[0]?' selected':'')+'>'+j[1]+'</option>'}).join('')+'</select>':'')+(e.role==='rep'?'<label class="lbl">نسبة العمولة %</label><input id="x_comm" inputmode="decimal" value="'+(e.commission||0)+'">':'')+(['manager','accountant','storekeeper','cashier','orderclerk'].indexOf(e.role)>=0?'<label class="lbl">الصلاحيات</label>'+Object.keys(PERMS).map(function(k){return '<label style="display:block;margin:6px 0"><input type="checkbox" class="xp" value="'+k+'" style="width:auto" '+((e.perms||[]).indexOf(k)>=0?'checked':'')+'> '+PERMS[k]+'</label>'}).join(''):'')+(e.role==='customer'?(e.shop||e.gov||e.activity?'<div class="box" style="padding:10px;margin:10px 0 0"><div class="row"><span class="sp mut">المنشأة</span><b>'+esc(e.shop||'-')+'</b></div><div class="row"><span class="sp mut">النشاط</span><b>'+esc(e.activity||'-')+'</b></div><div class="row"><span class="sp mut">المحافظة / المنطقة</span><b>'+esc((e.gov||'-')+' / '+(e.area||'-'))+'</b></div></div>':'')+locBox(e.id)+'<label class="lbl">العنوان الرئيسي (عنوان التوصيل الافتراضي)</label><textarea id="x_addr" rows="2">'+esc(e.addr||'')+'</textarea>'+((e.addrs||[]).length?'<div class="mut" style="margin-top:8px">عناوين العميل المحفوظة:</div>'+(e.addrs||[]).map(function(x){return '<div class="box" style="padding:10px;margin:6px 0"><div class="row"><b class="sp">'+esc(x.label||'عنوان')+'</b>'+(x.def?'<span class="st s-approved">الافتراضي</span>':'')+'</div><div class="mut">'+esc(x.addr||'')+(x.phone?' • '+esc(x.phone):'')+'</div></div>'}).join(''):'<div class="mut" style="margin-top:6px">مفيش عناوين محفوظة.</div>')+'<div class="mut" style="margin-top:8px">الآجل وحد الائتمان من شاشة العملاء.</div>':'')+(ST.err?'<div class="err">'+esc(ST.err)+'</div>':'')+((ST.euFk&&e&&!uBanned(e))?'<button class="btn am" data-a="ublk" style="margin-top:8px">حظر المستخدم بدل الحذف</button><br>':'')+'<br><button class="btn" data-a="usave">حفظ البيانات</button>'+repQrBox(e)+'<div class="hr"></div><label class="lbl" style="margin-top:0">كلمة سر جديدة للمستخدم</label><input id="x_pw" type="text" dir="ltr" placeholder="6 حروف على الأقل"><br><br><button class="btn am" data-a="upw">تغيير كلمة السر</button><div class="hr"></div><button class="btn ghost" data-a="ublk" style="'+((uBanned(e))?'':'color:#b45309')+'">'+((uBanned(e))?'إلغاء الحظر':'حظر المستخدم')+'</button><br><button class="btn ghost" data-a="udel" style="color:#c0262d;border-color:#c0262d">حذف المستخدم نهائيًا</button></div></div>':'';
- return '<div class="page"><h2>المستخدمين ('+l.length+')</h2><input id="uq" placeholder="ابحث بالاسم أو الإيميل أو الموبايل" value="'+esc(ST.uq||'')+'"><div class="chips" style="padding:8px 0">'+[['all','الكل'],['customer','عملاء'],['rep','مناديب'],['manager','مديرين'],['admin','الأدمن']].map(function(c){return '<button class="chip '+(f===c[0]?'on':'')+'" data-a="uf" data-v="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+(!ST.users?'<div class="empty">جاري التحميل...</div>':l.map(function(u){return '<div class="box" data-a="uedit" data-id="'+u.id+'"><div class="row"><b class="sp">'+esc(u.name||'بدون اسم')+'</b><span class="st s-approved">'+roleLbl(u.role)+'</span>'+((uBanned(u))?'<span class="st s-cancelled">محظور</span>':'')+'</div><div class="mut" dir="ltr" style="text-align:right">'+esc(u.email||'')+'</div><div class="mut">'+esc(u.phone||'')+(u.last_sign_in?' • آخر دخول '+new Date(u.last_sign_in).toLocaleDateString('ar-EG-u-nu-latn'):'')+'</div></div>'}).join('')||'<div class="empty">مفيش نتائج</div>')+form+'</div>'}
+ return '<div class="page"><h2>المستخدمين ('+l.length+')</h2><input id="uq" placeholder="ابحث بالاسم أو الإيميل أو الموبايل" value="'+esc(ST.uq||'')+'"><div class="chips" style="padding:8px 0">'+[['all','الكل'],['customer','عملاء'],['rep','مناديب'],['admin','مدير'],['manager','مدير بصلاحيات']].map(function(c){return '<button class="chip '+(f===c[0]?'on':'')+'" data-a="uf" data-v="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</div>'+(!ST.users?'<div class="empty">جاري التحميل...</div>':l.map(function(u){return '<div class="box" data-a="uedit" data-id="'+u.id+'"><div class="row"><b class="sp">'+esc(u.name||'بدون اسم')+'</b><span class="st s-approved">'+roleLbl(u.role)+'</span>'+((uBanned(u))?'<span class="st s-cancelled">محظور</span>':'')+'</div><div class="mut" dir="ltr" style="text-align:right">'+esc(u.email||'')+'</div><div class="mut">'+esc(u.phone||'')+(u.last_sign_in?' • آخر دخول '+new Date(u.last_sign_in).toLocaleDateString('ar-EG-u-nu-latn'):'')+'</div></div>'}).join('')||'<div class="empty">مفيش نتائج</div>')+form+'</div>'}
 function loadUsers(){var had=Array.isArray(ST.users)&&ST.users.length>0;ST.usersLoading=!had;ST.usersError='';render();var settled=false;var tm=setTimeout(function(){if(settled)return;settled=true;ST.usersLoading=false;if(!had){ST.usersError='خد وقت أطول من المتوقع. اضغط إعادة التحميل.'}render()},12000);var fin=function(fn){return function(v){if(settled)return;settled=true;clearTimeout(tm);return fn(v)}};try{return rpc('admin_users_list').then(function(r){if(!Array.isArray(r))throw Error('invalid_users_response');return r}).catch(function(e){return api('/rest/v1/profiles?select=*&order=id.asc').then(function(r){if(!Array.isArray(r)||!r.length)throw e;return r})}).then(fin(function(r){ST.users=r;ST.usersLoading=false;render()})).catch(fin(function(e){ST.usersLoading=false;ST.usersError=tr(e.message);render()}))}catch(e){if(!settled){settled=true;clearTimeout(tm);ST.usersLoading=false;ST.usersError=tr(String((e&&e.message)||e));render()}return Promise.resolve()}}
 function loadInv(){return rpc('admin_list_invites').then(function(r){ST.inv=r||[];render()}).catch(function(){})}
 var XB={rtoggle:function(){ST.rup=!ST.rup;ST.err='';render()},
@@ -12334,6 +12334,52 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   },true);
   setTimeout(scan,400);setTimeout(scan,1500);
  }catch(e){}
+})();
+</script>
+<script id="fix85-emp">
+(function(){if(window.__FE85)return;window.__FE85=1;
+ function clear(){try{[].slice.call(document.querySelectorAll('[data-fe85]')).forEach(function(d){if(d.parentNode)d.parentNode.removeChild(d)});(window.__FE85ids||[]).forEach(function(id){var el=document.getElementById(id);if(el)el.style.borderColor=''});window.__FE85ids=[]}catch(e){}}
+ function show(list){
+  clear();
+  var first=null;
+  window.__FE85ids=[];
+  list.forEach(function(it){
+   var el=document.getElementById(it[0]);if(!el)return;
+   window.__FE85ids.push(it[0]);
+   el.style.borderColor='#b91c1c';
+   var d=document.createElement('div');d.setAttribute('data-fe85','1');d.className='err';d.style.marginTop='4px';
+   d.textContent=it[1];
+   if(el.parentNode)el.parentNode.insertBefore(d,el.nextSibling);
+   if(!first)first=el;
+  });
+  if(first)try{first.focus()}catch(e){}
+ }
+ function wire(){
+  var A=window.__MK_A;
+  if(!A||typeof A.addrep!=='function'){setTimeout(wire,400);return}
+  if(A.addrep.__fe85)return;
+  var orig=A.addrep;
+  var wrapped=function(){
+   try{
+    var g=function(id){var el=document.getElementById(id);return el?String(el.value||''):''};
+    var errs=[];
+    if(!g('r_name').trim())errs.push(['r_name','اكتب اسم الموظف']);
+    var em=g('r_email').trim();
+    if(!em)errs.push(['r_email','اكتب إيميل الموظف']);
+    else if(!/^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/.test(em))errs.push(['r_email','الإيميل مش مظبوط، مثال: name@domain.com']);
+    var pw=document.getElementById('r_password');
+    var pv=pw?String(pw.value||''):'';
+    if(!pv)errs.push(['r_password','اكتب كلمة السر']);
+    else if(pv.length<8)errs.push(['r_password','كلمة السر لازم تكون 8 أحرف على الأقل']);
+    if(errs.length){show(errs);return}
+    clear();
+    return orig.apply(this,arguments);
+   }catch(e){try{return orig.apply(this,arguments)}catch(x){}}
+  };
+  wrapped.__fe85=1;
+  A.addrep=wrapped;
+ }
+ wire();
 })();
 </script>
 </body></html>
