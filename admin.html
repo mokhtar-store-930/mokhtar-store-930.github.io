@@ -3131,7 +3131,7 @@ function vMoney(){if(!can53('treasury.view'))return '<div class="page"><h2>ال�
  if(X.ms==='tr'){var d=X.tr.d;
   b=dateRow('tr',X.tr)+(X.tr.err?'<div class="err">'+esc(X.tr.err)+'</div>':'')+(!d?(X.tr.err?'':'<div class="empty">جاري التحميل…</div>'):
   '<div class="box" style="background:linear-gradient(135deg,#0a0c26,#1e2380);color:#fff"><div class="mut" style="color:#bfe9d8">رصيد الخزنة الحالي (الإجمالي)</div><div class="total" style="color:#22d3ee;font-size:30px">'+n(d.balance_all)+' ج</div></div>'+
-  '<div class="box"><div class="row"><span class="sp mut">رصيد أول الفترة</span><b>'+n(d.opening)+'</b></div><div class="row"><span class="sp">داخل</span><b style="color:#1e2380">+'+n(d.total_in)+'</b></div><div class="row"><span class="sp">خارج</span><b style="color:#b91c1c">−'+n(d.total_out)+'</b></div><div class="hr"></div><div class="row"><span class="sp">رصيد آخر الفترة</span><b class="total">'+n(d.closing)+' ج</b></div></div>'+(can53('receipts.create')||can53('payments.create')?'<div class="box"><b>رصيد افتتاحي للخزنة</b><div class="mut" style="font-size:12px;margin:4px 0">الإجمالي الحالي: '+n(X.tr.ko||0)+' ج • كل إضافة بتتسجل لوحدها وبتتجمع عليه.</div><div class="row" style="gap:6px"><input id="tr_open" class="sp" inputmode="decimal" placeholder="المبلغ (+ أو -)"><input id="tr_open_note" class="sp" placeholder="ملاحظة (اختياري)"><button class="btn ghost" style="width:auto;padding:8px 14px" data-a="xko">إضافة</button></div></div>':'')+
+  '<div class="box"><div class="row"><span class="sp mut">رصيد أول الفترة <button class="chip" style="font-size:11px;padding:2px 8px;margin-right:4px" data-a="xob100" data-v="'+esc(d.obD||'')+'" title="'+esc(d.obD||'')+'">'+n(d.obN||0)+' قيد</button></span><b>'+n(d.opening)+'</b></div><div class="row"><span class="sp">داخل</span><b style="color:#1e2380">+'+n(d.total_in)+'</b></div><div class="row"><span class="sp">خارج</span><b style="color:#b91c1c">−'+n(d.total_out)+'</b></div><div class="hr"></div><div class="row"><span class="sp">رصيد آخر الفترة</span><b class="total">'+n(d.closing)+' ج</b></div></div>'+(can53('receipts.create')||can53('payments.create')?'<div class="box"><b>رصيد افتتاحي للخزنة</b><div class="mut" style="font-size:12px;margin:4px 0">الإجمالي الحالي: '+n(X.tr.ko||0)+' ج • كل إضافة بتتسجل لوحدها وبتتجمع عليه.</div><div class="row" style="gap:6px"><input id="tr_open" class="sp" inputmode="decimal" placeholder="المبلغ (+ أو -)"><input id="tr_open_note" class="sp" placeholder="ملاحظة (اختياري)"><button class="btn ghost" style="width:auto;padding:8px 14px" data-a="xko">إضافة</button></div></div>':'')+
   '<h3 style="margin:14px 4px 6px">كشف الخزنة</h3>'+(d.rows.map(function(r){var k=KL[r.kind]||[r.kind,'•','in'];var pos=Number(r.amt)>0;return '<div class="box" style="padding:12px"><div class="row"><span style="font-size:18px">'+k[1]+'</span><div class="sp"><b>'+k[0]+'</b>'+(r.ref?' <span class="mut">'+esc(r.ref)+'</span>':'')+'<div class="mut" style="font-size:12px">'+esc(r.party||'')+' • '+esc(r.d)+'</div></div><div style="text-align:left"><b style="color:'+(pos?'#1e2380':'#b91c1c')+'">'+(pos?'+':'−')+n(Math.abs(r.amt))+'</b><div class="mut" style="font-size:11px">الرصيد '+n(r.bal)+'</div></div></div></div>'}).join('')||'<div class="empty">مفيش حركات في الفترة دي</div>'))}
  else if(X.ms==='ex'){var ex=X.ex,rows=ex.rows.filter(function(r){return !ex.cat||String(r.cat_id)===String(ex.cat)||(!r.cat_id&&ex.cat==='_')});var by={},tot=0;rows.forEach(function(r){var k=r.cat||'-';by[k]=(by[k]||0)+Number(r.amount);tot+=Number(r.amount)});
   b='<div class="box"><b>مصروف جديد</b><label class="lbl">التصنيف</label><select id="e_cat">'+ex.cats.filter(function(c){return c.active}).map(function(c){return '<option value="'+c.id+'">'+esc(c.name)+'</option>'}).join('')+'</select><label class="lbl">المبلغ</label><input id="e_amt" inputmode="decimal" placeholder="0"><label class="lbl">التاريخ</label><input id="e_d" type="date" value="'+dsr(new Date())+'"><label class="lbl">ملاحظة</label><input id="e_note"><br><br><button class="btn am" data-a="xaddexp" '+(ST.busy?'disabled':'')+'>تسجيل المصروف</button></div>'+
@@ -3181,6 +3181,7 @@ var XM={xvedit:function(d){X.vedit={id:d.id};ST.err='';render()},
   ST.busy=true;ST.err='';render();
   var vE=function(e){e=String(e||'');if(e==='not_allowed')return 'مش مسموح لك تحذف السند ده';if(e==='not_found')return 'السند مش موجود، اضغط تحديث وجرّب تاني';if(e==='receipt_linked')return 'السند مرتبط بحركة تانية، مينفعش يتحذف';return e||'تعذّر حذف السند'};
   rpc('delete_receipt',{p_id:id}).then(function(r){ST.busy=false;if(r&&r.ok===false){ST.err=vE(r.error);return render()}X.vedit=null;toast('تم حذف السند');return loadAll().then(function(){render()})}).catch(function(e){ST.busy=false;var m=String((e&&e.message)||e||'');ST.err=/does not exist|schema cache|PGRST202|Could not find/i.test(m)?'خدمة حذف السندات مش متاحة على القاعدة لسه':vE(m);render()})},
+ xob100:function(d){var v=String(d.v||'').trim();toast(v?('قيود أول المدة: ‎'+v):'مفيش قيود أول مدة مسجلة')},
  xms:function(d){X.ms=d.v;ST.err='';if(d.v==='tr')loadTr();else if(d.v==='ex')loadEx();else if(d.v==='cu')loadCust();else render()},
  xko:function(){var raw=(val('tr_open')||'').trim(),opn=raw===''?null:+raw;if(opn===null||!isFinite(opn)||opn===0){ST.err='اكتب مبلغ الرصيد الافتتاحي الأول';render();return}__OPEN('k',0,opn,val('tr_open_note')).then(function(r){toast('اتسجل. إجمالي الرصيد الافتتاحي للخزنة: '+n(r.total)+' ج');return loadTr()}).catch(fail)},
  xexcat:function(d){X.ex.cat=d.v;render()},
@@ -9996,25 +9997,6 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     throw e;
    });
   }
-  function openBal97(){
-   try{
-    return api('/rest/v1/opening_balances?select=*').then(function(rows){
-     if(!Array.isArray(rows)||!rows.length)return [];
-     var out=[];
-     rows.forEach(function(x){
-      if(!x)return;
-      var amt=null,keys=['amount','amt','value','total','balance','opening','opening_balance','val'];
-      for(var i=0;i<keys.length;i++){var v=x[keys[i]];if(v!==null&&v!==undefined&&v!==''&&isFinite(Number(v))){amt=Number(v);break}}
-      if(amt===null)return;
-      var ch=String(x.channel!==undefined&&x.channel!==null?x.channel:(x.ch!==undefined&&x.ch!==null?x.ch:(x.box!==undefined&&x.box!==null?x.box:(x.kind!==undefined&&x.kind!==null?x.kind:(x.type||''))))).toLowerCase();
-      var d=String(x.d!==undefined&&x.d!==null?x.d:(x.date||x.day||x.created_at||x.at||'')).slice(0,10);
-      var note=String(x.note!==undefined&&x.note!==null?x.note:(x.description||x.desc||x.label||x.title||''));
-      out.push({a:amt,ch:ch,d:d,note:note,id:x.id});
-     });
-     return out;
-    }).catch(function(){return []});
-   }catch(e){return Promise.resolve([])}
-  }
   function build(){
    if(BUSY)return BUSY;
    DENY3=[];
@@ -10026,9 +10008,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     S3('returns',api('/rest/v1/returns?select=*')),
     S3('opening',pageAll3('opening_balance_entries?select=id,kind,party_id,amount,note,d,created_at&order=id.asc')),
     S3('shifts',(window.rpc?window.rpc('shift56_search',{p_cashier:null,p_from:null,p_to:null}).catch(function(){return window.rpc('shift54_list',{p_all:false}).then(function(r){return {rows:r||[]}})}):Promise.resolve({rows:[]})).then(function(r){return (r&&r.rows)||[]}))
-    ,S3('openbal',openBal97())
    ]).then(function(a){
-    CACHE={ob:a[7],sales:a[0],buys:a[1],pays:a[2],exps:a[3],rets:a[4],open:a[5],shifts:a[6],denied:DENY3.slice(0)};
+    CACHE={sales:a[0],buys:a[1],pays:a[2],exps:a[3],rets:a[4],open:a[5],shifts:a[6],denied:DENY3.slice(0)};
     try{window.__TRDENY=DENY3.slice(0)}catch(e){}
     BUSY=null;return CACHE;
    }).catch(function(e){BUSY=null;throw e});
@@ -10043,17 +10024,18 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     try{seen[String(x.d||'').slice(0,10)+'|'+a]=1}catch(e){}
     s+=a;
    });
-   (C.ob||[]).forEach(function(x){
-    var ch=String(x.ch||'');
-    if(ch&&ch!=='cash'&&ch!=='نقدي'&&ch!=='كاش')return;
-    var a=Number(x.a||0);
-    if(!isFinite(a)||!a)return;
-    var k=String(x.d||'').slice(0,10)+'|'+a;
-    if(seen[k])return;
-    seen[k]=1;
-    s+=a;
-   });
    return s;
+  }
+  function openInfo(C){
+   var arr=[],s=0;
+   (C.open||[]).forEach(function(x){
+    if(String(x.kind||'')!=='k')return;
+    if(x.party_id&&Number(x.party_id)!==0)return;
+    arr.push({a:Number(x.amount||0),d:String(x.d||'').slice(0,10)});
+    s+=Number(x.amount||0);
+   });
+   arr.sort(function(p,q){return String(p.d).localeCompare(String(q.d))});
+   return {n:arr.length,sum:s,d:arr.map(function(x){return x.d}).join(', ')};
   }
   function moves(C){
    var out=[];
@@ -10075,7 +10057,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    var to=args.p_to?String(args.p_to).slice(0,10):ds3(new Date());
    var lim=Number(args.p_limit||500)||500;
    return build().then(function(C){
-    var all=moves(C),opening=openSum(C),inP=[];
+    var all=moves(C),opening=openSum(C),obi=openInfo(C),inP=[];
     all.forEach(function(r){
      if(!r.d)return;
      if(from&&r.d<from){opening+=r.a;return}
@@ -10087,7 +10069,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     var rows=[],b=opening;
     inP.forEach(function(r){b+=r.a;rows.push({kind:r.k,amt:r.a,d:r.d,ref:r.ref,party:r.party,bal:b})});
     if(rows.length>lim)rows=rows.slice(rows.length-lim);
-    return {balance_all:bal,opening:opening,total_in:tin,total_out:tout,closing:bal,rows:rows,from:from,to:to,limit:lim};
+    return {balance_all:bal,opening:opening,total_in:tin,total_out:tout,closing:bal,rows:rows,from:from,to:to,limit:lim,obN:obi.n,obD:obi.d};
    });
   }
   function _trNote(){
