@@ -5272,6 +5272,31 @@ boot().then(function(){return lcBoot()}).then(render);boot().then(function(){ret
   return out}
  window.__UC84={chain:chain,factor:factor,usedOf:usedOf,usedCount:usedCount,warn:warn,load:load,ready:function(){return C.ready}};
  try{load()}catch(e){}
+}catch(e){}})();(function(){try{if(window.__SRC86)return;window.__SRC86=1;var rpcOld=rpc;
+ rpc=function(f,b){
+  if(f==='post_return'&&b&&b.kind==='s'&&!b.source_invoice_id&&b.party_id){
+   var keep=b;
+   var lookup=api('/rest/v1/sales?select=id,no,created_at,items&customer_id=eq.'+encodeURIComponent(b.party_id)+'&order=created_at.desc&limit=20')
+    .then(function(rows){
+     var best=null,bestN=0,bestMap=null;
+     (rows||[]).forEach(function(s){
+      if(!s||!s.items||!s.items.length)return;
+      if(s.cancelled===true)return;
+      var map={},n=0;
+      (s.items||[]).forEach(function(l,i){var k=String(l.pid);if(map[k]===undefined)map[k]=i});
+      (b.items||[]).forEach(function(l){if(map[String(l.pid)]!==undefined)n++});
+      if(n>bestN){bestN=n;best=s;bestMap=map}
+     });
+     if(!best||!bestN)return keep;
+     var nb=Object.assign({},b);
+     nb.source_invoice_id=best.id;
+     nb.items=(b.items||[]).map(function(l){var i=bestMap[String(l.pid)];return (i===undefined)?l:Object.assign({},l,{source_line:i})});
+     return nb;
+    }).catch(function(){return keep});
+   return lookup.then(function(nb){return rpcOld(f,nb)});
+  }
+  return rpcOld(f,b);
+ };
 }catch(e){}})();window.window.__MK={};try{window.__CAN80=can80}catch(e){}try{window.__CAN53=can53}catch(e){}try{window.__MK.render=render}catch(e){}try{window.__MK.rrHead=rrHead}catch(e){}try{window.__MK.esc=esc}catch(e){}try{window.__MK.n=n}catch(e){}try{window.__MK.api=api}catch(e){}try{window.__MK.toast=toast}catch(e){}try{window.__MK.X=X}catch(e){}try{window.__MK.ST=ST}catch(e){}try{window.__MK.A=A}catch(e){}try{window.__MK.RR=RR}catch(e){}try{window.__MK.rpc=rpc}catch(e){}try{window.__MK.loadAll=loadAll}catch(e){}try{window.__MK.loadRR=loadRR}catch(e){}try{window.__MK.vUsers=vUsers}catch(e){}try{window.__MK.vRep=vRep}catch(e){}try{window.__MK.inlineWindow69=inlineWindow69}catch(e){}window.__MKREADY=1;
 })();
 </script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=70;
