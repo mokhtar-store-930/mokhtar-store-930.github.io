@@ -12219,7 +12219,43 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   var S=window.__CNTU={wh:null,m:{}};
   function whId(){try{return String((window.__WH||{}).id||'')}catch(e){return ''}}
   function stOf(pid){var k=String(pid);if(!S.m[k])S.m[k]={};return S.m[k]}
-  function totalOf(pid,list){var o=stOf(pid),t=0;list.forEach(function(u){var q=Number(o[u.unit]);if(!isFinite(q))q=0;t+=q*(Number(u.pieces)||1)});return Math.round(t*1000)/1000}
+  function totalOf(pid,list){var o=stOf(pid),rat=ratio83(list),t=0;rat.forEach(function(u){var q=Number(o[u.unit]);if(!isFinite(q))q=0;t+=q*u.r});return Math.round(t*1000)/1000}
+  function valueOf(pid,list,p){
+   var o=stOf(pid),rat=ratio83(list),v=0;
+   rat.forEach(function(u){var q=Number(o[u.unit]);if(!isFinite(q)||q===0)return;v+=q*priceOf(pid,u.unit,list,p)});
+   var sys=whstk(p),base='p';for(var _k=0;_k<rat.length;_k++)if(String(rat[_k].unit)==='p'){base='p';break}
+   v-=sys*priceOf(pid,base,list,p);
+   return Math.round(v*100)/100;
+  }
+  function ratio83(list){
+   var bi=list.length-1;for(var _i=0;_i<list.length;_i++){if(String(list[_i].unit)==='p'){bi=_i;break}}
+   var base=list[bi]||{pieces:1},bp=Number(base.pieces)||1,out=[];
+   list.forEach(function(u){out.push({unit:u.unit,pieces:Number(u.pieces)||1,r:(Number(u.pieces)||1)/bp})});
+   return out;
+  }
+  function dec83(v,list){
+   var rat=ratio83(list),out=[],rem=Math.abs(Number(v)||0),eps=0.0001;
+   for(var i=0;i<rat.length;i++){
+    var f=rat[i].r;if(!(f>0))continue;
+    var q=Math.floor((rem+eps)/f);
+    if(q>0){out.push(n9(q)+' '+nm(rat[i].unit));rem=Math.round((rem-q*f)*1000)/1000}
+    if(i===rat.length-1&&rem>eps){out.push(n9(Math.round(rem*100)/100)+' '+nm(rat[i].unit));rem=0}
+   }
+   if(!out.length)return '0';
+   return out.join(' + ');
+  }
+  function priceOf(pid,unit,list,p){
+   try{
+    var m=(window.__PU95&&window.__PU95.map)?window.__PU95.map[String(pid)]:null;
+    if(m&&m.length){for(var i=0;i<m.length;i++)if(String(m[i].unit)===String(unit)&&Number(m[i].price)>0)return Number(m[i].price)}
+   }catch(e){}
+   if(String(unit)==='c'&&Number(p.carton_price)>0)return Number(p.carton_price);
+   if(String(unit)==='p'&&Number(p.piece_price)>0)return Number(p.piece_price);
+   var base=list[list.length-1]||{pieces:1},bp=Number(base.pieces)||1,u=null;
+   for(var j=0;j<list.length;j++)if(String(list[j].unit)===String(unit))u=list[j];
+   var pp=Number(p.piece_price)>0?Number(p.piece_price):Number(p.cost||0);
+   return u?(pp*(Number(u.pieces)||1)/bp):pp;
+  }
   function hasCount(pid){var o=stOf(pid);for(var k in o){if(!o.hasOwnProperty(k))continue;if(String(o[k]).trim()!==''&&isFinite(Number(o[k])))return true}return false}
   function summary(){
    try{
@@ -12228,7 +12264,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     Object.keys(cnt).forEach(function(k){
      var v=cnt[k];if(v===''||v===undefined||v===null||isNaN(parseInt(v)))return;
      var p=prod(k);if(!p)return;filled++;
-     var d=Number(v)-whstk(p);if(d!==0)dn++;tot+=d*Number(p.cost||0);
+     var d=Number(v)-whstk(p);if(d!==0)dn++;var _ls=(function(){try{return unitsOf(p)||[{unit:'p',pieces:1}]}catch(e){return [{unit:'p',pieces:1}]}})();if(!_ls.length)_ls=[{unit:'p',pieces:1}];tot+=(S.val&&S.val[k]!=null)?Number(S.val[k]):(d*Number(p.cost||0));
     });
     var btn=document.querySelector('[data-a="xapply"]');if(!btn)return;
     var box=btn.closest?btn.closest('.box'):null;if(!box)return;
@@ -12258,17 +12294,19 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   function draw(box,pid,p,list){
    var row=rowOf(box);if(!row)return;
    var sys=whstk(p);
-   var h='<div class="sp"><div class="mut" style="font-size:11px">بالسيستم</div><b style="font-size:17px">'+n9(sys)+' قطعة</b></div>';
+   var h='<div class="sp"><div class="mut" style="font-size:11px">بالسيستم</div><b style="font-size:17px">'+esc9(dec83(sys,list))+'</b><div class="mut" style="font-size:10px">'+n9(sys)+' '+(nm((list[list.length-1]||{}).unit||'p'))+'</div></div>';
    var o=stOf(pid);
    list.forEach(function(u){
     var pc=Number(u.pieces)||1;
     var v=(o[u.unit]===undefined?'':o[u.unit]);
-    h+='<div style="width:86px"><div class="mut" style="font-size:11px">'+esc9(nm(u.unit))+'</div><input inputmode="numeric" data-ch="cntu:'+esc9(String(pid))+':'+esc9(u.unit)+'" value="'+esc9(String(v))+'" placeholder="—"><div class="mut" style="font-size:10px">× '+n9(pc)+'</div></div>';
+    var _r=(Number(u.pieces)||1)/(Number((list[list.length-1]||{}).pieces)||1);
+    h+='<div style="width:86px"><div class="mut" style="font-size:11px">'+esc9(nm(u.unit))+'</div><input inputmode="numeric" data-ch="cntu:'+esc9(String(pid))+':'+esc9(u.unit)+'" value="'+esc9(String(v))+'" placeholder="—"><div class="mut" style="font-size:10px">× '+n9(Math.round(_r*1000)/1000)+'</div></div>';
    });
    var has=hasCount(pid);
    var d=has?totalOf(pid,list)-sys:null;
-   h+='<div style="width:76px;text-align:center"><div class="mut" style="font-size:11px">الفرق (قطعة)</div><b style="font-size:17px;color:'+(!has?'#9aa7a0':d<0?'#b91c1c':d>0?'#1e2380':'#6b7a73')+'">'+(!has?'—':(d>0?'+':'')+n9(d))+'</b><div class="mut" style="font-size:10px" data-tot79="1">'+(has?'عدّيت '+n9(totalOf(pid,list)):'')+'</div></div>';
-   if(has&&d!==0){h+='<div style="flex-basis:100%;width:100%;margin-top:6px;font-size:12px;font-weight:700;color:'+(d<0?'#b91c1c':'#1e2380')+'" data-dcmp83="1">'+(d<0?'العجز: ':'الزيادة: ')+dcmp83(Math.abs(d),list)+'</div>'}
+   h+='<div style="width:76px;text-align:center"><div class="mut" style="font-size:11px">الفرق</div><b style="font-size:15px;color:'+(!has?'#9aa7a0':d<0?'#b91c1c':d>0?'#1e2380':'#6b7a73')+'">'+(!has?'—':((d>0?'+':'-')+dec83(Math.abs(d),list)))+'</b><div class="mut" style="font-size:10px" data-tot79="1">'+(has?'عدّيت '+n9(totalOf(pid,list)):'')+'</div></div>';
+   if(has&&d!==0){h+='<div style="flex-basis:100%;width:100%;margin-top:6px;font-size:12px;font-weight:700;color:'+(d<0?'#b91c1c':'#1e2380')+'" data-dcmp83="1">'+(d<0?'العجز: ':'الزيادة: ')+dec83(Math.abs(d),list)+' · '+n9(valueOf(pid,list,p))+' ج</div>'}
+   try{if(!S.val)S.val={};S.val[String(pid)]=has?valueOf(pid,list,p):0}catch(e){}
    row.innerHTML=h;
    row.setAttribute('data-cnt79','1');
    var extra=box.querySelector('[data-cnt4]');
