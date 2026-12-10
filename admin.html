@@ -4958,7 +4958,7 @@ var vc33b=vCust;vCust=function(){return gcwBtn33(vc33b.apply(this,arguments))};
  }catch(e){}
 })();
 
-/* fix72-18: تحويل طلب معتمد لفاتورة بيع على مخزن الطلب نفسه (orders.warehouse_id) */
+/* fix73-18: تحويل طلب معتمد لفاتورة بيع على مخزن الطلب نفسه (uuid زي ما هو) */
 A.xordinv18=function(d){
  var id=String((d&&d.id)||''); if(!id)return;
  var o=((window.ST&&ST.orders)||[]).filter(function(x){return String(x.id)===id})[0];
@@ -4974,7 +4974,7 @@ A.xordinv18=function(d){
  function num(v){var t=String(v==null?'':v).trim();return /^\d+$/.test(t)?Number(t):null}
  var cid=String(o.customer_id==null?'':o.customer_id);
  var oid=num(id);
- var whId=num(o.warehouse_id!=null?o.warehouse_id:(o.wh_id!=null?o.wh_id:null));
+ var whRaw=(o.warehouse_id!=null&&String(o.warehouse_id)!=='')?String(o.warehouse_id):((o.wh_id!=null&&String(o.wh_id)!=='')?String(o.wh_id):'');
  function ledgerOf(){
   if(!cid)return '';
   var c=((window.ST&&ST.cacc)||[]).filter(function(x){return String(x.id)===cid||String(x.ledger_id)===cid||String(x.user_id||'')===cid})[0];
@@ -4991,7 +4991,7 @@ A.xordinv18=function(d){
                      :api('/rest/v1/sales?select=id,no&note=eq.'+encodeURIComponent('طلب #'+id)+'&limit=1');
   return dup.then(function(rows){
    if(rows&&rows.length)return back('الطلب ده اتحوّل لفاتورة قبل كده'+(rows[0].no?' رقم '+rows[0].no:''));
-   return api('/rest/v1/rpc/post_sale_v3',{method:'POST',body:{p:pl,p_wh:whId}}).catch(function(e){
+   return api('/rest/v1/rpc/post_sale_v3',{method:'POST',body:{p:pl,p_wh:whRaw}}).catch(function(e){
     var m=String((e&&e.message)||e||'');
     if(/insufficient_warehouse_stock/i.test(m))return {__short:1};
     if(/PGRST202|Could not find the function|schema cache/i.test(m))return {__nov3:1};
@@ -5017,7 +5017,7 @@ A.xordinv18=function(d){
  }
  var led=ledgerOf();
  if(led===null)return noLedger();
- if(whId==null)return noWh();
+ if(!whRaw)return noWh();
  post(led);
 };
 boot().then(function(){return lcBoot()}).then(render);window.window.__MK={};try{window.__CAN80=can80}catch(e){}try{window.__CAN53=can53}catch(e){}try{window.__MK.render=render}catch(e){}try{window.__MK.rrHead=rrHead}catch(e){}try{window.__MK.esc=esc}catch(e){}try{window.__MK.n=n}catch(e){}try{window.__MK.api=api}catch(e){}try{window.__MK.toast=toast}catch(e){}try{window.__MK.X=X}catch(e){}try{window.__MK.ST=ST}catch(e){}try{window.__MK.A=A}catch(e){}try{window.__MK.RR=RR}catch(e){}try{window.__MK.rpc=rpc}catch(e){}try{window.__MK.loadAll=loadAll}catch(e){}try{window.__MK.loadRR=loadRR}catch(e){}try{window.__MK.vUsers=vUsers}catch(e){}try{window.__MK.vRep=vRep}catch(e){}try{window.__MK.inlineWindow69=inlineWindow69}catch(e){}window.__MKREADY=1;
@@ -12123,6 +12123,10 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   function nn(x){try{return Number(x||0).toLocaleString('ar-EG-u-nu-latn',{maximumFractionDigits:2})}catch(e){return String(x||0)}}
   function has(x){return x!==undefined&&x!==null&&x!==''}
   function msg(s){s=String(s||'');
+   var _st=s.match(/stock would go negative:?\s*([^\n;]+)/i);
+   if(_st)return 'رصيد '+_st[1].trim()+' مش كفاية لتسليم الطلب — ظبط المخزون أو حوّل من مخزن تاني';
+   if(/insufficient_warehouse_stock|not enough stock|out of stock/i.test(s))return 'رصيد المخزن مش كفاية لتسليم الطلب — ظبط المخزون أو حوّل من مخزن تاني';
+   if(/failed to fetch|networkerror|load failed|network request failed|timeout/i.test(s))return 'مفيش اتصال بالسيرفر، جرّب تاني.';
    if(/not allowed|42501|permission denied|row-level security/i.test(s))return 'الحساب اللي داخل مش مسموح له يسجل التسليم. كلم الإدارة.';
    if(/order not found/i.test(s))return 'الطلب مش موجود. حدّث الصفحة وجرّب تاني.';
    if(/cancelled or returned/i.test(s))return 'الطلب ملغي أو مرتجع، مينفعش يتسجل تسليم.';
@@ -12132,6 +12136,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    if(/not assigned|wh_first/i.test(s))return 'الطلب مش مسند لمندوب، أو لسه مااتأكدش استلامه من المخزن.';
    if(/date\/time|invalid input syntax|out of range/i.test(s))return 'مش قادر أسجل استلام الفاتورة من المخزن، جرّب تاني.';
    if(/PGRST202|Could not find|schema cache|does not exist/i.test(s))return 'خدمة تسجيل التسليم مش متاحة دلوقتي. كلم الإدارة.';
+   if(/[\u0600-\u06FF]/.test(s)&&s.length<=200)return s;
    return 'مش قادر أسجل التسليم دلوقتي، جرّب تاني.'}
   function log(t,s){try{console.warn('[orvix] '+t,String(s))}catch(e){}}
   function rp(f,b){return api('/rest/v1/rpc/'+f,{method:'POST',body:b||{}})}
@@ -12235,7 +12240,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
      return null;
    }).catch(function(er){
      x.busy=false;
-     x.err=(er&&(er.__ar||er.message))||'مش قادر أسجل التسليم دلوقتي، جرّب تاني.';
+     x.err=msg(String((er&&(er.__ar||er.message))||''));
      try{MK().render&&MK().render()}catch(e){}
      return null;
    });
