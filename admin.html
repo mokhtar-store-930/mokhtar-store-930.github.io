@@ -5384,10 +5384,24 @@ loadRR=(window.__MK&&window.__MK.loadRR)||function(){};
 var VL={rows:[],loaded:false,err:'',cashier:'',busy:false};
 function vlWho(){return {id:(window.__MK_ST.prof&&window.__MK_ST.prof.id)||null,name:(window.__MK_ST.prof&&window.__MK_ST.prof.name)||''}}
 function voidLog(kind,data){try{var w=vlWho();
-  var body={kind:kind,payload:(data&&data.payload)||{},sale_id:(data&&data.sale_id)||null,sale_no:(data&&data.sale_no)||null,
+  var body={kind:kind,payload:(data&&data.payload)||{},sale_no:(data&&data.sale_no)||null,
     cashier_id:w.id,cashier_name:w.name,shift_id:(data&&data.shift_id)||null,
     total:(data&&data.total!=null)?Number(data.total):null,items_count:(data&&data.items_count!=null)?Number(data.items_count):null};
-  return api('/rest/v1/void_log',{method:'POST',body:body}).catch(function(e){try{console.warn('void_log fail',e&&e.message||e);if(typeof VL!=='undefined')VL.err='تعذر تسجيل الحركة: '+(e&&e.message||e)}catch(x){}});
+  if(data&&data.sale_id!=null&&data.sale_id!=='')body.sale_id=data.sale_id;
+  function send(b){return api('/rest/v1/void_log',{method:'POST',body:b})}
+  function quiet(e){
+   var m=String((e&&e.message)||e);
+   try{console.error('void_log: الحركة مش متسجلة — '+kind+' / '+m)}catch(x){}
+   try{if(typeof VL!=='undefined')VL.err='تعذر تسجيل الحركة: '+m}catch(x){}
+  }
+  return send(body).catch(function(e){
+   var m=String((e&&e.message)||e);
+   if(/sale_id/i.test(m)&&body.sale_id!=null){
+    var b2={};for(var k in body)if(k!=='sale_id')b2[k]=body[k];
+    return send(b2).catch(function(e2){quiet(e2)});
+   }
+   quiet(e);
+  });
 }catch(e){return Promise.resolve()}}
 function vlEd27(r){var b=r.before||{},a=r.after||{},k=r.kind,ch=[];var pn=function(id){return k==='b'?sname(id):cname(id)};var pb=k==='b'?b.supplier_id:b.customer_id,pa=k==='b'?a.supplier_id:a.customer_id;if(String(pb||'')!==String(pa||''))ch.push((k==='b'?'المورد: ':'العميل: ')+(pb?pn(pb):'نقدي')+' ← '+(pa?pn(pa):'نقدي'));if(Number(b.total)!==Number(a.total))ch.push('الإجمالي: '+n(b.total)+' ← '+n(a.total));if(b.pay!==a.pay)ch.push('الدفع: '+(b.pay==='credit'?'آجل':'كاش')+' ← '+(a.pay==='credit'?'آجل':'كاش'));else if(Number(b.paid)!==Number(a.paid))ch.push('المدفوع: '+n(b.paid)+' ← '+n(a.paid));if(JSON.stringify((b.items||[]).map(function(i){return[i.pid,i.u,i.q,i.price]}))!==JSON.stringify((a.items||[]).map(function(i){return[i.pid,i.u,i.q,i.price]})))ch.push('الأصناف اتعدلت');return ch.join(' • ')||'تعديل بيانات'}
 function vlLoad(){VL.busy=true;VL.err='';render();
