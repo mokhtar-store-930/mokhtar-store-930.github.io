@@ -11491,27 +11491,6 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    var t=e.target&&e.target.closest?e.target.closest('[data-a]'):null;
    if(!t)return;
    var a=t.getAttribute('data-a');
-   if(a==='supedit159'){
-    e.preventDefault();e.stopPropagation();
-    var s1=find(t.getAttribute('data-id'));
-    if(!s1)return say('المورد مش موجود');
-    var nm=prompt('اسم المورد',s1.name||'');
-    if(nm==null)return;
-    nm=String(nm).trim();
-    if(!nm)return say('اكتب اسم المورد');
-    var ph2=prompt('الموبايل',s1.phone||'');
-    if(ph2==null)return;
-    ph2=String(ph2).trim();
-    var k=dg(ph2);
-    if(k){
-     var d2=sups().filter(function(x){return String(x.id)!==String(s1.id)&&dg(x.phone)===k})[0];
-     if(d2)return say('المورد مسجل بالفعل: '+(d2.name||''));
-    }
-    api('/rest/v1/suppliers?id=eq.'+encodeURIComponent(s1.id),{method:'PATCH',body:{name:nm,phone:ph2}})
-     .then(function(){return refSup()}).then(function(){say('اتعدلت بيانات المورد')})
-     .catch(function(err){say('مش قادر أعدل: '+String(err&&err.message||err))});
-    return;
-   }
    if(a==='supdel159'){
     e.preventDefault();e.stopPropagation();
     var s3=find(t.getAttribute('data-id'));
