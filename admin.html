@@ -6740,7 +6740,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   if(T.from&&T.stkFrom!==T.from){T.stkFrom=T.from;T.stk=null;loadStk(T.from)}
   var h='<div class="page"><div class="row" style="gap:8px;margin-bottom:10px"><button class="pill" style="background:#1e2380;border:0" onclick="try{__WHT.close();window.__MK_A.xmenu()}catch(e){}">☰ القائمة</button><button class="pill" style="background:#eef0ff;color:#1e2380;border:0" onclick="__WHT.close()">رجوع</button></div><h2>تحويل بين المخازن</h2>';
   if(T.err&&T.tried)h+='<div class="err">'+e2(T.err)+'</div>';
-  if(T.last)h+='<div class="box" style="background:#e8f5e9"><b>تم التحويل — سند '+e2(T.last)+'</b></div>';
+  if(T.last!==null&&T.last!==undefined)h+='<div class="box" style="background:#e8f5e9"><b>'+(T.last?'تم التحويل — سند '+e2(T.last):'تم التحويل واتسجل')+'</b></div>';
   h+='<div class="box"><label class="lbl">من مخزن</label><select id="tr_from" onchange="__WHT.setFrom(this.value)">'
    +L.map(function(w){return '<option value="'+w.id+'" '+(w.id===T.from?'selected':'')+'>'+e2(w.name)+'</option>'}).join('')+'</select>'
    +'<label class="lbl">إلى مخزن</label><select id="tr_to" onchange="__WHT.setTo(this.value)">'
@@ -6803,9 +6803,9 @@ window.__WHT.search=function(v){T.q=v;paint();var i=document.getElementById('tr_
   if(!T.items.length){T.err='ضيف صنف الأول';return paint()}
   if(T.items.some(function(x){return !(tot(x)>0)})){T.err='اكتب كمية لكل صنف (كرتونة أو قطعة)';return paint()}
   if(T.stk&&T.items.some(function(x){return tot(x)>avail(x)})){T.err='فيه صنف كميته أكبر من المتاح في المخزن المصدر';return paint()}
-  T.busy=true;T.err='';paint();
+  T.busy=true;T.err='';T.last=null;paint();
   rpc('post_transfer',{p:{from:T.from,to:T.to,items:T.items.map(function(x){return {pid:x.pid,product_id:x.pid,product_name:x.name,pcs:tot(x)}}),note:((document.getElementById('tr_note')||{}).value||'')}})
-   .then(function(r){T.busy=false;var _no105=(r&&r.no)||'';T.last=null;T.items=[];T.q='';T.from=null;T.to=null;T.stkFrom=null;T.stk=null;paint();try{toast('تم التحويل — سند '+_no105)}catch(e){};try{if(window.__WH&&__WH.load)__WH.load()}catch(e){}})
+   .then(function(r){T.busy=false;var _no105=(r&&r.no)||'';T.last=_no105;T.items=[];T.q='';T.from=null;T.to=null;T.stkFrom=null;T.stk=null;paint();try{toast('تم التحويل — سند '+_no105)}catch(e){};try{if(window.__WH&&__WH.load)__WH.load()}catch(e){};try{var _rfP=function(_n){var _P=window.__PWS;if(!_P)return;if(_P.busy&&_n>0){setTimeout(function(){_rfP(_n-1)},400);return}_P.rows=null;if(_P.loadAll)_P.loadAll()};_rfP(8)}catch(e){};try{var _C=window.__CNT;if(_C)_C.map=null}catch(e){}})
    .catch(function(e){T.busy=false;T.err=String(e&&e.message||e);paint()});
  };
  function entry(){
