@@ -9908,10 +9908,11 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     L('payments',pageAll('payments?select=*&order=created_at.asc')),
     L('expenses',pageAll('expenses?select=*&order=created_at.asc')),
     L('returns',pageAll('returns?select=*&order=created_at.asc')),
-    L('shifts',(window.rpc?window.rpc('shift56_search',{p_cashier:null,p_from:null,p_to:null}):Promise.resolve({rows:[]})).then(function(r){return (r&&r.rows)||[]}))
+    L('shifts',(window.rpc?window.rpc('shift56_search',{p_cashier:null,p_from:null,p_to:null}):Promise.resolve({rows:[]})).then(function(r){return (r&&r.rows)||[]})),
+    L('opening',pageAll('opening_balance_entries?select=id,kind,party_id,amount,created_at&kind=eq.c&order=id.asc'))
    ]).then(function(a){
     clearTimeout(tm);
-    CACHE={key:k,done:true,sales:a[0].rows,buys:a[1].rows,pays:a[2].rows,exps:a[3].rows,rets:a[4].rows,shifts:a[5].rows,denied:DENY};
+    CACHE={key:k,done:true,sales:a[0].rows,buys:a[1].rows,pays:a[2].rows,exps:a[3].rows,rets:a[4].rows,shifts:a[5].rows,opening:a[6].rows,denied:DENY};
     try{render()}catch(e){}
    }).catch(function(e){
     clearTimeout(tm);
@@ -9941,7 +9942,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
      out+='<div class="box"><div class="err">'+(CACHE.err==='timeout'?'الحساب أخد وقت أطول من المسموح، فوقفناه بدل ما الصفحة تعلّق. جرّب تاني.':'تعذّر تحميل المستندات: '+esc(CACHE.err))+'</div><button class="btn" style="margin-top:10px" onclick="window.__BGRETRY&&window.__BGRETRY()">إعادة المحاولة</button></div></div>';
      return out;
     }
-    var S=CACHE.sales,B=CACHE.buys,PA=CACHE.pays,EX=CACHE.exps,RE=CACHE.rets,SH=CACHE.shifts;
+    var S=CACHE.sales,B=CACHE.buys,PA=CACHE.pays,EX=CACHE.exps,RE=CACHE.rets,SH=CACHE.shifts,OB=CACHE.opening||[];
     var DN=CACHE.denied||[];
     if(DN.length){var _bn={sales:'المبيعات',buys:'المشتريات',payments:'السندات',expenses:'المصروفات',returns:'المرتجعات',shifts:'الورديات'};out+='<div class="box" style="padding:10px 14px"><div class="mut" style="font-size:12px">'+DN.map(function(x){return esc(_bn[x]||x)+' مش متاحة لصلاحيتك'}).join('<br>')+'</div><div class="mut" style="font-size:11px;margin-top:4px">الحساب ماشي بالباقي.</div></div>'}
     var TRE=window.__BGTRE||(window.__BGTRE={k:'#',d:null,busy:false,err:''});
@@ -9997,7 +9998,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     var dInv=0;
     if(cutT!==Infinity&&Array.isArray(ST.mv)){var C=_pcost();ST.mv.forEach(function(m){if(tsv(m.created_at)>cutT)dInv+=Number(m.delta||0)*Number(C[m.product_id]||0)})}
     var inv=(ST.prods||[]).reduce(function(a,p){return a+Number(p.stock||0)*Number(p.cost||0)},0)-dInv;
-    var recv=tot(S,function(x){return x.cancelled?0:Number(x.total||0)-Number(x.paid||0)})-tot(PA,function(x){return x.kind==='c'?x.amount:0})-tot(RE,function(x){return (x.kind==='s'&&x.refund!=='cash'&&!x.cancelled)?x.total:0});
+    var recv=tot(S,function(x){return x.cancelled?0:Number(x.total||0)-Number(x.paid||0)})-tot(PA,function(x){return x.kind==='c'?x.amount:0})-tot(RE,function(x){return (x.kind==='s'&&x.refund!=='cash'&&!x.cancelled)?x.total:0})+tot(OB,function(x){return Number(x.amount)||0});
     var payCalc=tot(B,function(x){return x.cancelled?0:Number(x.total||0)-Number(x.paid||0)})-tot(PA,function(x){return x.kind==='s'?x.amount:0})-tot(RE,function(x){return ((x.kind==='b'||x.kind==='c')&&!x.cancelled)?x.total:0});
     var pay=payCalc;
     if(!X.bgt){if(Array.isArray(X.sbal)&&X.sbal.length)pay=X.sbal.reduce(function(a,s){return a+Math.max(0,Number(s.balance)||0)},0);else pay=tot(B,function(x){return x.cancelled?0:Number(x.total||0)-Number(x.paid||0)})}
@@ -12346,8 +12347,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    var d=t-whstk(p);
    if(!isFinite(d)||d===0)return 0;
    var abs=Math.abs(d),sgn=d<0?-1:1,v=0,r2=rat.slice().sort(function(a,b){return b.r-a.r}),rem=abs,i;
-   for(i=0;i<r2.length;i++){var f=r2[i].r;if(!(f>0))continue;var q=Math.floor((rem+1e-6)/f);if(q>0){v+=q*priceOf(pid,r2[i].unit,list,p);rem=Math.round((rem-q*f)*1e6)/1e6}}
-   if(!(v>0)&&abs>0){var bp=1;for(i=0;i<rat.length;i++)if(String(rat[i].unit)==='p')bp=rat[i].r;v=abs*bp*priceOf(pid,'p',list,p)}
+   for(i=0;i<r2.length;i++){var f=r2[i].r;if(!(f>0))continue;var q=Math.floor((rem+1e-6)/f);if(q>0){v+=q*((p&&Number(p.cost))||0)*r2[i].r;rem=Math.round((rem-q*f)*1e6)/1e6}}
+   if(!(v>0)&&abs>0){var bp=1;for(i=0;i<rat.length;i++)if(String(rat[i].unit)==='p')bp=rat[i].r;v=abs*bp*((p&&Number(p.cost))||0)}
    return Math.round(v*sgn*100)/100;
   }
   function ratio83(list){
