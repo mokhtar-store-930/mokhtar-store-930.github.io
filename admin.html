@@ -3001,7 +3001,7 @@ function loadRR(){RR.loaded=false;render();var f=RR.from,t=RR.to;
   has('accounts')?g('sales?select=no,d,customer_id,items,total,paid,pay&cancelled=eq.false&d=gte.'+f+'&d=lte.'+t+'&limit=5000','sales'):Promise.resolve(RR.sales=[]),
   has('inventory')?g('buys?select=no,d,supplier_id,total,paid,pay&cancelled=eq.false&d=gte.'+f+'&d=lte.'+t+'&limit=5000','buys'):Promise.resolve(RR.buys=[])]).then(function(){RR.loaded=true;render()}).catch(function(e){RR.loaded=true;ST.err=tr(e.message);render()})}
 function rrHead(dates){return '<div class="chips" style="padding:0 0 8px">'+[['ov','الأرباح'],['rep','مبيعات المناديب'],['debt','مديونيات العملاء'],['sup','الموردين'],['best','أصناف رائجة'],['slow','أصناف راكدة'],['cust','أفضل العملاء'],['inv','تقييم المخزون'],['items','فلاتر الأصناف']].concat((ST.role==='admin'||ST.role==='manager')?[['void','سجل التلاعب']]:[]).concat((typeof lossCan==='function'&&lossCan())?[['loss','خريطة الفاقد']]:[]).concat([['price','أسعار البيع']]).concat([['card','كارت صنف']]).map(function(x){return '<button class="chip '+(RR.sub===x[0]?'on':'')+'" data-a="xrsub" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'+
- (dates?'<div class="box"><div class="row" style="gap:8px"><div class="sp"><div class="mut" style="font-size:11px">من</div><input type="date" id="rr_f" data-ch="rrf:" value="'+RR.from+'"></div><div class="sp"><div class="mut" style="font-size:11px">إلى</div><input type="date" id="rr_t" data-ch="rrt:" value="'+RR.to+'"></div></div></div>':'')}
+ (dates?'<div class="box"><div class="row" style="gap:8px"><div class="sp"><div class="mut" style="font-size:11px">من</div><input type="date" id="rr_f" data-ch="rrf:" value="'+RR.from+'"></div><div class="sp"><div class="mut" style="font-size:11px">إلى</div><input type="date" id="rr_t" data-ch="rrt:" value="'+RR.to+'"></div></div></div>':'')+(RR.rng?'<div class="err" style="margin:6px 0 8px">'+RR.rng+'</div>':'')}
 function pcsOf(i){return Number(i.pcs)||Number(i.q)||0}
 function rrRets26(){var f=RR.from,t=RR.to;return (RR.rets||[]).filter(function(r){if(!r)return false;if(typeof retCancelled27==='function'&&retCancelled27(r))return false;var d=String(r.d||String(r.created_at||'').slice(0,10));return d>=String(f||'')&&d<=String(t||'')})}
 function itemAgg(){var m={};RR.sales.forEach(function(s){(s.items||[]).forEach(function(i){var k=i.pid||i.name;var o=m[k]||(m[k]={pid:i.pid,name:i.name,pcs:0,rev:0});o.pcs+=pcsOf(i);o.rev+=Number(i.price||0)*Number(i.q||0)})});rrRets26().filter(function(r){return String(r.kind||'s')!=='b'}).forEach(function(r){(r.items||[]).forEach(function(i){var k=i.pid||i.name;var o=m[k];if(!o)return;o.pcs-=pcsOf(i);o.rev-=Number(i.price||0)*Number(i.q||0)})});return m}
@@ -13287,6 +13287,35 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    arw.__ok210=1;
    A.addrep=arw;
   }
+ }catch(e){}
+})();
+</script>
+<script id="patch211">
+/* patch211: a من/إلى range where من is after إلى is a user mistake, not a broken report */
+(function(){
+ try{
+  if(window.__RNG211)return; window.__RNG211=1;
+  var MSG='التاريخ «من» بعد التاريخ «إلى» — عدّل التاريخ عشان يظهر التقرير.';
+  function rr(){try{return window.RR||(window.__MK&&window.__MK.RR)||null}catch(e){return null}}
+  var prev=window.loadRR;
+  if(typeof prev!=='function')return;
+  var wrapped=function(){
+   var R=rr();
+   try{
+    if(R&&R.from&&R.to&&String(R.from)>String(R.to)){
+     R.rng=MSG;
+     R.loaded=true;
+     R.error80='';
+     R.sales=[];R.buys=[];R.orders=[];
+     try{render()}catch(e){}
+     return Promise.resolve();
+    }
+    if(R)R.rng='';
+   }catch(e){}
+   return prev.apply(this,arguments);
+  };
+  wrapped.__rng211=1;
+  window.loadRR=wrapped;
  }catch(e){}
 })();
 </script>
