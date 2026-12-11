@@ -13140,6 +13140,33 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  }catch(e){}
 })();
 </script>
+<script id="fix198-buysave">/* patch198: شريط الحفظ في شاشة المشتريات كان بينادي حفظ المبيعات (X.nv) فبيقول «ضيف صنف الأول» */
+(function(){try{
+ if(window.__BS198)return;window.__BS198=1;
+ function isBuy(){try{return ST.tab==='buy'&&X&&X.nb&&(X.bsub==='new'||X.nb.eid)}catch(e){return false}}
+ function go(el){
+  var A=window.__MK_A;if(!A)return;
+  var m=el&&el.getAttribute?el.getAttribute('data-m'):'save';
+  if(X.nb.eid&&typeof A.xsaveedit==='function')return A.xsaveedit({k:'b'});
+  if(m==='print'&&typeof A.bpprintsave62==='function')return A.bpprintsave62();
+  if(typeof A.xsaveb==='function')return A.xsaveb({a:'xsave',m:m});
+ }
+ document.addEventListener('click',function(e){
+  var t=e.target,b=(t&&t.closest)?t.closest('[data-a="xsave"]'):null;
+  if(!b||!isBuy())return;
+  e.preventDefault();e.stopPropagation();
+  if(e.stopImmediatePropagation)e.stopImmediatePropagation();
+  try{go(b)}catch(err){try{ST.err=String((err&&err.message)||err);render()}catch(x){}}
+ },true);
+ document.addEventListener('keydown',function(e){
+  if(!isBuy())return;
+  var k=String(e.key||'');
+  if(k!=='F4'&&k!=='F5')return;
+  e.preventDefault();e.stopPropagation();
+  if(e.stopImmediatePropagation)e.stopImmediatePropagation();
+  try{go({getAttribute:function(){return k==='F5'?'print':'save'}})}catch(err){try{ST.err=String((err&&err.message)||err);render()}catch(x){}}
+ },true);
+}catch(e){}})();</script>
 </body></html>
 
 <script>
