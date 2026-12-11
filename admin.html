@@ -5356,16 +5356,32 @@ boot().then(function(){return lcBoot()}).then(render);(function(){try{if(window.
     }
    }catch(e){}
   }
+  function pend190(){
+   try{
+    if(!ST||ST.tab!=='sale')return null;
+    var w=document.querySelector('[data-puqwrap]');if(!w)return null;
+    var pid=String(w.getAttribute('data-puqwrap')||'').split(':')[1];if(!pid)return null;
+    var q=document.getElementById('pos_qty');var qv=Number(q&&q.value);if(!(qv>0))return null;
+    var u='c';
+    var on=document.querySelector('#pos_unit button.on');
+    if(on)u=/كرتونة/.test(String(on.textContent||''))?'c':'p';
+    var p=(ST.prods||[]).filter(function(x){return String(x.id)===String(pid)})[0];
+    return {pid:pid,u:u,q:qv,price:Number(p&&p.price||0)};
+   }catch(e){return null}
+  }
   function avail190(paint){
    try{
     if(!ST||ST.tab!=='sale')return '';
-    if(!X||!X.nv||!X.nv.items||!X.nv.items.length){return ''}
+    if(!X||!X.nv)return '';
+    var items=(X.nv.items||[]).slice();
+    var pe=pend190();if(pe)items.push(pe);
+    if(!items.length)return '';
     var m='';
-    try{m=String(whMsg29(X.nv.items)||'')}catch(e){m=''}
+    try{m=String(whMsg29(items)||'')}catch(e){m=''}
     if(m&&m.indexOf('لحظة')===0)m='';
     if(!m){
      try{
-      var b=saleStock64(X.nv.items);
+      var b=saleStock64(items);
       if(b&&b.length)m='الكمية غير متاحة. '+b.map(function(nm){var p=(ST.prods||[]).filter(function(x){return x.name===nm})[0];return nm+': المتاح '+n(Number(p&&p.stock||0))+' قطعة'}).join(' • ')+'. قلّل الكمية أو غيّر الوحدة قبل الحفظ.';
      }catch(e){}
     }
@@ -5391,6 +5407,7 @@ boot().then(function(){return lcBoot()}).then(render);(function(){try{if(window.
    }catch(e){}
   }
   window.__AVAIL190=avail190;
+  window.__AVAIL190P=function(){return avail190(true)};
   var r190=render;
   render=function(){try{avail190(false)}catch(e){}var _r=r190.apply(this,arguments);try{if(ST&&ST.tab==='sale')setTimeout(dedupe190,0)}catch(e){}return _r};
   try{window.render=render;if(window.__MK)window.__MK.render=render}catch(e){}
@@ -5408,6 +5425,9 @@ boot().then(function(){return lcBoot()}).then(render);(function(){try{if(window.
    }catch(e){}
    return s190.apply(this,arguments);
   };
+  document.addEventListener('click',function(){
+   try{if(ST&&ST.tab==='sale')setTimeout(function(){avail190(true)},0)}catch(e){}
+  },true);
   document.addEventListener('input',function(e){
    try{
     var el=e.target;if(!el||!el.getAttribute)return;
