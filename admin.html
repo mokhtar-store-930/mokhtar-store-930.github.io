@@ -9998,7 +9998,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     var dInv=0;
     if(cutT!==Infinity&&Array.isArray(ST.mv)){var C=_pcost();ST.mv.forEach(function(m){if(tsv(m.created_at)>cutT)dInv+=Number(m.delta||0)*Number(C[m.product_id]||0)})}
     var inv=(ST.prods||[]).reduce(function(a,p){return a+Number(p.stock||0)*Number(p.cost||0)},0)-dInv;
-    var recv=tot(S,function(x){return x.cancelled?0:Number(x.total||0)-Number(x.paid||0)})-tot(PA,function(x){return x.kind==='c'?x.amount:0})-tot(RE,function(x){return (x.kind==='s'&&x.refund!=='cash'&&!x.cancelled)?x.total:0})+tot(OB,function(x){return Number(x.amount)||0});
+    var recv=tot(S,function(x){return x.cancelled?0:Number(x.total||0)-Number(x.paid||0)})-tot(PA,function(x){return x.kind==='c'?x.amount:0})-tot(RE,function(x){return (x.kind==='s'&&x.refund!=='cash'&&!x.cancelled)?x.total:0})+tot(OB,function(x){return (ST.custs||[]).some(function(c){return String(c.id)===String(x.party_id)})?(Number(x.amount)||0):0});
     var payCalc=tot(B,function(x){return x.cancelled?0:Number(x.total||0)-Number(x.paid||0)})-tot(PA,function(x){return x.kind==='s'?x.amount:0})-tot(RE,function(x){return ((x.kind==='b'||x.kind==='c')&&!x.cancelled)?x.total:0});
     var pay=payCalc;
     if(!X.bgt){if(Array.isArray(X.sbal)&&X.sbal.length)pay=X.sbal.reduce(function(a,s){return a+Math.max(0,Number(s.balance)||0)},0);else pay=tot(B,function(x){return x.cancelled?0:Number(x.total||0)-Number(x.paid||0)})}
