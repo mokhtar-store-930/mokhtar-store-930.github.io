@@ -2747,7 +2747,7 @@ chrep:function(d){var r=val('chrep_'+d.id);if(!r){ST.err='اختار مندوب'
  newcu:function(){ST.ecu={name:'',phone:'',email:'',addr:'',credit_limit:0,credit_allowed:false,blocked:false,notes:''};ST.err='';render()},
  editcu:function(d){var c=d.lid?ST.custs.filter(function(x){return String(x.id)===d.lid})[0]:ST.cacc.filter(function(x){return x.id===d.pid})[0];ST.ecu=d.lid?{lid:c.id,name:c.name,phone:c.phone,email:c.email||'',addr:c.addr||'',credit_limit:c.credit_limit,credit_allowed:c.credit_allowed,blocked:c.blocked,notes:c.notes||''}:{pid:c.id,name:c.name,phone:c.phone,email:'',addr:c.addr||'',credit_limit:c.credit_limit,credit_allowed:c.credit_allowed,blocked:c.blocked,notes:c.notes||''};ST.err='';render();if(ST.ecu.lid){ST.ecu.ob=null;rpc('get_opening',{p_kind:'c',p_party:ST.ecu.lid}).then(function(o){if(ST.ecu&&ST.ecu.lid){ST.ecu.ob=o?+o.amount:0;render()}}).catch(function(){})}},
  closecu:function(d,ev){if(ev.target.getAttribute('data-a')==='closecu'){ST.ecu=null;render()}},
- savecu:function(){var e=ST.ecu,nm=val('u_name');try{var _p0=String(val('u_phone')||'').replace(/[^0-9]/g,'');var _o0=String((e&&(e.lid||e.pid))||'');if(_p0.length>=6&&e&&!e.__c82){e.__c82=1;return api('/rest/v1/customers?select=id,name,phone&phone=eq.'+encodeURIComponent(val('u_phone'))).then(function(r){e.__c82=0;var _h=(r||[]).filter(function(c){return String(c.id)!==_o0})[0];if(_h){ST.err='';render();try{var _el=document.querySelector('#u_phone');if(_el){_el.style.borderColor='#b91c1c';var _m=document.createElement('div');_m.className='err';_m.setAttribute('data-dup82','1');_m.style.marginTop='6px';_m.textContent='الموبايل ده مسجل بالفعل للعميل «'+String(_h.name||'')+'». اكتب رقم تاني أو افتح ملف العميل ده.';if(_el.parentNode)_el.parentNode.insertBefore(_m,_el.nextSibling);_el.focus()}}catch(_e2){}return}return A.savecu()}).catch(function(){e.__c82=0;return A.savecu()})}}catch(_e3){}if(!nm){ST.err='اكتب اسم العميل';return render()}var lim=+val('u_lim')||0,al=!!$('#u_allow').checked,bl=!!$('#u_blk').checked;var opraw=(val('u_open')||'').trim(),opn=opraw===''?null:+opraw;if(opn!==null&&!isFinite(opn)){ST.err='الرصيد الافتتاحي: اكتب رقم صحيح أو سيبه فاضي';return render()}if(opn===0)opn=null;var p,msg='تم الحفظ';
+ savecu:function(){var e=ST.ecu,nm=val('u_name');try{var _p0=String(val('u_phone')||'').replace(/[^0-9]/g,'');var _o0=String((e&&(e.lid||e.pid))||'');if(_p0.length>=6&&e&&!e.__c82&&!e.__c82skip){e.__c82=1;return api('/rest/v1/customers?select=id,name,phone&phone=eq.'+encodeURIComponent(val('u_phone'))).then(function(r){e.__c82=0;var _h=(r||[]).filter(function(c){return String(c.id)!==_o0})[0];if(_h){ST.err='';render();try{var _el=document.querySelector('#u_phone');if(_el){_el.style.borderColor='#b91c1c';var _m=document.createElement('div');_m.className='err';_m.setAttribute('data-dup82','1');_m.style.marginTop='6px';_m.textContent='الموبايل ده مسجل بالفعل للعميل «'+String(_h.name||'')+'». اكتب رقم تاني أو افتح ملف العميل ده.';if(_el.parentNode)_el.parentNode.insertBefore(_m,_el.nextSibling);_el.focus()}}catch(_e2){}return}return A.savecu()}).catch(function(){e.__c82=0;e.__c82skip=1;return A.savecu()})}}catch(_e3){}if(!nm){ST.err='اكتب اسم العميل';return render()}var lim=+val('u_lim')||0,al=!!$('#u_allow').checked,bl=!!$('#u_blk').checked;var opraw=(val('u_open')||'').trim(),opn=opraw===''?null:+opraw;if(opn!==null&&!isFinite(opn)){ST.err='الرصيد الافتتاحي: اكتب رقم صحيح أو سيبه فاضي';return render()}if(opn===0)opn=null;var p,msg='تم الحفظ';
   var _ph=val('u_phone'),_em=val('u_email'),_ad=val('u_addr'),_nt=val('u_notes');
   var _cb={name:nm,phone:_ph,addr:_ad,credit_limit:lim,credit_allowed:al,blocked:bl,notes:_nt};
   function _is403(er){return /not_allowed|not allowed|permission|42501|403/i.test(String(er&&er.message||er))}
@@ -5453,6 +5453,62 @@ boot().then(function(){return lcBoot()}).then(render);(function(){try{if(window.
     if(/^nv:/.test(c)||/^nvf:/.test(c))avail190(true);
    }catch(e){}
   },true);
+ }catch(e){}
+})();
+
+/* patch196: حفظ العميل — إغلاق النموذج + رسالة نجاح + تحديث القائمة، وأي رفض يقول سببه */
+(function(){
+ try{
+  if(window.__P196)return; window.__P196=1;
+  function failMsg(er){var m=String((er&&(er.message||er))||'');if(/duplicate|23505|unique/i.test(m))return 'الموبايل أو الاسم مسجل بالفعل';if(/permission|42501|not allowed/i.test(m))return 'مش مسموح لك بالإضافة';if(/null value|23502|not-null/i.test(m))return 'فيه خانة مطلوبة فاضية';if(/jwt|expired/i.test(m))return 'انتهت جلستك — سجّل الدخول من جديد';return m||'الحفظ مافيش اتأكد — جرّب تاني'}
+  function show(m){try{ST.err=m}catch(e){};try{render()}catch(e){}}
+  function okClose(msg){try{ST.ecu=null;ST.err=''}catch(e){};try{toast(msg||'تم الحفظ')}catch(e){};try{render()}catch(e){};try{loadAll().then(function(){try{render()}catch(e){}}).catch(function(){})}catch(e){}}
+  // 1) وقف اللوب اللانهائي في فحص تكرار الموبايل لما الفحص نفسه يفشل
+  try{
+   var oldCheck=A.savecu;
+  }catch(e){}
+  var oldSave=A.savecu;
+  A.savecu=function(){
+    try{
+      var now=Date.now();
+      if(window.__SC196T&&now-window.__SC196T<1500)return;
+      window.__SC196T=now;
+      var nm=val('u_name');
+      if(!String(nm||'').trim()){show('اكتب اسم العميل');return}
+      ST.busy=true;
+      var wasEdit=!!(ST.ecu&&(ST.ecu.lid||ST.ecu.pid));
+      var r=oldSave.apply(this,arguments);
+      var t=setTimeout(function(){if(ST.busy){ST.busy=false;if(!ST.err)show('الحفظ واخد وقت — راجع القائمة قبل ما تعيد')}},12000);
+      if(r&&typeof r.then==='function'){
+        return r.then(function(v){
+          clearTimeout(t);ST.busy=false;
+          if(ST.err){try{render()}catch(e){};return v}
+          if(ST.ecu){okClose(wasEdit?'تم حفظ التعديل':'تم حفظ العميل')}
+          else{try{toast(wasEdit?'تم حفظ التعديل':'تم حفظ العميل')}catch(e){}}
+          return v;
+        },function(er){clearTimeout(t);ST.busy=false;show(failMsg(er));});
+      }
+      clearTimeout(t);ST.busy=false;
+      return r;
+    }catch(e){ST.busy=false;show('تعذر الحفظ: '+String(e&&e.message||e));}
+  };
+  try{window.__MK_A.savecu=A.savecu}catch(e){}
+  function guard(name,label){
+   try{
+    var f=A[name];if(typeof f!=='function')return;
+    A[name]=function(){
+     try{
+      var r=f.apply(this,arguments);
+      if(r&&typeof r.then==='function'){
+       return r.then(function(v){return v},function(er){if(!ST.err)show(failMsg(er));throw er});
+      }
+      return r;
+     }catch(e){if(!ST.err)show(failMsg(e));}
+    };
+    try{window.__MK_A[name]=A[name]}catch(e){}
+   }catch(e){}
+  }
+  guard('saveprod');guard('xnsup');guard('xexp');
  }catch(e){}
 })();
 
