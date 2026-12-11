@@ -2624,7 +2624,7 @@ function api(path,o){o=o||{};var h={apikey:KEY,'Content-Type':'application/json'
 function tr(m){m=String(m||'');if(/duplicate key|already exists|phone_taken|duplicate_phone|customers_phone/i.test(m))return 'الموبايل ده مسجل بالفعل لعميل تاني. اكتب رقم تاني أو افتح ملف العميل ده.';if(/Invalid login/i.test(m))return 'الإيميل أو كلمة السر غلط';if(/Failed to fetch|Load failed/i.test(m))return 'مفيش اتصال';if(/not allowed/i.test(m))return 'مش مسموح لك بالعملية دي';if(/stock would go negative/.test(m))return 'المخزون مش هيكفي';if(/rep_required/.test(m))return 'اختار مندوب';if(/no user with/.test(m))return 'مفيش مستخدم بالإيميل ده. أنشئه من Authentication > Users الأول';if(/^bad amount$/.test(m))return 'اكتب مبلغ رصيد صحيح (مش صفر)';if(/^bad qty$/.test(m))return 'اكتب كمية افتتاحية صحيحة بالقطعة';if(/^unknown customer$/.test(m))return 'العميل ده مش موجود';if(/^unknown supplier$/.test(m))return 'المورد ده مش موجود';if(/^unknown product$/.test(m))return 'الصنف ده مش موجود';if(/^bad name$/.test(m))return 'اكتب الاسم الأول';if(/permission denied|row-level security|violates row-level/i.test(m))return 'مش مسموح لك بالعملية دي';if(/does not exist|schema cache|Could not find|PGRST/i.test(m))return 'الخدمة دي مش متاحة دلوقتي، كلم الإدارة';try{console.warn('[orvix]',m)}catch(x){};return 'حصل خطأ، جرّب تاني. لو استمر كلم الإدارة'}
 function saveSess(s){ST.sess=s;if(s)store.set('mk_asess',JSON.stringify(s));else store.del('mk_asess')}
 function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;$('.app').appendChild(d);setTimeout(function(){d.remove()},2200)}
-function rpc(f,b){if(/^(post_(sale|return|purchase)|edit_(sale|purchase))$/.test(f))b={p:b};return api('/rest/v1/rpc/'+f,{method:'POST',body:b||{}})}
+function rpc(f,b){if(f==='report80'&&b&&b.p_from&&b.p_to&&String(b.p_from)>String(b.p_to)){try{RR.rng='التاريخ «من» بعد التاريخ «إلى» — عدّل المدى الأول عشان يظهر التقرير.';RR.error80=''}catch(e){}return Promise.reject(new Error('التاريخ «من» بعد التاريخ «إلى» — عدّل المدى الأول عشان يظهر التقرير.'))}if(/^(post_(sale|return|purchase)|edit_(sale|purchase))$/.test(f))b={p:b};return api('/rest/v1/rpc/'+f,{method:'POST',body:b||{}})}
 function loadRole0(){return api('/rest/v1/profiles?select=*&id=eq.'+ST.sess.user.id).then(function(r){ST.prof=r&&r[0]||null;ST.role=ST.prof?ST.prof.role:null;ST.needProf=!(r&&r[0])&&!!ST.sess})}
 function loadAll(){var p=[];
  if(ST.role==='rep'||has('orders'))p.push(api('/rest/v1/orders?select=*&order=created_at.desc&limit=100').then(function(r){ST.orders=r||[];ST.ordersReady=true}));
@@ -4507,8 +4507,8 @@ vProfit=function(){var range=perRange(X.per),r=needReport80('flow',range[0],rang
 var vHomeBefore80=vHome;vHome=function(){if(!can80())return vHomeBefore80();var today=dsr(new Date()),from=today.slice(0,7)+'-01',r=needReport80('home',from,today),d=needReport80('home',today,today);if(!r||!d){var _h91=vHomeBefore80();try{_h91+='<div class="box mut" style="font-size:12px">جاري تحديث الأرقام من القاعدة…</div>'}catch(e){}return _h91}return '<div class="page"><h2>الرئيسية</h2><div class="box"><div class="mut">إجماليات كاملة من القاعدة</div>'+kv80('صافي مبيعات اليوم',d.rev)+kv80('صافي مبيعات الشهر',r.rev)+kv80('صافي ربح الشهر',r.profit)+kv80('ديون العملاء',r.customer_debt)+kv80('مستحق للموردين',r.supplier_debt)+kv80('قيمة المخزون بالتكلفة',r.stock_value)+'</div><div class="box">طلبات جديدة: '+n(r.new_orders)+' • لم تسلم: '+n(r.waiting_orders)+'<br>أصناف ناقصة: '+n(r.low_stock)+'</div><div class="box"><h2>مبيعات آخر 7 أيام</h2>'+(r.days||[]).map(function(x){return kv80(x.d,x.total)}).join('')+'</div><div class="box"><button class="btn" data-a="xnewgo">فاتورة بيع</button><button class="btn ghost" data-a="xnewbgo">فاتورة شراء</button></div></div>'};
 vSum=function(){var t=dsr(new Date()),r=needReport80('summary',t,t);return '<div class="page"><h2>ملخص التطبيق</h2>'+(r?'<div class="box"><div class="mut">كامل من القاعدة</div>'+kv80('مبيعات اليوم أونلاين',r.online)+kv80('مبيعات اليوم من المحل',r.shop)+kv80('الإجمالي قبل المرتجعات',r.gross_sales)+kv80('الصافي بعد المرتجعات',r.rev)+'<div>عدد فواتير اليوم: '+n(r.count)+'<br>طلبات اليوم: '+n(r.orders_today)+'</div></div>':missing80('summary',t,t))+'</div>'};
 var loadBefore80=loadAll;loadAll=function(){AG80.data={};AG80.errors={};COMPLETE80={};INVT80.s=null;INVT80.b=null;INVT80.err={};return loadBefore80.apply(this,arguments)};
-var oldRpt80=vRpt;vRpt=function(){var sub=RR.sub;if(sub==='sup'&&!COMPLETE80.supplier_balances)return '<div class="page"><h2>التقارير</h2>'+rrHead(true)+statusBox80('أرصدة الموردين لم تكتمل. اضغط تحديث قبل اعتماد الإجمالي.',true)+'</div>';if((sub==='debt'&&!COMPLETE80.customer_balances)||(['inv','items'].indexOf(sub)>=0&&!COMPLETE80.products))return '<div class="page"><h2>التقارير</h2>'+rrHead(false)+statusBox80('بيانات التقرير لم تكتمل. اضغط تحديث قبل اعتماد الإجمالي.',true)+'</div>';if(sub==='ov')return '<div class="page"><h2>التقارير</h2>'+rrHead(false)+'</div>'+vProfit();if(['debt','inv','items','card'].indexOf(sub)<0&&RR.error80)return '<div class="page"><h2>التقارير</h2>'+rrHead(true)+statusBox80((/jwt|expired|invalid claim|401|PGRST30|JWS|session|refresh/i.test(String(RR.error80))?'انتهت جلستك — سجّل الدخول من جديد.':'التقرير غير مكتمل: '+RR.error80),true)+'</div>';return oldRpt80()};
-loadRR=function(){var section=RR.sub,from=RR.from,to=RR.to;RR.loaded=false;RR.error80='';RR.sales=[];RR.buys=[];RR.orders=[];RR.rets=[];render();return Promise.all([fetchReport80(section,from,to),api('/rest/v1/returns?select=no,d,kind,party_id,items,total,cancelled,cancelled_at,created_at&limit=5000').catch(function(){return []})]).then(function(_p26){var r=_p26[0];RR.rets=_p26[1]||[];if(RR.sub!==section||RR.from!==from||RR.to!==to)return;RR.sales=r.sales||[];RR.buys=r.buys||[];RR.orders=r.orders||[];RR.loaded=true;render()}).catch(function(e){if(RR.sub!==section)return;RR.loaded=false;RR.error80=tr(e.message);render()})};
+var oldRpt80=vRpt;vRpt=function(){var sub=RR.sub;if(RR.rng)return '<div class="page"><h2>التقارير</h2>'+rrHead(true)+'<div class="empty">عدّل التاريخ وبعدها اضغط تحديث.</div></div>';if(sub==='sup'&&!COMPLETE80.supplier_balances)return '<div class="page"><h2>التقارير</h2>'+rrHead(true)+statusBox80('أرصدة الموردين لم تكتمل. اضغط تحديث قبل اعتماد الإجمالي.',true)+'</div>';if((sub==='debt'&&!COMPLETE80.customer_balances)||(['inv','items'].indexOf(sub)>=0&&!COMPLETE80.products))return '<div class="page"><h2>التقارير</h2>'+rrHead(false)+statusBox80('بيانات التقرير لم تكتمل. اضغط تحديث قبل اعتماد الإجمالي.',true)+'</div>';if(sub==='ov')return '<div class="page"><h2>التقارير</h2>'+rrHead(false)+'</div>'+vProfit();if(['debt','inv','items','card'].indexOf(sub)<0&&RR.error80)return '<div class="page"><h2>التقارير</h2>'+rrHead(true)+statusBox80((/jwt|expired|invalid claim|401|PGRST30|JWS|session|refresh/i.test(String(RR.error80))?'انتهت جلستك — سجّل الدخول من جديد.':'التقرير غير مكتمل: '+RR.error80),true)+'</div>';return oldRpt80()};
+loadRR=function(){var section=RR.sub,from=RR.from,to=RR.to;if(from&&to&&String(from)>String(to)){RR.rng='التاريخ «من» بعد التاريخ «إلى» — عدّل المدى الأول عشان يظهر التقرير.';RR.loaded=true;RR.error80='';RR.sales=[];RR.buys=[];RR.orders=[];render();return Promise.resolve()}RR.rng='';RR.loaded=false;RR.error80='';RR.sales=[];RR.buys=[];RR.orders=[];RR.rets=[];render();return Promise.all([fetchReport80(section,from,to),api('/rest/v1/returns?select=no,d,kind,party_id,items,total,cancelled,cancelled_at,created_at&limit=5000').catch(function(){return []})]).then(function(_p26){var r=_p26[0];RR.rets=_p26[1]||[];if(RR.sub!==section||RR.from!==from||RR.to!==to)return;RR.sales=r.sales||[];RR.buys=r.buys||[];RR.orders=r.orders||[];RR.loaded=true;render()}).catch(function(e){if(RR.sub!==section)return;RR.loaded=false;RR.error80=tr(e.message);render()})};
 // Never fill only the latest500 items into an older page. Fetch exactly the loaded IDs in chunks.
 mergeItems=function(k){var rows=X[k]||[],ids=rows.filter(function(x){return x.items===undefined}).map(function(x){return x.id});var jobs=[];for(var i=0;i<ids.length;i+=100)jobs.push(api('/rest/v1/'+k+'?select=id,items&id=in.('+ids.slice(i,i+100).join(',')+')').then(function(r){var by={};(r||[]).forEach(function(x){by[x.id]=x.items});rows.forEach(function(x){if(by[x.id]!==undefined)x.items=by[x.id]})}));return Promise.all(jobs).then(render)};
 var INVT80={s:null,b:null,err:{},busy:{}};
@@ -13290,86 +13290,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  }catch(e){}
 })();
 </script>
-<script id="patch211">
-/* patch211: a من/إلى range where من is after إلى is a user mistake, not a broken report */
-(function(){
- try{
-  if(window.__RNG211)return; window.__RNG211=1;
-  var MSG='التاريخ «من» بعد التاريخ «إلى» — عدّل التاريخ عشان يظهر التقرير.';
-  function rr(){try{return window.RR||(window.__MK&&window.__MK.RR)||null}catch(e){return null}}
-  var prev=window.loadRR;
-  if(typeof prev!=='function')return;
-  var wrapped=function(){
-   var R=rr();
-   try{
-    if(R&&R.from&&R.to&&String(R.from)>String(R.to)){
-     R.rng=MSG;
-     R.loaded=true;
-     R.error80='';
-     R.sales=[];R.buys=[];R.orders=[];
-     try{render()}catch(e){}
-     return Promise.resolve();
-    }
-    if(R)R.rng='';
-   }catch(e){}
-   return prev.apply(this,arguments);
-  };
-  wrapped.__rng211=1;
-  window.loadRR=wrapped;
- }catch(e){}
-})();
-</script>
-<script id="patch212">
-/* patch212: the report fetch itself refuses a reversed date range; staff creation shows a banner */
-(function(){
- try{
-  if(window.__P212)return; window.__P212=1;
-  var MSG='التاريخ «من» بعد التاريخ «إلى» — عدّل التاريخ عشان يظهر التقرير.';
-  function rr(){try{return window.RR||(window.__MK&&window.__MK.RR)||null}catch(e){return null}}
-  function bad(f,t){return !!(f&&t&&String(f)>String(t))}
-  var prevF=window.fetchReport80;
-  if(typeof prevF==='function'){
-   var wf=function(section,from,to){
-    if(bad(from,to)){
-     var R=rr();
-     try{if(R){R.rng=MSG;R.loaded=true;R.error80='';R.sales=[];R.buys=[];R.orders=[];}}catch(e){}
-     try{render()}catch(e){}
-     return Promise.resolve({complete:true,empty:true,sales:[],buys:[],orders:[]});
-    }
-    var R2=rr();try{if(R2)R2.rng=''}catch(e){}
-    return prevF.apply(this,arguments);
-   };
-   wf.__p212=1;
-   window.fetchReport80=wf;
-  }
-  var A=window.__MK_A||{};
-  if(A.addrep&&!A.addrep.__bn212){
-   var ar=A.addrep;
-   var arw=function(){
-    var p=ar.apply(this,arguments);
-    try{if(p&&p.then)p.then(function(v){
-     try{
-      var old=document.getElementById('okmsg212');
-      if(old&&old.parentNode)old.parentNode.removeChild(old);
-      var d=document.createElement('div');
-      d.id='okmsg212';
-      d.style.cssText='margin:8px 0;padding:12px;border-radius:14px;background:#e8f5e9;color:#166534;font-weight:800;border:1px solid #166534';
-      d.textContent='تم إنشاء حساب الموظف';
-      var app=document.querySelector('.app');
-      var pg=(app&&app.querySelector('.page'))||app;
-      if(pg)pg.insertBefore(d,pg.firstChild);
-     }catch(e){}
-     return v;
-    })}catch(e){}
-    return p;
-   };
-   arw.__bn212=1;
-   A.addrep=arw;
-  }
- }catch(e){}
-})();
-</script>
-</body></html>
+
 
 <script>
 /* patch160: purchase-return qty field is typeable and obvious, and the per-warehouse card refreshes after a product save */
@@ -13925,3 +13846,4 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  window.__TRHIDE105=hide;
 }catch(e){}})();
 </script>
+</body></html>
