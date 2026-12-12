@@ -6276,7 +6276,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   page.insertBefore(box,page.firstChild);
  }
  function esc(s){var f=(MK().esc);if(f)return f(s);return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
- var tm=null;function later(){if(tm)clearTimeout(tm);tm=setTimeout(function(){load();paint()},250)}
+ var tm=null;function later(){if(tm)clearTimeout(tm);tm=setTimeout(function(){load();paint()},500)}
  try{new MutationObserver(later).observe(document.body,{childList:true,subtree:true})}catch(e){}
  document.addEventListener('click',function(){later()},true);
  setTimeout(function(){load();paint()},2500);
@@ -14094,6 +14094,62 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   }
  }catch(e){}
  try{console.warn('[guard256] armed')}catch(e){}
+}catch(e){}})();
+</script>
+<script id="rg261">
+/* patch261: render is the only place that rebuilds the screen, so the loop is cut there.
+   1) one render at a time: a render asked for from inside a render is held and runs once after it.
+   2) the DOM observers stay, but a render they cause is dropped when the screen is the same
+      screen and the data did not change - that chain (paint -> observer -> render -> paint)
+      is what froze the tab after delivery.
+   3) anything within 3 seconds of a tap, click or typing always draws, so user actions
+      and the data they load are never skipped. */
+(function(){try{
+ if(window.__RG261)return;window.__RG261=1;
+ function T(n){try{window.T253&&window.T253(n)}catch(e){}}
+ var lastSig=null,lastAt=0,pend=false,rin=false;
+ function c(a){try{return a&&a.length?a.length:0}catch(e){return 0}}
+ function sig(){
+  try{
+   var S=(window.__MK&&window.__MK.ST)||window.ST;if(!S)return null;
+   var X=window.__MK_X||{};
+   var t=S.tr?(S.tr.ko==null?'-':String(S.tr.ko))+':'+c(S.tr.rows)+':'+(S.tr.err?'1':'0'):'';
+   return [S.tab,S.role,S.busy?1:0,S.err||'',S.edit?'e':'',S.sess?'s':'',
+    c(S.orders),c(S.prods),c(S.custs),c(S.reps),c(S.sales),c(S.buys),
+    c(S.ret),c(S.exps),c(S.users),c(S.ebn),t,
+    c(S.ex&&S.ex.rows),c(S.pv&&S.pv.rows),c(S.rc&&S.rc.rows),
+    X.ms||'',X.sub||'',X.soff||0,X.boff||0].join('|');
+  }catch(e){return null}
+ }
+ function wrap(){
+  try{
+   var f=window.render;
+   if(typeof f!=='function'||f.__rg261)return;
+   var w=function(){
+    if(rin){pend=true;T('render:reentry');return}
+    var now=Date.now();
+    var act=(now-(window.__CLICKT||0))<3000;
+    var s=sig();
+    if(!act&&s!==null&&s===lastSig&&(now-lastAt)<400){T('render:skip');return}
+    rin=true;
+    try{return f.apply(this,arguments)}
+    finally{
+     rin=false;lastSig=s;lastAt=Date.now();
+     if(pend){pend=false;setTimeout(function(){try{window.render()}catch(e){}},80)}
+    }
+   };
+   w.__rg261=1;w.__lg252=1;
+   window.render=w;
+  }catch(e){}
+ }
+ function mark(){try{window.__CLICKT=Date.now()}catch(e){}}
+ document.addEventListener('click',mark,true);
+ document.addEventListener('keydown',mark,true);
+ document.addEventListener('input',mark,true);
+ document.addEventListener('change',mark,true);
+ wrap();
+ setInterval(function(){try{if(typeof window.render==='function'&&!window.render.__rg261)wrap()}catch(e){}},1000);
+ T('render:guard261');
 }catch(e){}})();
 </script>
 </body></html>
