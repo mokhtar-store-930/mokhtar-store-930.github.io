@@ -2707,7 +2707,7 @@ function vSum(){var t=dsr(new Date());
 function vRpt0(){var d=ST.orders.filter(function(o){return o.status==='delivered'});var tot=d.reduce(function(t,o){return t+Number(o.total)},0);var cr=d.filter(function(o){return o.pay==='credit'}).reduce(function(t,o){return t+Number(o.total)},0);var by={};d.forEach(function(o){(o.items||[]).forEach(function(i){var k=i.pid||('n:'+i.name);var x=by[k]||(by[k]={pid:i.pid,name:i.name,rev:0});x.rev+=Number(i.price)*Number(i.q)})});
  var top=Object.keys(by).map(function(k){return by[k]}).sort(function(a,b){return b.rev-a.rev}).slice(0,8);var low=ST.prods.filter(function(p){return p.active!==false&&Number(p.min_stock)>0&&Number(p.stock)<=Number(p.min_stock)});
  return '<div class="page"><h2>التقارير</h2><div class="box"><div class="row"><span class="sp">طلبات مسلّمة</span><b>'+d.length+'</b></div><div class="row"><span class="sp">إجمالي المبيعات المسلّمة</span><b>'+n(tot)+' ج</b></div><div class="row"><span class="sp">منها آجل</span><b>'+n(cr)+' ج</b></div></div><div class="box"><b>الأكثر مبيعاً</b><div class="hr"></div>'+(top.map(function(x){return '<div class="row"'+(x.pid?' data-a="xcard" data-id="'+x.pid+'" style="cursor:pointer"':'')+'><span class="sp">'+esc(x.name)+'</span><span>'+n(x.rev)+' ج</span></div>'}).join('')||'<span class="mut">لسه مفيش بيانات</span>')+'</div><div class="box"><b>أصناف قربت تخلص</b><div class="hr"></div>'+(low.map(function(p){return '<div class="row" data-a="xcard" data-id="'+p.id+'" style="cursor:pointer"><span class="sp">'+esc(p.name)+'</span><span>'+__WH201(p,p.stock)+'</span></div>'}).join('')||'<span class="mut">كله تمام</span>')+'</div></div>'}
-function render(){try{if(window.__G92busy&&window.__G92busy()){try{if(window.__G92pend)window.__G92pend()}catch(e){}return}}catch(e){}try{window.__XCH=xchange;window.__VCNT=vCount}catch(e){}var root=$('.app');var fid=R.activeElement&&R.activeElement.id,pos=null;try{pos=R.activeElement.selectionStart}catch(e){}var h;
+function render(){if(window.__ROLE_LOCK_CHECK&&window.__ROLE_LOCK_CHECK())return;try{if(window.__G92busy&&window.__G92busy()){try{if(window.__G92pend)window.__G92pend()}catch(e){}return}}catch(e){}try{window.__XCH=xchange;window.__VCNT=vCount}catch(e){}var root=$('.app');var fid=R.activeElement&&R.activeElement.id,pos=null;try{pos=R.activeElement.selectionStart}catch(e){}var h;
  if(!ST.sess)h=(ST.needProf&&window.__vNoProf)?window.__vNoProf():vLogin();else if(!ST.role)h=(ST.needProf&&window.__vNoProf)?window.__vNoProf():((MODE!=='rep'&&!ST.adminExists)?vClaim():vSplash());else if(window.__ROLE_FILE_LOCK&&String(ST.role)!==String(window.__ROLE_FILE_LOCK)){h='<div class="page"><h2>الملف ده مش لحسابك</h2><div class="mut">الملف ده مخصص لدور '+({cashier:'الكاشير',manager:'المدير',storekeeper:'أمين المخزن',accountant:'المحاسب',orderclerk:'مسؤول الطلبات'}[window.__ROLE_FILE_LOCK]||window.__ROLE_FILE_LOCK)+'. سجّل خروج وادخل بالحساب الصح.</div><br><button class="btn" data-a="logout">خروج</button></div>'}
   else if(MODE==='rep'?ST.role!=='rep':['admin','manager','accountant','storekeeper','cashier','orderclerk'].indexOf(ST.role)<0){saveSess(null);ST.role=null;ST.prof=null;h=vLogin()}else{var tabs=ST.role==='rep'?[['ord','الطلبات'],['day','حساب اليوم'],['set','الإعدادات']]:[(has('accounts')||has('inventory'))&&ST.role!=='orderclerk'?['home','الرئيسية']:0,ST.role==='admin'?['sum','ملخص التطبيق']:0,has('orders')?['ord','الطلبات']:0,(has('accounts')&&(can53('sales.create')||can53('sales.history')))?['sale','المبيعات']:0,(has('inventory')&&ST.role!=='cashier')?['buy','المشتريات']:0,has('accounts') &&can53('treasury.view')?['money','الخزينة']:0,has('accounts') &&can53('treasury.view')?['budget','الميزانية العامة']:0,has('inventory')?['whadm','إدارة المخازن']:0,(ST.role==='admin'||ST.role==='manager')?['dsc','سجل التلاعب']:0,has('inventory')?['units94','إدارة الوحدات']:0,has('products')||has('inventory')?['prod','المنتجات']:0,has('inventory')?['count','الجرد']:0,has('customers')||has('accounts')?['cust','العملاء']:0,has('banners')?['ban','البنرات']:0,has('banners')?['coup','الكوبونات']:0,has('banners')?['ofr','العروض']:0,ST.role==='admin'?['rep','الفريق']:0,ST.role==='admin'?['users','المستخدمين']:0,ST.role==='admin'?['faq','الأسئلة الشائعة']:0,ST.role==='admin'?['bak','النسخ الاحتياطي']:0,ST.role==='admin'?['ctl','لوحة التحكم']:0,has('orders')||has('accounts')?['rpt','التقارير']:0].filter(Boolean);
   if(!tabs.some(function(t){return t[0]===ST.tab}))ST.tab=tabs[0]?tabs[0][0]:'ord';
@@ -9793,7 +9793,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
             var onLogin = document.getElementById('a_email') && document.getElementById('a_pass');
             if (!onLogin) return;
             var rep = /دخول المندوب/.test((document.querySelector('.app') || document.body).textContent.slice(0, 400));
-            ST.err = rep ? 'الحساب ده مش حساب مندوب أو لسه متفعلش. كلّم الإدارة.' : 'الحساب ده مش مسموح له يدخل من الصفحة دي، أو الإيميل وكلمة السر مش مظبوطين.';
+            ST.err = rep ? 'الحساب ده مش حساب مندوب أو لسه متفعلش. كلّم الإدارة.' : (window.__ROLE_FILE_LOCK ? ('الصفحة دي مخصصة لدور '+({cashier:'الكاشير',manager:'المدير',storekeeper:'أمين المخزن',accountant:'المحاسب',orderclerk:'مسؤول الطلبات'}[window.__ROLE_FILE_LOCK]||window.__ROLE_FILE_LOCK)+' — الحساب اللي دخلت بيه دور تاني. سجّل خروج وافتح صفحة دورك: ./'+window.__ROLE_FILE_LOCK+'/') : 'الحساب ده مش مسموح له يدخل من الصفحة دي، أو الإيميل وكلمة السر مش مظبوطين.');
             lgAt = 0; safeRender();
           } catch (e) {}
         }, 700);
@@ -13938,19 +13938,20 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  var lock=window.__ROLE_FILE_LOCK; if(!lock)return;
  var LBL={cashier:'الكاشير',manager:'المدير',storekeeper:'أمين المخزن',accountant:'المحاسب',orderclerk:'مسؤول الطلبات'};
  var lbl=LBL[lock]||lock; var ALL={cashier:1,manager:1,storekeeper:1,accountant:1,orderclerk:1};
- var _r=window.render;
- window.render=function(){
+ function paint(){
   try{
-   var ST=window.__MK_ST;
-   if(ST&&ST.role&&String(ST.role)!==String(lock)){
-    var rl=String(ST.role);
-    var mine=ALL[rl]?('<a class="btn am" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px" href="./'+rl+'/">افتح صفحة '+(LBL[rl]||rl)+'</a>'):'';
-    document.body.innerHTML='<div class="app"><div class="page"><h2>الصفحة دي مش لدورك</h2><div class="mut">انت داخل بحساب '+(LBL[rl]||rl)+'، والصفحة دي مخصصة لـ'+lbl+'.</div><br>'+mine+'<button class="btn ghost" data-a="logout">تسجيل خروج</button></div></div>';
-    return;
-   }
-  }catch(e){}
-  return _r.apply(this,arguments);
- };
+   var ST=window.__MK_ST; if(!ST||!ST.role){return false}
+   if(String(ST.role)===String(lock)){return false}
+   var rl=String(ST.role);
+   var mine=ALL[rl]?('<a class="btn am" style="display:block;text-align:center;text-decoration:none;margin-bottom:8px" href="./'+rl+'/">افتح صفحة '+(LBL[rl]||rl)+'</a>'):'';
+   document.body.innerHTML='<div class="app"><div class="page"><h2>الصفحة دي مش لدورك</h2><div class="mut">انت داخل بحساب '+(LBL[rl]||rl)+'، والصفحة دي مخصصة لدور '+lbl+'.</div><br>'+mine+'<button class="btn ghost" data-a="logout">تسجيل خروج</button></div></div>';
+   return true;
+  }catch(e){return false}
+ }
+ window.__ROLE_LOCK_CHECK=paint;
+ var _r=window.render;
+ window.render=function(){ if(paint())return; return _r.apply(this,arguments) };
+ setInterval(function(){try{paint()}catch(e){}},400);
 }catch(e){}})();
 </script>
 </body></html>
