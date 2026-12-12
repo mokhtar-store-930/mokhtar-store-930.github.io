@@ -322,7 +322,7 @@ function price(p,u){var uu=priceKind0(p,u);var o=ofrFor(p.id,p);if(o){var op2=(u
 
 function unitsOf(p){
   var L=(ST.units&&ST.units[String(p.id)])||null;
-  if(L&&L.length){var _ok=L.filter(function(u){return u.price!=null});if(_ok.length)return _ok}
+  if(L&&L.length)return L.map(function(u){return {code:u.code,name:u.name,price:(u.price!=null&&u.price!==''?Number(u.price):null)}})
   return [{code:'c',name:'كرتونة'+(p.per?' ('+p.per+')':''),price:Number(p.carton_price)||0},
           {code:'p',name:'قطعة',price:Number(p.piece_price)||0}];
 }
@@ -448,7 +448,7 @@ function pcard(p){var f=ST.fav.indexOf(p.id)>=0;var sk=stk79(p),pe=Number(p.per)
 var CI=[['زيت','🫒'],['سمن','🧈'],['مشروب','🥤'],['عصير','🧃'],['منظف','🧴'],['شيبس','🍟'],['معلب','🥫'],['سكر','🍬'],['أرز','🍚'],['مكرون','🍝'],['شاي','🍵'],['بن','☕'],['لبن','🥛'],['جبن','🧀'],['حلو','🍫'],['بسكو','🍪'],['دقيق','🌾'],['صابون','🧼'],['ورق','🧻']];
 function cicon(c){for(var i=0;i<CI.length;i++)if((c||'').indexOf(CI[i][0])>=0)return CI[i][1];return '📦'}
 function catTiles(big){var cs=cats().slice(1);return '<div class="'+(big?'ctg':'ctr')+'">'+cs.map(function(c,i){var col=COL[i%COL.length];return '<button class="ct" data-a="cat2" data-v="'+esc(c)+'"><span style="background:'+col+'22;color:'+col+'">'+cicon(c)+'</span><b>'+esc(c)+'</b>'+(big?'<small>'+ST.prods.filter(function(p){return(p.cat||'أخرى')===c}).length+' صنف</small>':'')+'</button>'}).join('')+'</div>'}
-function ofrCard(o){var col=COL[(o.product_id||0)%COL.length];var rem=o.total_qty!=null?Math.max(0,o.total_qty-o.sold_qty):null;var ic2=(o.icon||'').charAt(0)==='h'?'<img src="'+esc(o.icon)+'" alt="">':(o.icon||'📦');
+function ofrCard(o){var col=COL[(o.product_id||0)%COL.length];var rem=(o.total_qty==null||Number(o.total_qty)<=0)?null:Math.max(0,Number(o.total_qty)-Number(o.sold_qty||0));var ic2=(o.icon||'').charAt(0)==='h'?'<img src="'+esc(o.icon)+'" alt="">':(o.icon||'📦');
  var cp=inCart(o.product_id,'o'+o.id),cc=inCart(o.product_id,'k'+o.id);
  var priceHtml=(o.price!=null?'<div class="price"><b>'+n(o.price)+'</b><small>ج / قطعة</small> <small style="text-decoration:line-through;color:#9ca3af">'+n(o.piece_price||0)+'</small></div>':'')
   +(o.price_c!=null?'<div class="price"><b>'+n(o.price_c)+'</b><small>ج / كرتونة</small> <small style="text-decoration:line-through;color:#9ca3af">'+n(o.carton_price||0)+'</small></div>':'');
