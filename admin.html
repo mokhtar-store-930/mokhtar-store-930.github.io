@@ -7758,6 +7758,13 @@ window.__WHT.search=function(v){T.q=v;paint();var i=document.getElementById('tr_
  A.deliver=function(d){
   var o=((window.ST&&ST.orders)||[]).filter(function(x){return String(x.id)===String(d.id)})[0];
   if(!o||o.pay!=='credit')return _del95(d);
+  try{
+   api('/rest/v1/orders?select=total,collected,customer_id,pay&id=eq.'+encodeURIComponent(String(d.id))).then(function(r){
+    var f=(r&&r[0])||null;if(f)o=Object.assign({},o,{total:f.total,collected:f.collected,customer_id:f.customer_id});
+   }).catch(function(){}).then(function(){open95(o,d)});
+  }catch(e){open95(o,d)}
+  return;
+  function open95(o,d){
   var due=Math.max(0,Number(o.total||0)-Number(o.collected||0));
   close95();
   var m=document.createElement('div');
@@ -7791,6 +7798,7 @@ window.__WHT.search=function(v){T.q=v;paint();var i=document.getElementById('tr_
     return collect95(o,amt);
    }).then(function(){try{render()}catch(e){}}).catch(function(){try{render()}catch(e){}});
   };
+  }
  };
 }catch(e){}})();
 </script><script id="bgt120">
