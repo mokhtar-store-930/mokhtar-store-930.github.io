@@ -14437,9 +14437,20 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    if(!S||!X||!X.nv||String(S.tab||'')!=='sale')return;
    var items=(X.nv.items||[]);if(!items.length)return;
    var tot=0;items.forEach(function(l){tot+=(Number(l.q)||0)*(Number(l.price)||0)});
-   if(!confirm('الفاتورة فيها '+items.length+' صنف لسه ما اتحفظوش — تقفلها وتضيعهم؟')){ev.preventDefault();ev.stopImmediatePropagation();ev.stopPropagation();return}
+   if(window.__MKCONF293)return;
+   window.__MKCONF293=1;var _ok=false;
+   try{_ok=confirm('الفاتورة فيها '+items.length+' صنف لسه ما اتحفظوش — تقفلها وتضيعهم؟')}catch(e){_ok=false}
+   window.__MKCONF293=0;
+   if(!_ok){ev.preventDefault();ev.stopImmediatePropagation();ev.stopPropagation();return}
    window.__MKDISC=1;
-   try{window.rpc('log_draft_discard',{p_items:items,p_total:Math.round(tot*100)/100,p_wh:(window.__WH&&window.__WH.id)||null,p_note:'فاتورة اتحذفت قبل الحفظ'}).catch(function(){})}catch(e){}
+   var _wh=(window.__WH&&window.__WH.id)||null,_tot=Math.round(tot*100)/100;
+   var _fallback=function(){
+    try{api('/rest/v1/draft_discards',{method:'POST',body:{items:items,total:_tot,warehouse_id:_wh,note:'فاتورة اتحذفت قبل الحفظ'}}).catch(function(e){try{toast('اتقفلت الفاتورة بس السجل ماتكتبش: '+String(e&&e.message||e))}catch(x){}})}catch(e){}
+   };
+   try{
+    api('/rest/v1/rpc/log_draft_discard',{method:'POST',body:{p_items:items,p_total:_tot,p_wh:_wh,p_note:'فاتورة اتحذفت قبل الحفظ'}})
+     .then(function(){try{toast('اتسجلت في سجل التلاعب')}catch(e){}},function(e){try{toast('السجل فشل: '+String(e&&e.message||e))}catch(x){}_fallback()});
+   }catch(e){_fallback()}
    setTimeout(function(){window.__MKDISC=0},1500);
   }catch(e){}
  },true);
@@ -14514,6 +14525,26 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    next();
   }catch(e){}
  };
+}catch(e){}})();
+</script>
+<script>
+/* patch298: picking a product puts the cursor in the quantity box, and Enter adds the line */
+(function(){try{
+ if(window.__PFOC298)return;window.__PFOC298=1;
+ var _pick=window.posPick;
+ if(typeof _pick==='function'){
+  window.posPick=function(){
+   var r=_pick.apply(this,arguments);
+   setTimeout(function(){
+    try{
+     var q=document.getElementById('pos_qty');
+     if(q){q.focus();if(q.select)q.select();return}
+     var s=document.getElementById('pos_scan');if(s)s.focus();
+    }catch(e){}
+   },80);
+   return r;
+  };
+ }
 }catch(e){}})();
 </script>
 </body></html>
