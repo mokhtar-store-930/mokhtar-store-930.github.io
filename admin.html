@@ -2895,6 +2895,7 @@ function vHome(){try{window.T253&&window.T253('vHome')}catch(e){}var t=cashFlow(
  function kp(ic,lb,v,cl,go){return '<div class="kpi" style="background:'+cl+'" '+(go?'data-a="xgo" data-v="'+go+'"':'')+'><span class="ki">'+ic+'</span><small>'+lb+'</small><b>'+v+'</b></div>'}
  function tile(ic,lb,go,act){return '<button class="tile" data-a="'+(act||'xgo')+'" data-v="'+go+'"><span>'+ic+'</span>'+lb+'</button>'}
  return '<div class="page" style="padding-top:0">'
+ +((window.__PRBOXHTML&&window.__PRBOXHTML())||'')
  +'<div class="kg">'+((typeof X!=='undefined'&&X&&X.snoSales)?'<div class="kpi" style="background:linear-gradient(135deg,#374151,#6b7280)"><span class="ki">🔒</span><small>مبيعات النهاردة</small><b>مش من صلاحيات حسابك</b></div>':kp('💰','مبيعات النهاردة',n(t.rev)+' ج','linear-gradient(135deg,#1a1f78,#14835f)','sale')+kp('📈','مبيعات الشهر',n(m.rev)+' ج','linear-gradient(135deg,#b45309,#f59e0b)','sale'))+kp('👥','ديون العملاء',n(rec)+' ج','linear-gradient(135deg,#9f1239,#e11d48)','cust')+kp('🏭','مستحق للموردين',n(pay)+' ج','linear-gradient(135deg,#1e3a8a,#3b82f6)','buy')+'</div>'
  +'<div class="box"><b>إجراءات سريعة</b><div class="tg">'+tile('🧾','فاتورة بيع','sale','xnewgo')+(ST.role==='cashier'?'':tile('📦','فاتورة شراء','buy','xnewbgo'))+tile('💵','الخزينة','money')+tile('📋','الجرد','count')+tile('🛒','الطلبات'+(newO?' ('+newO+')':''),'ord')+tile('🏷️','المنتجات','prod')+tile('👥','العملاء','cust')+tile('📊','التقارير','rpt')+'</div></div>'
  +'<div class="box"><div class="row"><b class="sp">مبيعات آخر 7 أيام</b><span class="mut">'+n(days.reduce(function(a,d){return a+d.v},0))+' ج</span></div><svg viewBox="0 0 300 124" style="width:100%;margin-top:8px">'+bars+'</svg></div>'
@@ -6235,29 +6236,29 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  function dt(s){try{return new Date(s).toLocaleDateString('ar-EG-u-nu-latn',{dateStyle:'medium'})}catch(e){return ''}}
  function load(){
   if(loaded||failed)return;loaded=true;
-  rpc('admin_list_payment_requests',{}).then(function(j){reqs=Array.isArray(j)?j:[];paint()}).catch(function(){failed=true;reqs=null;paint()});
+  rpc('admin_list_payment_requests',{}).then(function(j){reqs=Array.isArray(j)?j:[];draw()}).catch(function(){failed=true;reqs=null;draw()});
  }
  function decide(req,ok){
   if(busy)return;busy=true;paint();
   rpc('admin_decide_payment',{p_id:req.id,p_ok:!!ok,p_note:''}).then(function(r){
    reqs=(reqs||[]).filter(function(x){return String(x.id)!==String(req.id)});
-   busy=false;paint();
+   busy=false;draw();
    var already=!!(r&&r.already);
    try{MK().toast(already?'الطلب ده اتحسم قبل كده — مفيش سداد جديد':(ok?'تم تسجيل السداد':'تم رفض الطلب'))}catch(e){}
-  }).catch(function(e){busy=false;paint();try{MK().toast('تعذر التنفيذ: '+(e&&e.message||e))}catch(x){}});
+  }).catch(function(e){busy=false;draw();try{MK().toast('تعذر التنفيذ: '+(e&&e.message||e))}catch(x){}});
  }
  function paint(){
-  var ex=document.getElementById('payReqBox');try{window.T253&&window.T253('paint:payreq')}catch(e){}
-  try{var _pn=Date.now();if(!ex&&window.__PRLAST&&_pn-window.__PRLAST<1200)return;window.__PRLAST=_pn}catch(e){}
-  if(!can()){if(ex)ex.remove();return}
-  if(failed||!reqs||!reqs.length){if(ex)ex.remove();return}
-  if(STS().tab&&STS().tab!=='home'){if(ex)ex.remove();return}
-  var page=document.querySelector('.page');if(!page)return;
-  if(ex){if(page.contains(ex))return;ex.remove()}
-  var box=document.createElement('div');box.id='payReqBox';box.className='box';
-  box.style.cssText='border:1px solid #0b5a3f55;background:#eefaf4';
-  var h='<div class="row"><b class="sp">طلبات سداد من التطبيق ('+reqs.length+')</b></div>';
-  reqs.forEach(function(r){
+  try{window.T253&&window.T253('paint:payreq')}catch(e){}
+  try{
+   var box=document.getElementById('payReqBox');if(!box)return;
+   var show=!!(can()&&!failed&&reqs&&reqs.length&&(!STS().tab||STS().tab==='home'));
+   var d=show?'':'none';
+   if(box.style.display!==d)box.style.display=d;
+  }catch(e){}
+ }
+ function rowsHTML(){
+  var h='';
+  (reqs||[]).forEach(function(r){
    var m=r.method==='ip'?'إنستاباي':'فودافون كاش';
    h+='<div class="box" style="margin-top:8px"><div class="row"><b class="sp">'+esc(r.name||r.phone||'عميل')+'</b><b style="color:#b91c1c">'+fmt(r.amount)+' ج</b></div>'+
       '<div class="mut">'+m+(r.ref?' • مرجع: '+esc(r.ref):'')+' • '+dt(r.created_at)+'</div>'+
@@ -6266,20 +6267,28 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
       '<button class="btn am" style="flex:1" data-pr="ok" data-id="'+r.id+'">تأكيد الاستلام</button>'+
       '<button class="btn ghost" style="flex:1" data-pr="no" data-id="'+r.id+'">رفض</button></div></div>';
   });
-  box.innerHTML=h;
-  box.addEventListener('click',function(e){
+  return h;
+ }
+ window.__PRBOXHTML=function(){
+  try{
+   var show=!!(can()&&!failed&&reqs&&reqs.length&&(!STS().tab||STS().tab==='home'));
+   return '<div id="payReqBox" class="box" data-prbox="1" style="border:1px solid #0b5a3f55;background:#eefaf4;display:'+(show?'':'none')+'">'+
+     '<div class="row"><b class="sp">طلبات سداد من التطبيق ('+((reqs||[]).length)+')</b></div>'+rowsHTML()+'</div>';
+  }catch(e){return ''}
+ };
+ function draw(){try{paint()}catch(e){}try{window.__RFORCE=1;if(typeof window.render==='function')window.render()}catch(e){}}
+ document.addEventListener('click',function(e){
+  try{
    var b=e.target&&e.target.closest?e.target.closest('[data-pr]'):null;if(!b)return;
    var id=b.getAttribute('data-id');
    var req=(reqs||[]).filter(function(x){return String(x.id)===String(id)})[0];if(!req)return;
+   e.preventDefault();e.stopPropagation();
    decide(req,b.getAttribute('data-pr')==='ok');
-  });
-  page.insertBefore(box,page.firstChild);
- }
+  }catch(x){}
+ },true);
  function esc(s){var f=(MK().esc);if(f)return f(s);return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
- var tm=null;function later(){if(tm)clearTimeout(tm);tm=setTimeout(function(){load();paint()},500)}
- try{new MutationObserver(later).observe(document.body,{childList:true,subtree:true})}catch(e){}
- document.addEventListener('click',function(){later()},true);
- setTimeout(function(){load();paint()},2500);
+ try{new MutationObserver(function(){try{window.T253&&window.T253('payreq:obs')}catch(e){}}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ setTimeout(function(){load()},2500);
 })();
 </script>
 <script>
@@ -14128,7 +14137,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    var w=function(){
     if(rin){pend=true;T('render:reentry');return}
     var now=Date.now();
-    var act=(now-(window.__CLICKT||0))<3000;
+    var act=(now-(window.__CLICKT||0))<3000;try{if(window.__RFORCE){window.__RFORCE=0;act=true}}catch(e){}
     var s=sig();
     if(!act&&s!==null&&s===lastSig&&(now-lastAt)<400){T('render:skip');return}
     rin=true;
