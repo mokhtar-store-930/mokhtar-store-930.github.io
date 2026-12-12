@@ -333,7 +333,7 @@ function price(p,u){var uu=priceKind0(p,u);var o=ofrFor(p.id,p);if(o){var op2=(u
 
 function unitsOf(p){
   var L=(ST.units&&ST.units[String(p.id)])||null;
-  if(L&&L.length)return L.map(function(u){return {code:u.code,name:u.name,price:(u.price!=null&&u.price!==''?Number(u.price):null)}})
+  if(L&&L.length)return L.map(function(u){var _nm=String(u.name||u.code||''),_pc=Number(u.pieces)||0;if(_pc>1&&_nm.indexOf('(')<0)_nm=_nm+' ('+_pc+')';return {code:u.code,name:_nm,price:(u.price!=null&&u.price!==''?Number(u.price):null)}})
   return [{code:'c',name:'كرتونة'+(p.per?' ('+p.per+')':''),price:Number(p.carton_price)||0},
           {code:'p',name:'قطعة',price:Number(p.piece_price)||0}];
 }
