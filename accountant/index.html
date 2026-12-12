@@ -13683,6 +13683,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
      paid:has(res.paid)?res.paid:null,
      due:has(res.due)?res.due:null,
      cust:has(res.rep_custody)?res.rep_custody:null,
+     unlinked:res.unlinked===true,
+     on_account:res.on_account===true,
      already:res.already===true};
   }
   function line(res,o){
@@ -13691,7 +13693,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    var h='';
    if(v.inv)h='فاتورة '+esc(v.inv);
    if(v.cust!==null&&Number(v.cust)>0)h+=(h?' • ':'')+'عهدة المندوب '+nn(v.cust)+' ج';
-   if(v.paid!==null&&Number(v.paid)>0)h+=(h?' • ':'')+'اتدفع '+nn(v.paid)+' ج';
+   if(v.unlinked)h+=(h?' • ':'')+'التحصيل ماتسجلش — سجّله من كارت العميل أو اربط الطلب بعميل';
+   else if(v.paid!==null&&Number(v.paid)>0)h+=(h?' • ':'')+'اتدفع '+nn(v.paid)+' ج';
    if(v.due!==null&&Number(v.due)>0)h+=(h?' • ':'')+'المتبقي '+nn(v.due)+' ج';
    if(!h&&v.total!==null)h='فاتورة '+esc(v.inv)+' • الإجمالي '+nn(v.total)+' ج';
    return h;
@@ -13775,6 +13778,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    return deliver(id).then(function(r){
      x.busy=false;
      var v=nums(r.res,r.o);
+     if(v.unlinked)window.__LOADERR='الطلب '+String(id)+' اتسلّم، والتحصيل ماتسجلش — سجّله من كارت العميل أو اربط الطلب بعميل';
      if(v.inv&&r.o&&r.o.warehouse_id)fixSaleWh102(v.inv,r.o.warehouse_id);
      RES166[String(id)]={invoice:v.inv,total:v.total,paid:v.paid,due:v.due,cust:v.cust,already:v.already};
      LAST166={res:r.res,o:r.o,id:id};
