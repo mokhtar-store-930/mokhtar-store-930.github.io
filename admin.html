@@ -13996,4 +13996,27 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  setTimeout(paint,400);setInterval(paint,3000);
 }catch(e){}})();
 </script>
+<script id="loopguard252">
+/* patch252: a synchronous render/repaint loop freezes the tab with no error.
+   Count re-entry and stop it, leaving a visible line and a stack in the console. */
+(function(){try{
+ if(window.__LG252)return;window.__LG252=1;
+ var LIM=30;
+ function wrap(name){
+  try{
+   var f=window[name];if(typeof f!=='function'||f.__lg252)return;
+   var depth=0;
+   var w=function(){
+    depth++;
+    if(depth>LIM){depth=0;try{window.__LOADERR='حلقة رسم متكررة اتوقفت — الشاشة اتثبتت. ابعت صورة للدعم.'}catch(e){};try{console.error('[loop252]',name,new Error().stack)}catch(e){};return}
+    try{return f.apply(this,arguments)}finally{depth--}
+   };
+   w.__lg252=1;window[name]=w;
+  }catch(e){}
+ }
+ wrap('render');
+ setInterval(function(){try{if(typeof window.render==='function'&&!window.render.__lg252)wrap('render')}catch(e){}},1000);
+ try{console.error('[loop252] guard installed')}catch(e){}
+}catch(e){}})();
+</script>
 </body></html>
