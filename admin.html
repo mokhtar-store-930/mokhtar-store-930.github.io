@@ -10321,7 +10321,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   function moves(C){
    var out=[];
    (C.sales||[]).forEach(function(x){if(x.cancelled)return;var p=Number(x.paid||0);if(p>0)out.push({k:'sale',a:p,d:dt3(x),ref:x.no,party:nm(ST.custs,x.customer_id),t:ts3(x.created_at)})});
-   (C.pays||[]).forEach(function(x){var a=Number(x.amount||0);if(!a)return;var inc=x.kind==='c';out.push({k:inc?'receipt':'pay',a:inc?a:-a,d:dt3(x),ref:x.no,party:nm(inc?ST.custs:X.sbal,x.party_id),t:ts3(x.created_at)})});
+   (C.pays||[]).forEach(function(x){if(x.cancelled===true||x.cancelled_at)return;var a=Number(x.amount||0);if(!a)return;var inc=x.kind==='c';out.push({k:inc?'receipt':'pay',a:inc?a:-a,d:dt3(x),ref:x.no,party:nm(inc?ST.custs:X.sbal,x.party_id),t:ts3(x.created_at)})});
    (C.buys||[]).forEach(function(x){if(x.cancelled)return;var p=Number(x.paid||0);if(p>0)out.push({k:'buy',a:-p,d:dt3(x),ref:x.no,party:nm(X.sbal,x.supplier_id),t:ts3(x.created_at)})});
    (C.exps||[]).forEach(function(x){var a=Number(x.amount||0);if(!a)return;out.push({k:'expense',a:-a,d:dt3(x),ref:x.no,party:x.cat||'',t:ts3(x.created_at)})});
    (C.rets||[]).forEach(function(x){var t=Number(x.total||0);if(!t)return;if(x.cancelled===true||x.cancelled_at)return;
