@@ -6248,6 +6248,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  }
  function paint(){
   var ex=document.getElementById('payReqBox');try{window.T253&&window.T253('paint:payreq')}catch(e){}
+  try{var _pn=Date.now();if(!ex&&window.__PRLAST&&_pn-window.__PRLAST<1200)return;window.__PRLAST=_pn}catch(e){}
   if(!can()){if(ex)ex.remove();return}
   if(failed||!reqs||!reqs.length){if(ex)ex.remove();return}
   if(STS().tab&&STS().tab!=='home'){if(ex)ex.remove();return}
@@ -14027,15 +14028,16 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
 (function(){try{
  if(window.__T259)return;window.__T259=1;
  var tr=window.__trace253=window.__trace253||[];
- var burst=0;
- setInterval(function(){burst=0},0);
+ var win=[];
  function flush(){try{localStorage.setItem('__t259',JSON.stringify(tr.slice(-200)))}catch(e){}}
  window.T253=function(name){
-  burst++;
+  var now=Date.now();
+  win.push(now);
+  while(win.length&&now-win[0]>1000)win.shift();
   if(tr.length>200)tr.shift();
   tr.push(name);
   flush();
-  if(burst>1500){tr.push('OVERFLOW:'+name);flush();try{console.error('[trace259] loop at',name)}catch(e){};burst=0;throw new Error('loop259:'+name)}
+  if(win.length>300){tr.push('OVERFLOW1S:'+name);flush();try{console.error('[trace260] loop at',name)}catch(e){};win.length=0;throw new Error('loop260:'+name)}
  };
  window.__t259read=function(){try{return JSON.parse(localStorage.getItem('__t259')||'[]')}catch(e){return []}};
  window.T253('boot:259');
