@@ -3124,11 +3124,11 @@ Object.keys(XE).forEach(function(k){A[k]=XE[k]});
 /* ===== treasury: separate screens, expense categories, vouchers, control panel ===== */
 X.ms='tr';X.tr={from:'',to:'',d:null,err:''};X.ex={from:'',to:'',cat:'',cats:[],rows:[],loaded:false};X.set=null;X.cu={loaded:false,reps:[],cols:[],hands:[],err:''};
 (function(){var t=new Date(),f=new Date(t.getFullYear(),t.getMonth(),1);X.tr.from=X.ex.from=dsr(f);X.tr.to=X.ex.to=dsr(t)})();
-var KL={sale:['بيع كاش','🧾','in'],receipt:['سند قبض','📥','in'],bret:['مرتجع شراء (كاش)','↩️','in'],buy:['شراء كاش','🛒','out'],pay:['سند صرف','📤','out'],expense:['مصروف','💸','out'],sret:['مرتجع بيع (كاش)','↩️','out']};
+var KL={sale:['بيع كاش','🧾','in'],deposit:['توريد عهدة من مندوب','🏦','in'],receipt:['سند قبض','📥','in'],bret:['مرتجع شراء (كاش)','↩️','in'],buy:['شراء كاش','🛒','out'],pay:['سند صرف','📤','out'],expense:['مصروف','💸','out'],sret:['مرتجع بيع (كاش)','↩️','out']};
 function msChips(){return '<div class="chips" style="padding:0 0 8px">'+[['tr','الخزنة'],['ex','المصروفات'],['pv','سند صرف'],['rc','سند قبض'],['cu','عهدة المناديب']].map(function(x){return '<button class="chip '+(X.ms===x[0]?'on':'')+'" data-a="xms" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>'}
 function arD98(x){try{var d=new Date(String(x||'')+'T00:00:00');if(isNaN(d.getTime()))return String(x||'—');return d.toLocaleDateString('ar-EG-u-nu-latn',{day:'numeric',month:'numeric',year:'numeric'})}catch(e){return String(x||'—')}}
 function dateRow(pre,o){return '<div class="box"><div class="row" style="gap:8px"><div class="sp"><div class="mut" style="font-size:11px">من</div><input type="date" data-ch="'+pre+'f:" value="'+o.from+'"></div><div class="sp"><div class="mut" style="font-size:11px">إلى</div><input type="date" data-ch="'+pre+'t:" value="'+o.to+'"></div></div><div class="mut" style="font-size:11px;margin-top:6px;text-align:center">الفترة: من '+esc(arD98(o.from))+' إلى '+esc(arD98(o.to))+'</div></div>'}
-function loadCust(){X.cu.err='';return rpc('admin_rep_custody',{}).then(function(r){X.cu.loaded=true;X.cu.reps=(r&&r.reps)||[];var _c76=(r&&r.collections)||[],_rp77=(r&&r.reps)||[],_keep77=[],_un77=0,_unrows77=[];(function(){var by={};_c76.forEach(function(c){if(!c){_un77++;return}var k=(c.rep_id==null||String(c.rep_id)==='')?'':String(c.rep_id);if(!k){_un77++;return}(by[k]=by[k]||[]).push(c)});Object.keys(by).forEach(function(k){var rows=by[k].slice(),rp=(_rp77.filter(function(x){return String(x.id)===k})[0])||{},C=Number(rp.custody||0),used=0;rows.sort(function(a,b){return String((b&&b.d)||'').localeCompare(String((a&&a.d)||''))});rows.forEach(function(c){var fl=null;if(typeof c.in_custody!=='undefined')fl=!!c.in_custody;else if(typeof c.held!=='undefined')fl=!!c.held;else if(typeof c.counted!=='undefined')fl=!!c.counted;if(c.settled||fl===true){_keep77.push(c);return}var amt=Number(c.amount||0);if(C>0&&used+amt<=C+0.01){used+=amt;_keep77.push(c);return}_un77++;_unrows77.push(c)});});})();window.__CUUN76=_un77;window.__CUUNROWS76=_unrows77;X.cu.cols=_keep77;X.cu.hands=(r&&r.handins)||[];render()}).catch(function(e){X.cu.loaded=true;X.cu.reps=[];X.cu.cols=[];X.cu.hands=[];X.cu.err=/admin_rep_custody|schema cache|404/i.test(e.message)?'شغّل patch33 في Supabase الأول':tr(e.message);render()})}
+function loadCust(){try{window.__MKCU=loadCust}catch(e){}X.cu.err='';return rpc('admin_rep_custody',{}).then(function(r){X.cu.loaded=true;X.cu.reps=(r&&r.reps)||[];var _c76=(r&&r.collections)||[],_rp77=(r&&r.reps)||[],_keep77=[],_un77=0,_unrows77=[];(function(){var by={};_c76.forEach(function(c){if(!c){_un77++;return}var k=(c.rep_id==null||String(c.rep_id)==='')?'':String(c.rep_id);if(!k){_un77++;return}(by[k]=by[k]||[]).push(c)});Object.keys(by).forEach(function(k){var rows=by[k].slice(),rp=(_rp77.filter(function(x){return String(x.id)===k})[0])||{},C=Number(rp.custody||0),used=0;rows.sort(function(a,b){return String((b&&b.d)||'').localeCompare(String((a&&a.d)||''))});rows.forEach(function(c){var fl=null;if(typeof c.in_custody!=='undefined')fl=!!c.in_custody;else if(typeof c.held!=='undefined')fl=!!c.held;else if(typeof c.counted!=='undefined')fl=!!c.counted;if(c.settled||fl===true){_keep77.push(c);return}var amt=Number(c.amount||0);if(C>0&&used+amt<=C+0.01){used+=amt;_keep77.push(c);return}_un77++;_unrows77.push(c)});});})();window.__CUUN76=_un77;window.__CUUNROWS76=_unrows77;X.cu.cols=_keep77;X.cu.hands=(r&&r.handins)||[];render()}).catch(function(e){X.cu.loaded=true;X.cu.reps=[];X.cu.cols=[];X.cu.hands=[];X.cu.err=/admin_rep_custody|schema cache|404/i.test(e.message)?'شغّل patch33 في Supabase الأول':tr(e.message);render()})}
 function loadTr(){try{window.__MKTRLOAD=loadTr}catch(e){}X.tr.err='';window.__TROPEN().then(function(v){X.tr.ko=+v||0;render()}).catch(function(){});return window.__TRLED(X.tr.from,X.tr.to,500).then(function(r){X.tr.d=r;render()}).catch(function(e){X.tr.d=null;X.tr.err=tr(String(e&&e.message||e));render()})}
 function loadEx(){return Promise.all([api('/rest/v1/expense_cats?select=*&order=name'),api('/rest/v1/expenses?select=*&d=gte.'+X.ex.from+'&d=lte.'+X.ex.to+'&order=d.desc,created_at.desc&limit=2000')]).then(function(r){X.ex.cats=r[0]||[];X.ex.rows=r[1]||[];X.ex.loaded=true;render()}).catch(function(e){X.ex.loaded=true;X.ex.err=/expense_cats|schema cache/i.test(e.message)?'شغّل patch10 الأول':tr(e.message);render()})}
 function vMoney(){if(!can53('treasury.view'))return '<div class="page"><h2>الخزنة</h2><div class="empty">الخزنة مش من صلاحيات حسابك.</div></div>';var b='';
@@ -10288,9 +10288,11 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     S3('expenses',api('/rest/v1/expenses?select=*')),
     S3('returns',api('/rest/v1/returns?select=*')),
     S3('opening',pageAll3('opening_balance_entries?select=id,kind,party_id,amount,note,d,created_at&order=id.asc')),
+    S3('colls',pageAll3('rep_collections?select=id,rep_id,sale_no,amount,kind,d,settle_id&order=id.asc')),
+    S3('hands',pageAll3('rep_handins?select=id,rep_id,amount,note,created_at&order=id.asc')),
     S3('shifts',(window.rpc?window.rpc('shift56_search',{p_cashier:null,p_from:null,p_to:null}).catch(function(){return window.rpc('shift54_list',{p_all:false}).then(function(r){return {rows:r||[]}})}):Promise.resolve({rows:[]})).then(function(r){return (r&&r.rows)||[]}))
    ]).then(function(a){
-    CACHE={sales:a[0],buys:a[1],pays:a[2],exps:a[3],rets:a[4],open:a[5],shifts:a[6],denied:DENY3.slice(0)};
+    CACHE={sales:a[0],buys:a[1],pays:a[2],exps:a[3],rets:a[4],open:a[5],colls:a[6],hands:a[7],shifts:a[8],denied:DENY3.slice(0)};
     try{window.__TRDENY=DENY3.slice(0)}catch(e){}
     BUSY=null;return CACHE;
    }).catch(function(e){BUSY=null;throw e});
@@ -10320,7 +10322,9 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   }
   function moves(C){
    var out=[];
-   (C.sales||[]).forEach(function(x){if(x.cancelled)return;var p=Number(x.paid||0);if(p>0)out.push({k:'sale',a:p,d:dt3(x),ref:x.no,party:nm(ST.custs,x.customer_id),t:ts3(x.created_at)})});
+   var _repS={};(C.colls||[]).forEach(function(c){if(c&&c.sale_no)_repS[String(c.sale_no)]=1});
+   (C.sales||[]).forEach(function(x){if(x.cancelled)return;if(x.no&&_repS[String(x.no)])return;var p=Number(x.paid||0);if(p>0)out.push({k:'sale',a:p,d:dt3(x),ref:x.no,party:nm(ST.custs,x.customer_id),t:ts3(x.created_at)})});
+   (C.hands||[]).forEach(function(x){var a=Number(x.amount||0);if(!a)return;out.push({k:'deposit',a:a,d:dt3(x),ref:'توريد #'+x.id,party:'',t:ts3(x.created_at)})});
    (C.pays||[]).forEach(function(x){if(x.cancelled===true||x.cancelled_at)return;var a=Number(x.amount||0);if(!a)return;var inc=x.kind==='c';out.push({k:inc?'receipt':'pay',a:inc?a:-a,d:dt3(x),ref:x.no,party:nm(inc?ST.custs:X.sbal,x.party_id),t:ts3(x.created_at)})});
    (C.buys||[]).forEach(function(x){if(x.cancelled)return;var p=Number(x.paid||0);if(p>0)out.push({k:'buy',a:-p,d:dt3(x),ref:x.no,party:nm(X.sbal,x.supplier_id),t:ts3(x.created_at)})});
    (C.exps||[]).forEach(function(x){var a=Number(x.amount||0);if(!a)return;out.push({k:'expense',a:-a,d:dt3(x),ref:x.no,party:x.cat||'',t:ts3(x.created_at)})});
@@ -13295,7 +13299,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     return rpc('admin_reverse_rep_deposit',{p_id:Number(id),p_reason:reason}).then(function(r){
      try{STS().busy=false;if(XS().cu)XS().cu.msg='اتعكس توريد '+f2((r&&r.amount)||row.amount)+' ج'}catch(e){}
      try{toast('اتعكس التوريد')}catch(e){}
-     try{if(typeof loadCust==='function')return loadCust()}catch(e){}
+     try{if(window.__MKCU)return window.__MKCU();if(typeof loadCust==='function')return loadCust()}catch(e){}
      try{render()}catch(e){}
     }).catch(function(e){
      try{STS().busy=false}catch(x){}
