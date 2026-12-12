@@ -6287,7 +6287,8 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
   }catch(x){}
  },true);
  function esc(s){var f=(MK().esc);if(f)return f(s);return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
- try{new MutationObserver(function(){try{window.T253&&window.T253('payreq:obs')}catch(e){}}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ /* patch263: no DOM watching in this block at all. The box is built by vHome and
+    the list is refreshed only by an explicit call (load / decide / tab change). */
  setTimeout(function(){load()},2500);
 })();
 </script>
