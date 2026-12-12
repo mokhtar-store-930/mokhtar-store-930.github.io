@@ -11913,10 +11913,19 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   var xmsW=A.xms;
   A.xms=function(d){
    try{
-    if(d&&d.v==='ex'&&!(X.ex&&X.ex.cats&&X.ex.cats.length)&&!localStorage.getItem('mk_expcats157')){
-     Promise.all(SEED.map(function(nm){
-      return api('/rest/v1/expense_cats',{method:'POST',body:{name:nm},prefer:'return=minimal'}).then(function(){return 1}).catch(function(e){window.__LOADERR='تصنيف مصروف «'+nm+'» ماتضافش ('+String((e&&e.message)||e||'')+')';return 0});
-     })).then(function(rs){var ok=(rs||[]).filter(function(x){return x===1}).length;if(ok===(SEED||[]).length){localStorage.setItem('mk_expcats157','1');try{toast('اتضافت تصنيفات المصروفات الجاهزة')}catch(e){}}else{try{toast('بعض التصنيفات ماتضافتش — هنعيد المحاولة بعد التحديث')}catch(e){}};try{render()}catch(e){}});
+    if(d&&d.v==='ex'&&!localStorage.getItem('mk_expcats157')){
+     api('/rest/v1/expense_cats?select=name').then(function(have){
+      var ex={};(have||[]).forEach(function(c){ex[String((c&&c.name)||'').trim()]=1});
+      var miss=(SEED||[]).filter(function(nm){return !ex[nm]});
+      if(!miss.length){localStorage.setItem('mk_expcats157','1');return null}
+      return Promise.all(miss.map(function(nm){
+       return api('/rest/v1/expense_cats',{method:'POST',body:{name:nm},prefer:'return=minimal'}).then(function(){return 1}).catch(function(){return 0});
+      })).then(function(rs){
+       var ok=(rs||[]).filter(function(x){return x===1}).length;
+       if(ok){try{toast('اتضافت تصنيفات المصروفات الجاهزة')}catch(e){};try{loadEx()}catch(e){}}
+       if(ok===miss.length)localStorage.setItem('mk_expcats157','1');
+      });
+     }).catch(function(){});
     }
    }catch(e){}
    return xmsW.apply(this,arguments);
@@ -14294,6 +14303,43 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   }catch(e){}
  }
  wrap();setInterval(wrap,1000);
+}catch(e){}})();
+</script>
+<script id="api275">
+/* patch275: no request may hang the screen for ever, and a delete/update that changed
+   no row must not report success. Each api function is wrapped once only. */
+(function(){try{
+ if(window.__API275)return;window.__API275=1;
+ function wrap(cur){
+  var w=function(path,o){
+   o=o||{};
+   var m=String(o.method||'GET').toUpperCase();
+   var rep=(m==='DELETE'||m==='PATCH')&&(!o.prefer||/return=representation/.test(o.prefer));
+   var oo=o;
+   if(rep){oo=Object.assign({},o);oo.prefer=(o.prefer?o.prefer+',':'')+'return=representation'}
+   var t=Number(o.timeout)||45000;
+   var p=new Promise(function(res,rej){
+    var done=false;
+    var tm=setTimeout(function(){if(done)return;done=true;var e=new Error('مفيش اتصال — الطلب اتأخر أكتر من '+(t/1000)+' ثانية');e.timeout=1;rej(e)},t);
+    Promise.resolve(cur(path,oo)).then(function(v){if(done)return;done=true;clearTimeout(tm);res(v)},function(e){if(done)return;done=true;clearTimeout(tm);rej(e)});
+   });
+   if(rep)p=p.then(function(r){
+    if(!r||(Array.isArray(r)&&!r.length)){var e=new Error('العملية ماتنفذتش — مفيش صف اتأثر (صلاحية أو العنصر مش موجود)');e.empty=1;throw e}
+    return r;
+   });
+   return p;
+  };
+  w.__api275=1;
+  return w;
+ }
+ function install(){
+  try{
+   var MK=window.__MK;
+   if(MK&&typeof MK.api==='function'&&!MK.api.__api275)MK.api=wrap(MK.api);
+   if(typeof api==='function'&&!api.__api275)api=wrap(api);
+  }catch(e){}
+ }
+ install();setInterval(install,1500);
 }catch(e){}})();
 </script>
 </body></html>
