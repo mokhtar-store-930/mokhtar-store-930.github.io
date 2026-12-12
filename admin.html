@@ -9864,7 +9864,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       });
     }
     function dEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-    var DSCK={return_deleted:'حذف مرتجع',sale_deleted:'حذف فاتورة بيع',purchase_deleted:'حذف فاتورة شراء',purchase_cancelled:'إلغاء فاتورة شراء',sale_cancelled:'إلغاء فاتورة بيع',item_removed:'حذف صنف من فاتورة',invoice_removed:'حذف فاتورة غير محفوظة',order_cancelled:'إلغاء طلب',handin_reversed:'عكس تسليم مندوب',shift_deleted:'حذف وردية'};
+    var DSCK={expense_deleted:'حذف مصروف',return_deleted:'حذف مرتجع',sale_deleted:'حذف فاتورة بيع',purchase_deleted:'حذف فاتورة شراء',purchase_cancelled:'إلغاء فاتورة شراء',sale_cancelled:'إلغاء فاتورة بيع',item_removed:'حذف صنف من فاتورة',invoice_removed:'حذف فاتورة غير محفوظة',order_cancelled:'إلغاء طلب',handin_reversed:'عكس تسليم مندوب',shift_deleted:'حذف وردية'};
     function dscKind(t){var x=String(t==null?'':t),k=Object.keys(DSCK);for(var i=0;i<k.length;i++){if(x===k[i])return DSCK[k[i]];x=x.split(k[i]).join(DSCK[k[i]])}return x}
     function dNum(v) { return Number(v || 0).toLocaleString('ar-EG-u-nu-latn'); }
     window.__vDsc = function () {
