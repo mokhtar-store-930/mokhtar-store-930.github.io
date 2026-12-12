@@ -9980,9 +9980,10 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       });
     }
     function dEsc(t) { return String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-    var DSCK={payment_cancel:'إلغاء دفعة',payment_cancelled:'إلغاء دفعة',payment_deleted:'حذف دفعة',receipt_deleted:'حذف سند قبض',receipt_cancelled:'إلغاء سند قبض',receipt_cancel:'إلغاء سند قبض',count_deleted:'حذف جرد',transfer_deleted:'حذف تحويل',draft_discarded:'فاتورة اتحذفت قبل الحفظ',shift_deleted:'حذف وردية',user_deleted:'حذف مستخدم',product_deleted:'حذف صنف',expense_deleted:'حذف مصروف',return_deleted:'حذف مرتجع',sale_deleted:'حذف فاتورة بيع',purchase_deleted:'حذف فاتورة شراء',purchase_cancelled:'إلغاء فاتورة شراء',sale_cancelled:'إلغاء فاتورة بيع',item_removed:'حذف صنف من فاتورة',invoice_removed:'حذف فاتورة غير محفوظة',order_cancelled:'إلغاء طلب',handin_reversed:'عكس تسليم مندوب',shift_deleted:'حذف وردية'};
+    var DSCK={draft_discard:'فاتورة اتحذفت قبل الحفظ',payment_cancel:'إلغاء دفعة',payment_cancelled:'إلغاء دفعة',payment_deleted:'حذف دفعة',receipt_deleted:'حذف سند قبض',receipt_cancelled:'إلغاء سند قبض',receipt_cancel:'إلغاء سند قبض',count_deleted:'حذف جرد',transfer_deleted:'حذف تحويل',draft_discarded:'فاتورة اتحذفت قبل الحفظ',shift_deleted:'حذف وردية',user_deleted:'حذف مستخدم',product_deleted:'حذف صنف',expense_deleted:'حذف مصروف',return_deleted:'حذف مرتجع',sale_deleted:'حذف فاتورة بيع',purchase_deleted:'حذف فاتورة شراء',purchase_cancelled:'إلغاء فاتورة شراء',sale_cancelled:'إلغاء فاتورة بيع',item_removed:'حذف صنف من فاتورة',invoice_removed:'حذف فاتورة غير محفوظة',order_cancelled:'إلغاء طلب',handin_reversed:'عكس تسليم مندوب',shift_deleted:'حذف وردية'};
     function dscKind(t){var x=String(t==null?'':t),k=Object.keys(DSCK);for(var i=0;i<k.length;i++){if(x===k[i])return DSCK[k[i]];x=x.split(k[i]).join(DSCK[k[i]])}return x}
     function dNum(v) { return Number(v || 0).toLocaleString('ar-EG-u-nu-latn'); }
+    window.__DSCRESET = function () { DSC.rows = null; DSC.busy = false; };
     window.__vDsc = function () {
       if (DSC.rows === null && !DSC.busy) setTimeout(dscLoad, 0);
       var chips = [['today', 'اليوم'], ['7', '7 أيام'], ['m', 'الشهر'], ['all', 'كل الفترات']].map(function (x) {
@@ -14449,9 +14450,9 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    };
    try{
     api('/rest/v1/rpc/log_draft_discard',{method:'POST',body:{p_items:items,p_total:_tot,p_wh:_wh,p_note:'فاتورة اتحذفت قبل الحفظ'}})
-     .then(function(){try{toast('اتسجلت في سجل التلاعب')}catch(e){}},function(e){
+     .then(function(){try{toast('اتسجلت في سجل التلاعب')}catch(e){}try{window.__MKCC13&&window.__MKCC13();window.__DSCRESET&&window.__DSCRESET()}catch(e2){}},function(e){
        var _m=String((e&&e.message)||e||'');
-       try{api('/rest/v1/draft_discards',{method:'POST',body:{items:items,total:_tot,warehouse_id:_wh,note:'فاتورة اتحذفت قبل الحفظ'}}).then(function(){try{toast('اتسجلت في سجل التلاعب')}catch(x){}},function(e2){
+       try{api('/rest/v1/draft_discards',{method:'POST',body:{items:items,total:_tot,warehouse_id:_wh,note:'فاتورة اتحذفت قبل الحفظ'}}).then(function(){try{toast('اتسجلت في سجل التلاعب')}catch(x){}try{window.__MKCC13&&window.__MKCC13();window.__DSCRESET&&window.__DSCRESET()}catch(y){}},function(e2){
          try{var S=window.ST||(window.__MK&&window.__MK.ST);if(S){S.err='ماحصلش تسجيل الحذف في سجل التلاعب: '+_m+' / '+String((e2&&e2.message)||e2||'');render()}}catch(x){}
        })}catch(x){}
      });
@@ -14550,6 +14551,69 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    return r;
   };
  }
+}catch(e){}})();
+</script>
+<script>
+/* patch301: Enter في خانة الكمية يضيف السطر، والفوكس بيروح على خانة الكمية مش على زرار الوحدة */
+(function(){try{
+ if(window.__P301)return;window.__P301=1;
+ function qtyInput(){return document.querySelector('[data-puqwrap^="pos:"] input[data-puq]')||document.querySelector('[data-puq^="pos:"]')}
+ function focusQty(){
+  var el=qtyInput();if(!el)return false;
+  try{el.focus();if(el.select)el.select()}catch(e){}
+  return true;
+ }
+ /* Enter جوّه أي خانة كمية في البيع = نفس زرار الإضافة */
+ window.addEventListener('keydown',function(e){
+  try{
+   if(!e||e.key!=='Enter')return;
+   var t=e.target;if(!t||!t.getAttribute)return;
+   var d=String(t.getAttribute('data-puq')||'');
+   if(d.indexOf('pos:')!==0)return;
+   e.preventDefault();
+   if(e.stopImmediatePropagation)e.stopImmediatePropagation();
+   e.stopPropagation();
+   var btn=document.querySelector('[data-a="posadd"]');
+   if(btn&&typeof btn.click==='function'){btn.click();return}
+   var A=window.__MK_A||window.A;
+   if(A&&typeof A.posadd==='function')A.posadd();
+  }catch(x){}
+ },true);
+ /* Enter على صندوق الوحدة = روح لخانة الكمية (مش pos_qty المخفي) */
+ window.addEventListener('keydown',function(e){
+  try{
+   if(!e||e.key!=='Enter')return;
+   var t=e.target;if(!t||!t.closest)return;
+   if(!t.closest('#pos_unit'))return;
+   e.preventDefault();
+   if(e.stopImmediatePropagation)e.stopImmediatePropagation();
+   e.stopPropagation();
+   focusQty();
+  }catch(x){}
+ },true);
+ /* بعد اختيار صنف أو تغيير الوحدة: الفوكس على خانة الكمية */
+ var lastPid=null,tries=0;
+ function watch(){
+  try{
+   var host=document.querySelector('[data-pid95]');
+   var pid=host?String(host.getAttribute('data-pid95')||''):'';
+   if(pid&&pid!==lastPid){
+    lastPid=pid;tries=12;
+   }
+   if(tries>0){
+    if(focusQty())tries=0;else tries--;
+   }
+  }catch(e){}
+ }
+ setInterval(watch,150);
+ document.addEventListener('click',function(e){
+  try{
+   var t=e.target;
+   var u=t&&t.closest?t.closest('#pos_unit [data-a="posunit"]'):null;
+   if(!u)return;
+   setTimeout(focusQty,60);
+  }catch(x){}
+ },true);
 }catch(e){}})();
 </script>
 </body></html>
