@@ -304,9 +304,21 @@ function loadMe0(){if(!ST.sess)return Promise.resolve();var uid=ST.sess.user&&ST
  return api('/rest/v1/customer_profiles?select=*&id=eq.'+uid).then(function(r){ST.prof=r&&r[0]||null}).catch(function(e){if(e.status===401)return refresh().then(loadMe)})}
 function loadOrders(){if(!ST.sess)return Promise.resolve();if(!ST.orders||!ST.orders.length)ST.ordLoading=true;ST.ordErr=false;return api('/rest/v1/orders?select=*&order=created_at.desc&limit=50').then(function(r){ST.orders=r||[];ST.ordLoading=false;ST.ordErr=false}).catch(function(){ST.ordLoading=false;ST.ordErr=true})}
 function basePrice(p,u){var _L=(ST.units&&ST.units[String(p.id)])||null;if(_L)for(var _i=0;_i<_L.length;_i++)if(String(_L[_i].code)===String(u)&&_L[_i].price!=null)return Number(_L[_i].price);var uu=(u==='c'||String(u).charAt(0)==='k')?'c':'p';return Number(uu==='c'?p.carton_price:p.piece_price)}
-function mkLive0(o){if(!o||o.active===false)return false;var t=Date.now();if(o.starts_at){var a=new Date(o.starts_at).getTime();if(!isNaN(a)&&t<a)return false}if(o.ends_at){var b=new Date(String(o.ends_at)+'T23:59:59').getTime();if(!isNaN(b)&&t>b)return false}return true}
-function ofrFor(pid){return (ST.offers||[]).filter(function(o){return String(o.product_id)===String(pid)&&mkLive0(o)})[0]||null}
-function price(p,u){var uu=(u==='c'||String(u).charAt(0)==='k')?'c':'p';var o=ofrFor(p.id);if(o){var op2=uu==='c'?o.price_c:o.price;if(op2!=null)return Number(op2);var bs=basePrice(p,u),k=o.kind||'price';if(k==='percent'){var pc=Math.max(0,Math.min(100,Number(o.percent)||0));return Math.round(bs*(1-pc/100)*100)/100}if(k==='amount'){var am=Math.max(0,Number(o.amount)||0);return Math.max(0,Math.round((bs-am)*100)/100)}}return basePrice(p,u)}
+function mkLive0(o){if(!o||o.active===false)return false;var t=Date.now();if(o.starts_at){var a=new Date(o.starts_at).getTime();if(!isNaN(a)&&t<a)return false}if(o.ends_at){var b=new Date(String(o.ends_at)+'T23:59:59').getTime();if(!isNaN(b)&&t>b)return false}var tq=Number(o.total_qty)||0;if(tq>0&&(Number(o.sold_qty)||0)>=tq)return false;return true}
+function ofrScore0(o,p){try{var bs=basePrice(p||{},'p')||0,k=o.kind||'price';
+ if(k==='percent')return bs*(Math.max(0,Math.min(100,Number(o.percent)||0)))/100;
+ if(k==='amount')return Number(o.amount)||0;
+ if(k==='price'&&o.price!=null)return Math.max(0,bs-Number(o.price));
+ if(k==='bogo'){var b=Math.max(1,Number(o.buy_qty)||2),g=Math.max(1,Number(o.get_qty)||1);return bs*g/b}
+ if(k==='gift'){var b2=Math.max(1,Number(o.buy_qty)||1),g2=Math.max(1,Number(o.gift_qty)||1);return bs*g2/b2}
+ return 0}catch(e){return 0}}
+function ofrFor(pid,p){var list=(ST.offers||[]).filter(function(o){return String(o.product_id)===String(pid)&&mkLive0(o)});
+ if(!list.length)return null;
+ var best=list[0],bs=-1;
+ list.forEach(function(o){var sc=ofrScore0(o,p||{});if(sc>bs+1e-9){bs=sc;best=o}else if(Math.abs(sc-bs)<=1e-9){if((Number(o.id)||0)>(Number(best.id)||0))best=o}});
+ return best}
+function priceKind0(p,u){try{var L=unitsOf(p);for(var i=0;i<L.length;i++)if(String(L[i].code)===String(u))return String(u)}catch(e){}return (String(u)==='c')?'c':'p'}
+function price(p,u){var uu=priceKind0(p,u);var o=ofrFor(p.id,p);if(o){var op2=(uu==='c')?o.price_c:(uu==='p'?o.price:null);if(op2!=null&&op2!=='')return Number(op2);var bs=basePrice(p,u),k=o.kind||'price';if(k==='percent'){var pc=Math.max(0,Math.min(100,Number(o.percent)||0));return Math.round(bs*(1-pc/100)*100)/100}if(k==='amount'){var am=Math.max(0,Number(o.amount)||0);return Math.max(0,Math.round((bs-am)*100)/100)}}return basePrice(p,u)}
 
 function unitsOf(p){
   var L=(ST.units&&ST.units[String(p.id)])||null;
@@ -337,7 +349,7 @@ function loadUnits(ids){
 }
 var _luT=setInterval(function(){try{if(ST.sess&&!ST.unitsSess){ST.unitsSess=1;loadUnits()}}catch(e){}},1500);
 try{setTimeout(function(){try{loadUnits()}catch(e){}},600)}catch(e){}
-function wasHtml(p,u){var uu=(u==='c'||String(u).charAt(0)==='k')?'c':'p';var o=ofrFor(p.id);if(o&&((uu==='c'?o.price_c:o.price)!=null||o.kind==='percent'||o.kind==='amount'))return ' <small style="text-decoration:line-through;color:#9ca3af;font-weight:400">'+n(basePrice(p,u))+'</small>';return ''}
+function wasHtml(p,u){var uu=priceKind0(p,u);var o=ofrFor(p.id,p);if(o&&((uu==='c'?o.price_c:o.price)!=null||o.kind==='percent'||o.kind==='amount'))return ' <small style="text-decoration:line-through;color:#9ca3af;font-weight:400">'+n(basePrice(p,u))+'</small>';return ''}
 function cats(){var s={};ST.prods.forEach(function(p){s[p.cat||'أخرى']=1});return ['الكل'].concat(Object.keys(s))}
 function inCart(pid,u){return ST.cart.filter(function(c){return c.pid===pid&&c.u===u})[0]}
 function cartTotal(){return ST.cart.reduce(function(t,c){var p=product78(c.pid);return t+(c.op!=null?Number(c.op)*c.q:(p?price(p,c.u)*c.q:0))},0)}
@@ -847,7 +859,7 @@ function upProof(f){ST.uproof=true;ST.err='';render();imgShrink(f,function(b){
   ST.proof=SB+'/storage/v1/object/public/media/'+nm;ST.err='';render()
  }).catch(function(){ST.uproof=false;ST.err='رفع الصورة فشل، جرب تاني';render()})})}
 var oErr0P=oErr0;oErr0=function(m){m=String(m||'');return /credit_disabled/.test(m)?'الدفع الآجل متوقف مؤقتًا من الإدارة':/min_order/.test(m)?'الطلب أقل من الحد الأدنى ('+String(m.split(':')[1]||'')+' ج) - زوّد سلتك':/offer_unit/.test(m)?'وحدة العرض اتغيرت، راجع السلة':/pay_method_off/.test(m)?'طريقة الدفع دي متوقفة حاليًا، اختار طريقة تانية':/bad_pay_to/.test(m)?'رقم أو عنوان التحويل مش من القائمة':/proof_required/.test(m)?'لازم ترفع صورة إثبات التحويل':oErr0P(m)};
-A.place=function(){if(!ST.cart||!ST.cart.length){ST.err='السلة فاضية';return render()}var nt=val('c_note');ST.cnote=nt;var nm=val('c_name'),ph=val('c_phone'),ad=val('c_addr');if(!nm||!ph||!ad){ST.err='اكتب الاسم والموبايل والعنوان';return render()}
+A.place=function(){var _cp38=document.getElementById('c_cp');var _cpv38=_cp38?String(_cp38.value||'').trim():'';if(_cpv38&&(!ST.cp||!ST.cp.ok||String(ST.cp.code||'')!==_cpv38)){if(ST.busy)return;ST.busy=true;ST.err='';render();return checkCp(_cpv38).then(function(){ST.busy=false;if(ST.cp&&ST.cp.ok){ST.err='';return A.place()}ST.err=ST.cpmsg||'الكود مش صحيح';render()}).catch(function(e){ST.busy=false;ST.err=ST.cpmsg||tr(e&&e.message);render()});}if(!ST.cart||!ST.cart.length){ST.err='السلة فاضية';return render()}var nt=val('c_note');ST.cnote=nt;var nm=val('c_name'),ph=val('c_phone'),ad=val('c_addr');if(!nm||!ph||!ad){ST.err='اكتب الاسم والموبايل والعنوان';return render()}
  var pm=ST.pay||'cash';
  if(pm==='vf'||pm==='ip'){var s0=ST.set||{},need=(pm==='vf'?(s0.pay_vf_numbers||[]).length:((s0.pay_ip_accounts||[]).length+(s0.pay_ip_numbers||[]).length));if(need){if(!ST.payto){ST.err='اختار '+(pm==='vf'?'رقم فودافون كاش':'عنوان أو رقم إنستاباي')+' اللي حوّلت عليه';return render()}if(!ST.proof){ST.err='ارفع صورة إثبات التحويل الأول';return render()}if(ST.uproof){ST.err='استنى لما الصورة تخلص رفع';return render()}}}
  ST.busy=true;ST.err='';ST.prof=Object.assign({},ST.prof,{name:nm,phone:ph,addr:ad});render();
