@@ -14019,4 +14019,46 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  try{console.error('[loop252] guard installed')}catch(e){}
 }catch(e){}})();
 </script>
+<script id="trace253">
+/* patch253: synchronous breadcrumbs. If the tab freezes, the last entry in
+   window.__trace253 names the step that never returned. */
+(function(){try{
+ if(window.__T253)return;window.__T253=1;
+ var tr=window.__trace253=[];
+ var burst=0;
+ setInterval(function(){burst=0},0);
+ window.T253=function(name){
+  burst++;
+  if(tr.length>400)tr.shift();
+  tr.push(name);
+  if(burst>4000){tr.push('OVERFLOW:'+name);try{console.error('[trace253] loop at',name)}catch(e){};burst=0;throw new Error('loop253:'+name)}
+ };
+ function wrapFn(o,k,label){
+  try{
+   var f=o[k];if(typeof f!=='function'||f.__t253)return;
+   var w=function(){window.T253(label);return f.apply(this,arguments)};
+   w.__t253=1;o[k]=w;
+  }catch(e){}
+ }
+ function wrapObj(o,prefix){
+  if(!o)return;
+  try{Object.keys(o).forEach(function(k){if(/^(then|catch|finally)$/.test(k))return;wrapFn(o,k,prefix+'.'+k)})}catch(e){}
+ }
+ function all(){
+  try{
+   window.T253('boot.scan');
+   wrapFn(window,'render','window.render');
+   var MK=(window.__MK||{});
+   ['render','loadAll','api','rpc','toast','go'].forEach(function(k){wrapFn(MK,k,'MK.'+k)});
+   wrapObj(window.__MK_A||window.A,'A');
+   wrapFn(window,'fixSaleWh102','fixSaleWh102');
+   wrapFn(window,'mergeItems','mergeItems');
+   var ST=(MK.ST||{});
+  }catch(e){}
+ }
+ all();
+ setTimeout(all,500);setTimeout(all,2000);setTimeout(all,5000);
+ try{console.warn('[trace253] armed')}catch(e){}
+}catch(e){}})();
+</script>
 </body></html>
