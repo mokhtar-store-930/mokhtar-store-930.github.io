@@ -14116,15 +14116,14 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  try{console.warn('[guard256] armed')}catch(e){}
 }catch(e){}})();
 </script>
-<script id="rg266">
-/* patch266: one guard for BOTH render entry points (window.render and __MK.render),
-   because most of the app calls the second one and it was slipping past the guard.
-   Rules: one render at a time; a render asked for from inside a render runs once after it;
-   a render that would draw the same screen with the same data is dropped; and if the same
-   screen is drawn more than 5 times in one second with no user action, drawing is cut for
-   1.5s and the call site is written to __t259 so the timer behind it can be named. */
+<script id="rg267">
+/* patch267: one guard for BOTH render entry points (window.render and __MK.render).
+   - one render at a time; a render asked for from inside a render runs once after it
+   - the same screen drawn more than 3 times in 3 seconds with no user action is cut for
+     1.5s, and the 5 call-site lines are written to __t259 as render:cut:<stack>
+   - every render records who called it (render:by:) and how long it took (render:ms:) */
 (function(){try{
- if(window.__RG266)return;window.__RG266=1;
+ if(window.__RG267)return;window.__RG267=1;
  function T(n){try{window.T253&&window.T253(n)}catch(e){}}
  var lastSig=null,lastAt=0,pend=false,rin=false,hist=[],cutUntil=0,budget=0;
  function c(a){try{return a&&a.length?a.length:0}catch(e){return 0}}
@@ -14140,17 +14139,19 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     X.ms||'',X.sub||'',X.soff||0,X.boff||0].join('|');
   }catch(e){return null}
  }
- function stackInfo(){
+ function frames(n){
   try{
    var st=String((new Error()).stack||'').split('\n'),o=[];
-   for(var i=1;i<st.length&&o.length<3;i++){
+   for(var i=1;i<st.length&&o.length<n;i++){
     var l=st[i].replace(/^\s*at\s*/,'').trim();
-    if(l.indexOf('rg266')>=0)continue;
-    o.push(l.slice(0,120));
+    if(l.indexOf('rg26')>=0)continue;
+    if(l.indexOf('frames (')===0||l.indexOf('guard (')===0||l.indexOf('Object.w')===0||l.indexOf('w (')===0||l.indexOf('T (')===0)continue;
+    o.push(l.slice(0,140));
    }
-   return o.join(' << ');
-  }catch(e){return ''}
+   return o;
+  }catch(e){return []}
  }
+ function nowMs(){try{return (window.performance&&performance.now)?performance.now():Date.now()}catch(e){return Date.now()}}
  function guard(f){
   var w=function(){
    if(rin){pend=true;T('render:reentry');return}
@@ -14161,31 +14162,33 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    var s=sig();
    if(!act&&s!==null&&s===lastSig){
     if(cutUntil&&now<cutUntil){T('render:cold');return}
-    hist.push(now);while(hist.length&&now-hist[0]>5000)hist.shift();
-    var _l1=0;for(var _i=hist.length-1;_i>=0&&now-hist[_i]<=1000;_i--)_l1++;
-    if(_l1>5||hist.length>9){
+    hist.push(now);while(hist.length&&now-hist[0]>3000)hist.shift();
+    if(hist.length>3){
      cutUntil=now+1500;hist.length=0;
-     T('render:cut:'+stackInfo());
+     T('render:cut:'+frames(5).join(' << '));
      try{window.__LOADERR='حلقة رسم اتوقفت — الشاشة كانت بترسم من غير أي تغيير. ابعت صورة للدعم.'}catch(e){}
      return;
     }
     if((now-lastAt)<400){T('render:skip');return}
    }else{hist.length=0}
+   try{var _fr=frames(2);T('render:by:'+(_fr[0]||'?'))}catch(e){}
+   var t0=nowMs();
    rin=true;
    try{return f.apply(this,arguments)}
    finally{
     rin=false;lastSig=s;lastAt=Date.now();
+    try{T('render:ms:'+Math.round(nowMs()-t0))}catch(e){}
     if(pend){pend=false;setTimeout(function(){try{window.__CLICKT=0;budget=0;if(!rin)f.call(window)}catch(e){}},80)}
    }
   };
-  w.__rg266=1;w.__lg252=1;
+  w.__rg267=1;w.__lg252=1;
   return w;
  }
  function install(){
   try{
-   if(typeof window.render==='function'&&!window.render.__rg266)window.render=guard(window.render);
+   if(typeof window.render==='function'&&!window.render.__rg267)window.render=guard(window.render);
    var MK=window.__MK;
-   if(MK&&typeof MK.render==='function'&&!MK.render.__rg266)MK.render=guard(MK.render);
+   if(MK&&typeof MK.render==='function'&&!MK.render.__rg267)MK.render=guard(MK.render);
   }catch(e){}
  }
  function mark(){try{window.__CLICKT=Date.now();budget=4}catch(e){}}
