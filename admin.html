@@ -14116,18 +14116,17 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  try{console.warn('[guard256] armed')}catch(e){}
 }catch(e){}})();
 </script>
-<script id="rg261">
-/* patch261: render is the only place that rebuilds the screen, so the loop is cut there.
-   1) one render at a time: a render asked for from inside a render is held and runs once after it.
-   2) the DOM observers stay, but a render they cause is dropped when the screen is the same
-      screen and the data did not change - that chain (paint -> observer -> render -> paint)
-      is what froze the tab after delivery.
-   3) anything within 3 seconds of a tap, click or typing always draws, so user actions
-      and the data they load are never skipped. */
+<script id="rg266">
+/* patch266: one guard for BOTH render entry points (window.render and __MK.render),
+   because most of the app calls the second one and it was slipping past the guard.
+   Rules: one render at a time; a render asked for from inside a render runs once after it;
+   a render that would draw the same screen with the same data is dropped; and if the same
+   screen is drawn more than 5 times in one second with no user action, drawing is cut for
+   1.5s and the call site is written to __t259 so the timer behind it can be named. */
 (function(){try{
- if(window.__RG261)return;window.__RG261=1;
+ if(window.__RG266)return;window.__RG266=1;
  function T(n){try{window.T253&&window.T253(n)}catch(e){}}
- var lastSig=null,lastAt=0,pend=false,rin=false;
+ var lastSig=null,lastAt=0,pend=false,rin=false,hist=[],cutUntil=0,budget=0;
  function c(a){try{return a&&a.length?a.length:0}catch(e){return 0}}
  function sig(){
   try{
@@ -14141,35 +14140,62 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     X.ms||'',X.sub||'',X.soff||0,X.boff||0].join('|');
   }catch(e){return null}
  }
- function wrap(){
+ function stackInfo(){
   try{
-   var f=window.render;
-   if(typeof f!=='function'||f.__rg261)return;
-   var w=function(){
-    if(rin){pend=true;T('render:reentry');return}
-    var now=Date.now();
-    var act=(now-(window.__CLICKT||0))<3000;try{if(window.__RFORCE){window.__RFORCE=0;act=true}}catch(e){}
-    var s=sig();
-    if(!act&&s!==null&&s===lastSig&&(now-lastAt)<400){T('render:skip');return}
-    rin=true;
-    try{return f.apply(this,arguments)}
-    finally{
-     rin=false;lastSig=s;lastAt=Date.now();
-     if(pend){pend=false;setTimeout(function(){try{window.render()}catch(e){}},80)}
+   var st=String((new Error()).stack||'').split('\n'),o=[];
+   for(var i=1;i<st.length&&o.length<3;i++){
+    var l=st[i].replace(/^\s*at\s*/,'').trim();
+    if(l.indexOf('rg266')>=0)continue;
+    o.push(l.slice(0,120));
+   }
+   return o.join(' << ');
+  }catch(e){return ''}
+ }
+ function guard(f){
+  var w=function(){
+   if(rin){pend=true;T('render:reentry');return}
+   var now=Date.now();
+   var act=(now-(window.__CLICKT||0))<3000;
+   try{if(window.__RFORCE){window.__RFORCE=0;act=true}}catch(e){}
+   if(act){ if(budget>0){budget--} else {act=false} }
+   var s=sig();
+   if(!act&&s!==null&&s===lastSig){
+    if(cutUntil&&now<cutUntil){T('render:cold');return}
+    hist.push(now);while(hist.length&&now-hist[0]>5000)hist.shift();
+    var _l1=0;for(var _i=hist.length-1;_i>=0&&now-hist[_i]<=1000;_i--)_l1++;
+    if(_l1>5||hist.length>9){
+     cutUntil=now+1500;hist.length=0;
+     T('render:cut:'+stackInfo());
+     try{window.__LOADERR='حلقة رسم اتوقفت — الشاشة كانت بترسم من غير أي تغيير. ابعت صورة للدعم.'}catch(e){}
+     return;
     }
-   };
-   w.__rg261=1;w.__lg252=1;
-   window.render=w;
+    if((now-lastAt)<400){T('render:skip');return}
+   }else{hist.length=0}
+   rin=true;
+   try{return f.apply(this,arguments)}
+   finally{
+    rin=false;lastSig=s;lastAt=Date.now();
+    if(pend){pend=false;setTimeout(function(){try{window.__CLICKT=0;budget=0;if(!rin)f.call(window)}catch(e){}},80)}
+   }
+  };
+  w.__rg266=1;w.__lg252=1;
+  return w;
+ }
+ function install(){
+  try{
+   if(typeof window.render==='function'&&!window.render.__rg266)window.render=guard(window.render);
+   var MK=window.__MK;
+   if(MK&&typeof MK.render==='function'&&!MK.render.__rg266)MK.render=guard(MK.render);
   }catch(e){}
  }
- function mark(){try{window.__CLICKT=Date.now()}catch(e){}}
+ function mark(){try{window.__CLICKT=Date.now();budget=4}catch(e){}}
  document.addEventListener('click',mark,true);
  document.addEventListener('keydown',mark,true);
  document.addEventListener('input',mark,true);
  document.addEventListener('change',mark,true);
- wrap();
- setInterval(function(){try{if(typeof window.render==='function'&&!window.render.__rg261)wrap()}catch(e){}},1000);
- T('render:guard261');
+ install();
+ setInterval(install,1000);
+ T('timers266:4008/30000/render,5923/700/paint,6554/900/render,6612/900/paint,6759/1000/load,6899/1500/load,7118/700/sync,7568/500/paint,9401/350/paint,9760/500/load,9853/250/load,11368/500/build,11878/2000/render,12443/500/build,13655/1500/tick,14019/3000/paint,T2937/12000/render,T6035/150/paint,T6039/700/paint,T6296/2500/load,T6607/20/render,T6969/50/load,T7835/9000/render,T8331/3500/loadAll,T9402/900/paint,T10155/20000/render,T11934/40/render,T12800/700/render,T13408/700/render,T13409/900/render,T13809/300/paint,T14015/20000/paint,T14019/400/paint');
 }catch(e){}})();
 </script>
 <script id="apig265">
