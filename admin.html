@@ -14063,4 +14063,59 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  try{console.warn('[trace253] armed')}catch(e){}
 }catch(e){}})();
 </script>
+<script id="guard255">
+/* patch255: (a) tracers must call whatever function is on the object at call time,
+   because later patches replace __MK.loadAll / A.* ; (b) __refresh169 must never
+   run twice at once and never in a loop. */
+(function(){try{
+ if(window.__G255)return;window.__G255=1;
+ function T(n){try{window.T253&&window.T253(n)}catch(e){}}
+ function live(o,k,label){
+  try{
+   var f=o&&o[k];
+   if(typeof f!=='function'||f.__lv255)return;
+   var orig=f;
+   var w=function(){
+    T(label);
+    var g=o[k];
+    if(g!==w&&typeof g==='function')return g.apply(this,arguments);
+    return orig.apply(this,arguments);
+   };
+   w.__lv255=1;o[k]=w;
+  }catch(e){}
+ }
+ function install(){
+  try{
+   var MK=window.__MK||{};
+   ['loadAll','loadExt','render','api','rpc','toast','go'].forEach(function(k){live(MK,k,'MK.'+k)});
+   var A=window.__MK_A||window.A;
+   if(A)try{Object.keys(A).forEach(function(k){if(/^(then|catch|finally)$/.test(k))return;live(A,k,'A.'+k)})}catch(e){}
+   if(window.__WH&&typeof window.__WH.load==='function')live(window.__WH,'load','WH.load');
+   if(window.__UN&&typeof window.__UN.load==='function')live(window.__UN,'load','UN.load');
+  }catch(e){}
+ }
+ install();setInterval(install,1200);
+ /* refresh169: single flight + rate limit */
+ try{
+  var r=window.__refresh169;
+  if(typeof r==='function'&&!r.__sf255){
+   var busy=false,times=[];
+   var w=function(){
+    var now=Date.now();times=times.filter(function(t){return now-t<2000});
+    if(busy||times.length>=3){T('refresh169:skip');return Promise.resolve()}
+    times.push(now);busy=true;
+    T('refresh169:run');
+    var done=function(){busy=false};
+    try{
+     var out=r.apply(this,arguments);
+     if(out&&typeof out.then==='function')return out.then(function(v){done();return v},function(e){done();throw e});
+     done();return out;
+    }catch(e){done();throw e}
+   };
+   w.__sf255=1;window.__refresh169=w;
+  }
+ }catch(e){}
+ try{console.warn('[guard255] armed')}catch(e){}
+}catch(e){}})();
+</script>
 </body></html>
