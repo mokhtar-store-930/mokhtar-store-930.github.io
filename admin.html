@@ -14063,25 +14063,24 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  try{console.warn('[trace253] armed')}catch(e){}
 }catch(e){}})();
 </script>
-<script id="guard255">
-/* patch255: (a) tracers must call whatever function is on the object at call time,
-   because later patches replace __MK.loadAll / A.* ; (b) __refresh169 must never
-   run twice at once and never in a loop. */
+<script id="guard257">
+/* patch257: the tracer wraps each function exactly once. Re-wrapping was itself
+   the synchronous loop: a patch captures the wrapped function and calls it, the
+   installer wrapped that patch, and the two kept calling each other. */
 (function(){try{
- if(window.__G255)return;window.__G255=1;
+ if(window.__G257)return;window.__G257=1;
  function T(n){try{window.T253&&window.T253(n)}catch(e){}}
+ var REG={};
  function live(o,k,label){
   try{
    var f=o&&o[k];
-   if(typeof f!=='function'||f.__lv255)return;
-   var orig=f;
-   var w=function(){
-    T(label);
-    var g=o[k];
-    if(g!==w&&typeof g==='function')return g.apply(this,arguments);
-    return orig.apply(this,arguments);
-   };
-   w.__lv255=1;o[k]=w;
+   if(typeof f!=='function')return;
+   if(REG[label])return;   /* wrap once: a later patch may capture our wrapper,
+                              and re-wrapping would bounce between the two */
+   var e=REG[label]={target:f};
+   var w=function(){T(label);return e.target.apply(this,arguments)};
+   w.__lv257=1;
+   e.w=w;o[k]=w;
   }catch(e){}
  }
  function install(){
@@ -14094,17 +14093,15 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    if(window.__UN&&typeof window.__UN.load==='function')live(window.__UN,'load','UN.load');
   }catch(e){}
  }
- install();setInterval(install,1200);
- /* refresh169: single flight + rate limit */
+ install();setInterval(install,1500);
  try{
   var r=window.__refresh169;
-  if(typeof r==='function'&&!r.__sf255){
+  if(typeof r==='function'&&!r.__sf257){
    var busy=false,times=[];
    var w=function(){
     var now=Date.now();times=times.filter(function(t){return now-t<2000});
     if(busy||times.length>=3){T('refresh169:skip');return Promise.resolve()}
-    times.push(now);busy=true;
-    T('refresh169:run');
+    times.push(now);busy=true;T('refresh169:run');
     var done=function(){busy=false};
     try{
      var out=r.apply(this,arguments);
@@ -14112,10 +14109,10 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
      done();return out;
     }catch(e){done();throw e}
    };
-   w.__sf255=1;window.__refresh169=w;
+   w.__sf257=1;window.__refresh169=w;
   }
  }catch(e){}
- try{console.warn('[guard255] armed')}catch(e){}
+ try{console.warn('[guard256] armed')}catch(e){}
 }catch(e){}})();
 </script>
 </body></html>
