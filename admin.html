@@ -2628,14 +2628,18 @@ function rpc(f,b){if(f==='report80'&&b&&b.p_from&&b.p_to&&String(b.p_from)>Strin
 function loadRole0(){return api('/rest/v1/profiles?select=*&id=eq.'+ST.sess.user.id).then(function(r){ST.prof=r&&r[0]||null;ST.role=ST.prof?ST.prof.role:null;ST.needProf=!(r&&r[0])&&!!ST.sess})}
 function loadAll(){var p=[];function M(n){try{window.T253&&window.T253(n)}catch(e){}}
  M('loadAll:start');
- if(ST.role==='rep'||has('orders'))p.push(api('/rest/v1/orders?select=*&order=created_at.desc&limit=100').then(function(r){M('loadAll:orders:in');ST.orders=r||[];ST.ordersReady=true;M('loadAll:orders:out')}));
+ if(ST.role==='rep'||has('orders')){M('loadAll:orders:in');p.push(api('/rest/v1/orders?select=*&order=created_at.desc&limit=100').then(function(r){M('loadAll:orders:out');ST.orders=r||[];ST.ordersReady=true;M('loadAll:orders:done')}))}
  if(ST.role!=='rep'){
-  if(has('products')||has('inventory')||has('orders'))p.push(api('/rest/v1/products?select=*&order=cat,name').then(function(r){M('loadAll:products:in');ST.prods=Array.isArray(r)?r:[];M('loadAll:products:out')}));
-  p.push(api('/rest/v1/profiles?select=*&role=in.(rep,manager,accountant,storekeeper,cashier,orderclerk)').then(function(r){M('loadAll:reps:in');ST.reps=r||[];M('loadAll:reps:out')}));
-  if(has('customers')||has('accounts'))p.push(api('/rest/v1/customer_balances?select=*&order=name').then(function(r){M('loadAll:balances:in');ST.custs=r||[];ST.custsOpen=(r||[]).filter(function(c){return c.blocked!==true});M('loadAll:balances:out')}),api('/rest/v1/customer_profiles?select=*&order=created_at.desc').then(function(r){M('loadAll:profiles:in');ST.cacc=r||[];M('loadAll:profiles:out')}));
-  if(has('accounts')||has('inventory'))p.push(loadExt().catch(function(x){ST.err=tr(x.message)}));
-  if(has('banners'))p.push(api('/rest/v1/banners?select=*&order=sort,id').then(function(r){ST.banners=r||[]}));if(has('orders'))p.push(api('/rest/v1/delivery_slots?select=*&order=sort,id').then(function(r){ST.slots=r||[]}).catch(function(){ST.slots=[]}))}
- return Promise.all(p).then(function(){M('loadAll:done')}).catch(function(e){ST.err=tr(e.message)})}
+  if(has('products')||has('inventory')||has('orders')){M('loadAll:products:in');p.push(api('/rest/v1/products?select=*&order=cat,name').then(function(r){M('loadAll:products:out');ST.prods=Array.isArray(r)?r:[];M('loadAll:products:done')}))}
+  M('loadAll:reps:in');p.push(api('/rest/v1/profiles?select=*&role=in.(rep,manager,accountant,storekeeper,cashier,orderclerk)').then(function(r){M('loadAll:reps:out');ST.reps=r||[];M('loadAll:reps:done')}));
+  if(has('customers')||has('accounts')){M('loadAll:balances:in');p.push(api('/rest/v1/customer_balances?select=*&order=name').then(function(r){M('loadAll:balances:out');ST.custs=r||[];M('loadAll:balances:filter');ST.custsOpen=(r||[]).filter(function(c){return c.blocked!==true});M('loadAll:balances:done')}),api('/rest/v1/customer_profiles?select=*&order=created_at.desc').then(function(r){M('loadAll:profiles:out');ST.cacc=r||[];M('loadAll:profiles:done')}))}
+  if(has('accounts')||has('inventory')){M('loadAll:ext:in');p.push(loadExt().then(function(){M('loadAll:ext:done')}).catch(function(x){M('loadAll:ext:err');ST.err=tr(x.message)}))}
+  if(has('banners')){M('loadAll:banners:in');p.push(api('/rest/v1/banners?select=*&order=sort,id').then(function(r){ST.banners=r||[];M('loadAll:banners:done')}))}
+  if(has('orders')){M('loadAll:slots:in');p.push(api('/rest/v1/delivery_slots?select=*&order=sort,id').then(function(r){ST.slots=r||[];M('loadAll:slots:done')}).catch(function(){ST.slots=[];M('loadAll:slots:err')}))}
+ }
+ M('loadAll:wait:'+p.length);
+ return Promise.all(p).then(function(){M('loadAll:all');return null}).then(function(){M('loadAll:done')}).catch(function(e){M('loadAll:catch');ST.err=tr(e.message)})
+}
 function boot(){return api('/rest/v1/rpc/admin_exists',{method:'POST',body:{},anon:true}).then(function(r){ST.adminExists=!!r}).catch(function(e){ST.err=tr(e.message)}).then(function(){if(!ST.sess)return;return loadRole().then(loadAll).catch(function(e){if(e.status===401){saveSess(null)}else ST.err=tr(e.message)})})}
 function badge(s){return '<span class="st s-'+s+'">'+LBL[s]+'</span>'}
 function logo(){return '<svg class="logo" viewBox="0 0 64 64"><path d="M32 3l25 14v30L32 61 7 47V17z" fill="#fff" fill-opacity=".1" stroke="#22d3ee" stroke-width="3"/><text x="32" y="43" text-anchor="middle" font-size="30" font-weight="800" fill="#22d3ee" font-family="Arial">م</text></svg>'}
@@ -14166,6 +14170,34 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  wrap();
  setInterval(function(){try{if(typeof window.render==='function'&&!window.render.__rg261)wrap()}catch(e){}},1000);
  T('render:guard261');
+}catch(e){}})();
+</script>
+<script id="apig265">
+/* patch265: if a retry loop calls the server hundreds of times, stop it and say so
+   instead of freezing. 200 calls in 10 seconds is a loop, not a user. */
+(function(){try{
+ if(window.__API265)return;window.__API265=1;
+ function wrap(){
+  try{
+   var MK=window.__MK;if(!MK)return;
+   var f=MK.api;if(typeof f!=='function'||f.__api265)return;
+   var W=window.__APIW||(window.__APIW=[]);
+   var w=function(){
+    var n=Date.now();
+    W.push(n);while(W.length&&n-W[0]>10000)W.shift();
+    if(W.length===50){try{window.T253&&window.T253('api:storm:50')}catch(e){}}
+    if(W.length>200){
+     W.length=0;
+     try{window.T253&&window.T253('api:storm:stop')}catch(e){}
+     try{window.__LOADERR='حلقة نداءات للسيرفر (أكتر من 200 في 10 ثواني) — اتوقفت. ابعت صورة للدعم.'}catch(e){}
+     var er=new Error('apiloop:200');er.__apiloop=1;return Promise.reject(er);
+    }
+    return f.apply(this,arguments);
+   };
+   w.__api265=1;MK.api=w;
+  }catch(e){}
+ }
+ wrap();setInterval(wrap,1000);
 }catch(e){}})();
 </script>
 </body></html>
