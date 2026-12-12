@@ -4691,7 +4691,7 @@ var OVI=(function(){
  var C=[['home','الرئيسية','home',has('accounts')||has('inventory')],['ord','الطلبات','list',has('orders')],['sale','المبيعات','cart',has('accounts')&&can53('sales.create')],['prod','المنتجات','box',has('products')||has('inventory')],['money','الخزينة','wallet',has('accounts')&&can53('treasury.view')]].filter(function(x){return x[3]}).slice(0,4);
  if(!C.length){if(old)old.remove();return}
  var h='<nav class="ovbn">'+C.map(function(x){return '<button data-a="xgo" data-v="'+x[0]+'" class="'+(ST.tab===x[0]?'on':'')+'">'+OVI.ic(x[2],22)+x[1]+'</button>'}).join('')+'<button data-a="xmenu">'+OVI.ic('menu',22)+'المزيد</button></nav>';
- var tn=document.createElement('div');tn.innerHTML=h;var nn=tn.firstChild;if(!(old&&old.outerHTML===nn.outerHTML)){if(old)old.remove();document.body.appendChild(nn)}app.classList.add('ovhasnav');
+ var tn=document.createElement('div');tn.innerHTML=h;var nn=tn.firstChild;if(!(old&&old.outerHTML===nn.outerHTML)){if(old)old.remove();document.body.appendChild(nn);if(!nn.__ovbnClick){nn.__ovbnClick=1;nn.addEventListener('click',function(ev){var t=ev.target;while(t&&t!==nn&&!(t.getAttribute&&t.getAttribute('data-a')))t=t.parentNode;if(!t||t===nn)return;var a=t.getAttribute('data-a'),AX=window.__MK_A||window.A;try{if(a==='xmenu'){if(AX&&AX.xmenu)return AX.xmenu();}if(a==='xgo'){var v=t.getAttribute('data-v');if(AX&&AX.xgo)return AX.xgo({v:v});}}catch(e){}},false)}}app.classList.add('ovhasnav');
 }catch(e){}}})();
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ovdark]');if(!b)return;e.stopPropagation();var on=!document.documentElement.classList.contains('ovdark');try{localStorage.setItem('ov_dark',on?'1':'0')}catch(x){}OVI.dark(on);b.innerHTML=OVI.ic(on?'sun':'moon',18)},true);
 
@@ -6876,7 +6876,7 @@ window.__WHT.search=function(v){T.q=v;paint();var i=document.getElementById('tr_
   b.id='trEntry';b.type='button';b.className='btn ghost';
   b.style.cssText='width:auto;padding:10px 14px;margin:0 0 10px 8px';
   b.textContent='🔁 تحويل بين المخازن';
-  b.onclick=function(){window.__WHT.open()};
+  b.onclick=function(){if(window.__TRO)window.__TRO();else window.__WHT.open()};
   var pg=w.querySelector('.page');
   if(pg&&pg.firstChild)pg.insertBefore(b,pg.firstChild);else w.appendChild(b);
  }
@@ -9741,7 +9741,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       ev.preventDefault(); ev.stopPropagation();
       try {
         if (!window.matchMedia('(min-width:1024px)').matches && X.menu) { X.menu = false; safeRender(); }
-        if (window.__WHT && typeof window.__WHT.open === 'function') window.__WHT.open();
+        if(window.__TRO)window.__TRO();else if(window.__WHT&&typeof window.__WHT.open==='function')window.__WHT.open();
       } catch (e) {}
     }, true);
 
@@ -9750,7 +9750,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       var b = ev.target && ev.target.closest ? ev.target.closest('[data-key="stock.adjust#tr"]') : null;
       if (!b) return;
       ev.preventDefault(); ev.stopPropagation();
-      try { X.menu = false; safeRender(); if (window.__WHT && typeof window.__WHT.open === 'function') window.__WHT.open(); } catch (e) {}
+      try { X.menu = false; safeRender(); if(window.__TRO)window.__TRO();else if(window.__WHT&&typeof window.__WHT.open==='function')window.__WHT.open(); } catch (e) {}
     }, true);
 
     /* ---- list counter: say how many are not cancelled ---- */
@@ -13946,7 +13946,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    W.__t168=1;
    var saved=null;
    function brand(){return document.querySelector('.app .top .brand b')}
-   function setT(){try{var b=brand();if(!b)return;if(saved===null)saved=b.textContent;if(b.textContent!=='تحويل بين المخازن')b.textContent='تحويل بين المخازن'}catch(e){}}
+   function setT(){try{var el=document.getElementById('whtr');if(!el||el.style.display==='none')return;var b=brand();if(!b)return;if(saved===null)saved=b.textContent;if(b.textContent!=='تحويل بين المخازن')b.textContent='تحويل بين المخازن'}catch(e){}}
    function restore(){try{var b=brand();if(b&&saved!==null)b.textContent=saved;saved=null}catch(e){}}
    var o=W.open;
    W.open=function(){var r=o.apply(this,arguments);setT();setTimeout(setT,60);setTimeout(setT,400);setTimeout(setT,1200);return r};
@@ -13995,10 +13995,12 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  document.addEventListener('click',function(ev){
   try{
    var t=ev.target;if(!t||!t.closest)return;
+   if(t.closest('[data-mktr],[data-key="stock.adjust#tr"]'))return;
    if(t.closest('[data-a="xgo"],[data-a="tab"],[data-a="xmenu"],[data-a="xwh76del"],[data-a="xwh76edit"],[data-a="xwh76tgl"],[data-a="xwh76def"],[data-a="xwh76save"],[data-a="logout"],[data-a="shiftgo54"]'))setTimeout(hide,0);
   }catch(e){}
  },true);
  window.__TRHIDE105=hide;
+ window.__TRO=function(){var f=function(){try{if(window.__WHT&&typeof window.__WHT.open==='function')window.__WHT.open()}catch(e){}};f();setTimeout(f,80);setTimeout(f,420)};
 }catch(e){}})();
 </script>
 <script>
