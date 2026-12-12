@@ -2622,7 +2622,7 @@ function mkCairoDT(ts){if(!ts)return '';try{return new Date(ts).toLocaleString('
 window.__MKDATE=mkCairoDate;window.__MKDT=mkCairoDT;
 function api(path,o){o=o||{};var h={apikey:KEY,'Content-Type':'application/json','Authorization':'Bearer '+((ST.sess&&!o.anon)?ST.sess.access_token:KEY)};if(o.prefer)h.Prefer=o.prefer;
  return fetch(SB+path,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok){var e=new Error((j&&(j.message||j.msg||j.error_description))||('HTTP '+r.status));e.status=r.status;throw e}return j})})}
-function tr(m){m=String(m||'');if(/duplicate key|already exists|phone_taken|duplicate_phone|customers_phone/i.test(m))return 'الموبايل ده مسجل بالفعل لعميل تاني. اكتب رقم تاني أو افتح ملف العميل ده.';if(/Invalid login/i.test(m))return 'الإيميل أو كلمة السر غلط';if(/Failed to fetch|Load failed/i.test(m))return 'مفيش اتصال';if(/not allowed/i.test(m))return 'مش مسموح لك بالعملية دي';if(/stock would go negative/.test(m))return 'المخزون مش هيكفي';if(/rep_required/.test(m))return 'اختار مندوب';if(/no user with/.test(m))return 'مفيش مستخدم بالإيميل ده. أنشئه من Authentication > Users الأول';if(/^bad amount$/.test(m))return 'اكتب مبلغ رصيد صحيح (مش صفر)';if(/^bad qty$/.test(m))return 'اكتب كمية افتتاحية صحيحة بالقطعة';if(/^unknown customer$/.test(m))return 'العميل ده مش موجود';if(/^unknown supplier$/.test(m))return 'المورد ده مش موجود';if(/^unknown product$/.test(m))return 'الصنف ده مش موجود';if(/^bad name$/.test(m))return 'اكتب الاسم الأول';if(/permission denied|row-level security|violates row-level/i.test(m))return 'مش مسموح لك بالعملية دي';if(/does not exist|schema cache|Could not find|PGRST/i.test(m))return 'الخدمة دي مش متاحة دلوقتي، كلم الإدارة';try{console.warn('[orvix]',m)}catch(x){};return 'حصل خطأ، جرّب تاني. لو استمر كلم الإدارة'}
+function tr(m){m=String(m||'');if(/duplicate key|already exists|phone_taken|duplicate_phone|customers_phone/i.test(m))return 'الموبايل ده مسجل بالفعل لعميل تاني. اكتب رقم تاني أو افتح ملف العميل ده.';if(/Invalid login/i.test(m))return 'الإيميل أو كلمة السر غلط';if(/Failed to fetch|Load failed/i.test(m))return 'مفيش اتصال';if(/not allowed/i.test(m))return 'مش مسموح لك بالعملية دي';if(/stock would go negative/.test(m))return 'المخزون مش هيكفي';if(/user_has_movements/.test(m))return 'المستخدم مرتبط بحركات مالية — أوقفه بدل ما تمسحه';if(/sale_has_live_stock/.test(m))return 'الفاتورة ليها حركة مخزون لسه مؤثرة — مش هينفع تتمسح';if(/rep_required/.test(m))return 'اختار مندوب';if(/no user with/.test(m))return 'مفيش مستخدم بالإيميل ده. أنشئه من Authentication > Users الأول';if(/^bad amount$/.test(m))return 'اكتب مبلغ رصيد صحيح (مش صفر)';if(/^bad qty$/.test(m))return 'اكتب كمية افتتاحية صحيحة بالقطعة';if(/^unknown customer$/.test(m))return 'العميل ده مش موجود';if(/^unknown supplier$/.test(m))return 'المورد ده مش موجود';if(/^unknown product$/.test(m))return 'الصنف ده مش موجود';if(/^bad name$/.test(m))return 'اكتب الاسم الأول';if(/permission denied|row-level security|violates row-level/i.test(m))return 'مش مسموح لك بالعملية دي';if(/does not exist|schema cache|Could not find|PGRST/i.test(m))return 'الخدمة دي مش متاحة دلوقتي، كلم الإدارة';try{console.warn('[orvix]',m)}catch(x){};return 'حصل خطأ، جرّب تاني. لو استمر كلم الإدارة'}
 function saveSess(s){ST.sess=s;if(s)store.set('mk_asess',JSON.stringify(s));else store.del('mk_asess')}
 function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;$('.app').appendChild(d);setTimeout(function(){d.remove()},2200)}
 function rpc(f,b){if(f==='report80'&&b&&b.p_from&&b.p_to&&String(b.p_from)>String(b.p_to)){try{RR.rng='التاريخ «من» بعد التاريخ «إلى» — عدّل المدى الأول عشان يظهر التقرير.';RR.error80=''}catch(e){}return Promise.reject(new Error('التاريخ «من» بعد التاريخ «إلى» — عدّل المدى الأول عشان يظهر التقرير.'))}if(/^(post_(sale|return|purchase)|edit_(sale|purchase))$/.test(f))b={p:b};return api('/rest/v1/rpc/'+f,{method:'POST',body:b||{}})}
@@ -11007,6 +11007,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  try{
   var S=window.__WPU3=window.__WPU3||{pid:null,rows:null,un:null,busy:false,err:'',msg:'',saving:false,vals:{}};
   S.vals=S.vals||{};
+  if(!window.__WPU3RL){window.__WPU3RL=1;document.addEventListener('click',function(ev){var t=ev.target;if(t&&t.getAttribute&&t.getAttribute('data-wpu3reload')){ev.preventDefault();S.failed=false;S.err='';S.rows=null;S.pid=null;S.tries=0;try{render()}catch(e){}}},true);}
   function e6(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
   function nm(code){
    var l=(window.__UN&&window.__UN.list)||[];
@@ -11056,13 +11057,19 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   }
   function load(p){
    var pid=String(p&&p.id||'');
-   if(!pid||S.pid===pid&&S.rows)return;
-   S.pid=pid;S.busy=true;S.err='';S.rows=null;
-   rpc('wh_unit_prices',{p_pid:Number(pid)}).then(function(r){
-    S.rows=norm(r);S.busy=false;
-   }).catch(function(e){
-    S.busy=false;S.err=String(e&&e.message||e);
-   }).then(function(){try{window.__WPU3REDRAW()}catch(x){};try{render()}catch(x){}});
+   if(!pid||(S.pid===pid&&(S.rows||S.failed||S.busy)))return;
+   S.pid=pid;S.busy=true;S.err='';S.rows=null;S.failed=false;S.tries=0;
+   (function go(){
+    S.tries=(S.tries||0)+1;
+    rpc('wh_unit_prices',{p_pid:Number(pid)}).then(function(r){
+     S.rows=norm(r);S.busy=false;S.failed=false;
+    }).catch(function(e){
+     var m=String(e&&e.message||e);
+     if(S.tries<3){setTimeout(function(){if(S.pid===pid&&!S.rows&&!S.failed)go()},S.tries===1?300:900);return}
+     S.busy=false;S.failed=true;S.err='أسعار المخازن مش متاحة دلوقتي — جرّب تحديث';
+     try{console.warn('wh_unit_prices',m)}catch(x){}
+    }).then(function(){try{window.__WPU3REDRAW()}catch(x){};try{render()}catch(x){}});
+   })();
   }
   function saved(pid,wh,unit){
    var r=(S.rows||[]).filter(function(x){return String(x.warehouse_id)===String(wh)&&String(x.unit||'p')===String(unit)})[0];
@@ -11082,6 +11089,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    if(_isNew){h+='<div class="mut" style="font-size:11px;margin-bottom:6px">دي صنف جديد، الأسعار دي هتتحفظ مع الصنف أول ما تحفظه.</div>'}
    else{load(p);loadUnits(p);}
    if(S.err)h+='<div class="err">'+e6(S.err)+'</div>';
+   if(S.failed)h+='<div style="margin-top:6px"><button class="btn ghost" style="width:auto;padding:8px 12px" data-wpu3reload="1">تحديث أسعار المخازن</button></div>';
    if(!whs.length)h+='<div class="mut">مفيش مخازن.</div>';
    else if(!S.rows&&S.busy)h+='<div class="mut">جاري التحميل...</div>';
    else{
@@ -11390,7 +11398,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     try{syncLines()}catch(e){}
     try{render()}catch(e){}
     flush(k);
-   }).catch(function(){W.map[k]=[];W.done[k]=1;delete W.busy[k];flush(k)});
+   }).catch(function(e){W.map[k]=[];W.done[k]=1;W.err=W.err||{};if(!W.err[k]){W.err[k]=1;window.__LOADERR='أسعار المخازن مش متاحة — الأسعار المعروضة عامة مش أسعار المخزن'}delete W.busy[k];flush(k)});
    return null;
   };
   W.cbs=W.cbs||{};
