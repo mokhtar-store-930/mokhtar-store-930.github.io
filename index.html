@@ -344,8 +344,10 @@ function unitSeg(p,sel,mt){
   }).join('')+'</div>';
 }
 function loadUnits(ids){
+  if(window.__luBusy)return Promise.resolve();
   ids=(ids||((ST.prods||[]).map(function(p){return Number(p.id)}))).filter(function(x){return x>0});
   if(!ids.length)return Promise.resolve();
+  window.__luBusy=1;
   var chunks=[],i;for(i=0;i<ids.length;i+=200)chunks.push(ids.slice(i,i+200));
   return Promise.all(chunks.map(function(c){return rpc('customer_product_units',{p_ids:c}).catch(function(){return null})})).then(function(res){
     var got=false,out={};
@@ -355,10 +357,11 @@ function loadUnits(ids){
       if(pid==null||code==null)return;
       var k=String(pid);(out[k]=out[k]||[]).push({code:String(code),name:String(r.unit_name||r.name||code),pieces:Number(r.pieces)||0,price:r.price==null?null:Number(r.price)});
     })});
+    window.__luBusy=0;
     if(got){ST.units=out;try{render()}catch(e){}}
-  });
+  }).catch(function(){window.__luBusy=0});
 }
-var _luT=setInterval(function(){try{if(ST.sess&&!ST.unitsSess){ST.unitsSess=1;loadUnits()}}catch(e){}},1500);
+var _luN=0,_luT=setInterval(function(){try{var _u=ST.units,_n=_u?Object.keys(_u).length:0;if(_n>0||_luN>14){clearInterval(_luT);return}_luN++;if(ST.prods&&ST.prods.length)loadUnits()}catch(e){}},2000);
 try{setTimeout(function(){try{loadUnits()}catch(e){}},600)}catch(e){}
 function wasHtml(p,u){var uu=priceKind0(p,u);var o=ofrFor(p.id,p);if(o&&((uu==='c'?o.price_c:o.price)!=null||o.kind==='percent'||o.kind==='amount'))return ' <small style="text-decoration:line-through;color:#9ca3af;font-weight:400">'+n(basePrice(p,u))+'</small>';return ''}
 function cats(){var s={};ST.prods.forEach(function(p){s[p.cat||'أخرى']=1});return ['الكل'].concat(Object.keys(s))}
