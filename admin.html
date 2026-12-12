@@ -4326,8 +4326,8 @@ function whAvail29(p){
  }
  function stockMessage64(items){var wm29=whMsg29(items);if(wm29)return wm29;var bad=saleStock64(items);if(!bad.length)return '';if(ST.role==='cashier'&&!window.__FULL)return 'الكمية غير متاحة';return 'الكمية غير متاحة. '+bad.map(function(name){var p=ST.prods.filter(function(p){return p.name===name})[0];return name+': المتاح '+n(Number(p&&p.stock||0))+' قطعة'}).join(' • ')+'. قلّل الكمية أو غيّر الوحدة قبل الحفظ.'}
 var cost64=costNote;costNote=function(l){return ST.role==='cashier'?'':cost64(l)};
-var add64=posAdd;posAdd=function(){if(POS.selected&&X.nv){var line={pid:POS.selected.id,u:POS.u,q:Number(POS.q)},msg=stockMessage64(X.nv.items.concat([line]));if(msg){ST.err=msg;render();posFocus('pos_qty');return}}ST.err='';return add64()};A.posadd=posAdd;try{window.__POSADD95=function(pid,u,q){var p=ST.prods.filter(function(x){return String(x.id)===String(pid)})[0];if(!p)return false;POS.selected=p;POS.u=u;POS.q=String(q);A.posadd();return true}}catch(e){}
-var panel64=posPanel;posPanel=function(){var h=panel64();if(POS.selected&&X.nv){var m=stockMessage64(X.nv.items.concat([{pid:POS.selected.id,u:POS.u,q:Number(POS.q)}]));if(m)h=h.replace('</div><label class="lbl">الكمية','</div><div class="err" role="alert">'+m+'</div><label class="lbl">الكمية')}return h};
+var add64=posAdd;posAdd=function(){if(POS.selected&&X.nv&&!(Number(POS.q)>0)){ST.err='اكتب الكمية الأول (أو دوس +) وبعدين Enter';render();posFocus('pos_qty');return}if(POS.selected&&X.nv){var line={pid:POS.selected.id,u:POS.u,q:Number(POS.q)},msg=stockMessage64(X.nv.items.concat([line]));if(msg){ST.err=msg;render();posFocus('pos_qty');return}}ST.err='';return add64()};A.posadd=posAdd;try{window.__POSADD95=function(pid,u,q){var p=ST.prods.filter(function(x){return String(x.id)===String(pid)})[0];if(!p)return false;POS.selected=p;POS.u=u;POS.q=String(q);A.posadd();return true}}catch(e){}
+var panel64=posPanel;posPanel=function(){var h=panel64();if(POS.selected&&X.nv&&Number(POS.q)>0){var m=stockMessage64(X.nv.items.concat([{pid:POS.selected.id,u:POS.u,q:Number(POS.q)}]));if(m)h=h.replace('</div><label class="lbl">الكمية','</div><div class="err" role="alert">'+m+'</div><label class="lbl">الكمية')}return h};
 var saleView64=vNewSale;vNewSale=function(){var h=saleView64(),msg=X.nv&&stockMessage64(X.nv.items);if(msg)h=h.replace('<div class="page">','<div class="page"><div class="err" role="alert">'+msg+'</div>');return h};
 var save64=posSave;posSave=function(print,retry){if(!POS.retry&&X.nv){var m=stockMessage64(X.nv.items);if(m){ST.err=m;render();return}}return save64(print,retry)};
 var genericSave64=A.xsave;A.xsave=function(d){if(X.nv&&!POS.retry){var m=stockMessage64(X.nv.items);if(m){ST.err=m;return render()}}return genericSave64(d)};
@@ -14416,6 +14416,30 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   }catch(e){}
   return p;
  };
+}catch(e){}})();
+</script>
+<script>
+/* patch293: closing an invoice that still has items asks first and leaves a trace */
+(function(){try{
+ if(window.__MKDISC293)return;window.__MKDISC293=1;
+ var NAV=['xback','xgo','xmenu','logout','xnewcancel','xnewgo','xnewbgo','tab'];
+ function state(){var S=window.ST||(window.__MK&&window.__MK.ST)||null;var X=window.X||(window.__MK&&window.__MK.X)||null;return {S:S,X:X}}
+ document.addEventListener('click',function(ev){
+  try{
+   if(window.__MKDISC)return;
+   var t=ev.target&&ev.target.closest?ev.target.closest('[data-a]'):null;if(!t)return;
+   var a=String(t.getAttribute('data-a')||'');
+   if(NAV.indexOf(a)<0)return;
+   var st=state(),S=st.S,X=st.X;
+   if(!S||!X||!X.nv||String(S.tab||'')!=='sale')return;
+   var items=(X.nv.items||[]);if(!items.length)return;
+   var tot=0;items.forEach(function(l){tot+=(Number(l.q)||0)*(Number(l.price)||0)});
+   if(!confirm('الفاتورة فيها '+items.length+' صنف لسه ما اتحفظوش — تقفلها وتضيعهم؟')){ev.preventDefault();ev.stopImmediatePropagation();ev.stopPropagation();return}
+   window.__MKDISC=1;
+   try{window.rpc('log_draft_discard',{p_items:items,p_total:Math.round(tot*100)/100,p_wh:(window.__WH&&window.__WH.id)||null,p_note:'فاتورة اتحذفت قبل الحفظ'}).catch(function(){})}catch(e){}
+   setTimeout(function(){window.__MKDISC=0},1500);
+  }catch(e){}
+ },true);
 }catch(e){}})();
 </script>
 </body></html>
