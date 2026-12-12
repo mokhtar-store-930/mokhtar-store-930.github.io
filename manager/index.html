@@ -13694,7 +13694,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    if(v.inv)h='فاتورة '+esc(v.inv);
    if(v.cust!==null&&Number(v.cust)>0)h+=(h?' • ':'')+'عهدة المندوب '+nn(v.cust)+' ج';
    if(v.unlinked)h+=(h?' • ':'')+'التحصيل ماتسجلش — سجّله من كارت العميل أو اربط الطلب بعميل';
-   else if(v.paid!==null&&Number(v.paid)>0)h+=(h?' • ':'')+'اتدفع '+nn(v.paid)+' ج';
+   else if(v.paid!==null&&Number(v.paid)>0&&!(v.cust!==null&&Number(v.cust)>0))h+=(h?' • ':'')+'اتدفع '+nn(v.paid)+' ج';
    if(v.due!==null&&Number(v.due)>0)h+=(h?' • ':'')+'المتبقي '+nn(v.due)+' ج';
    if(!h&&v.total!==null)h='فاتورة '+esc(v.inv)+' • الإجمالي '+nn(v.total)+' ج';
    return h;
@@ -13777,10 +13777,11 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    x.busy=true;x.err='';
    return deliver(id).then(function(r){
      x.busy=false;
+     try{window.__DLOK166=String(id)}catch(e){}
      var v=nums(r.res,r.o);
      if(v.unlinked)window.__LOADERR='الطلب '+String(id)+' اتسلّم، والتحصيل ماتسجلش — سجّله من كارت العميل أو اربط الطلب بعميل';
      if(v.inv&&r.o&&r.o.warehouse_id)fixSaleWh102(v.inv,r.o.warehouse_id);
-     RES166[String(id)]={invoice:v.inv,total:v.total,paid:v.paid,due:v.due,cust:v.cust,already:v.already};
+     RES166[String(id)]={invoice:v.inv,total:v.total,paid:v.paid,due:v.due,cust:v.cust,rep_custody:v.cust,unlinked:v.unlinked,on_account:v.on_account,already:v.already};
      LAST166={res:r.res,o:r.o,id:id};
      try{if(MK().toast)MK().toast((v.already?'كان متسجل قبل كده • ':'')+(line(r.res,r.o)||'تم التسليم'))}catch(e){}
      var fin=function(){try{MK().render&&MK().render()}catch(e){};setTimeout(paint,0);setTimeout(paint,300)};
@@ -13789,7 +13790,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
      return null;
    }).catch(function(er){
      x.busy=false;
-     x.err=msg(String((er&&(er.__ar||er.message))||''));
+     if(String(window.__DLOK166||'')!==String(id))x.err=msg(String((er&&(er.__ar||er.message))||''));
      try{MK().render&&MK().render()}catch(e){}
      return null;
    });
