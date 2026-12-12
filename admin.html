@@ -3552,9 +3552,10 @@ var FQ={rows:null,e:null,err:'',miss:false};
 function loadFaq(){return api('/rest/v1/help_faq?select=*&order=sort,id').then(function(r){FQ.rows=r||[];FQ.miss=false;render()}).catch(function(e){FQ.rows=[];FQ.miss=true;render()})}
 var AUDL={all:'الكل',customer:'العملاء',admin:'الإدارة',rep:'المندوبين'};
 function vFaq(){if(FQ.rows===null)loadFaq();var e=FQ.e;var form=e?'<div class="sheet" data-a="faqclose"><div data-stop="1"><h2 style="margin-top:0">'+(e.id?'تعديل سؤال':'سؤال جديد')+'</h2><label class="lbl" style="margin-top:0">مين يشوفه؟</label><select id="f_aud">'+Object.keys(AUDL).map(function(k){return '<option value="'+k+'"'+(e.aud===k?' selected':'')+'>'+AUDL[k]+'</option>'}).join('')+'</select><label class="lbl">السؤال</label><input id="f_q" value="'+esc(e.q||'')+'"><label class="lbl">الخطوات (كل خطوة في سطر)</label><textarea id="f_steps" rows="7">'+esc(e.steps||'')+'</textarea><div class="row"><div class="sp"><label class="lbl">الترتيب</label><input id="f_sort" inputmode="numeric" value="'+(e.sort||0)+'"></div><label class="lbl sp" style="margin-top:34px"><input type="checkbox" id="f_act" style="width:auto" '+(e.active===false?'':'checked')+'> ظاهر</label></div>'+(FQ.err?'<div class="err">'+esc(FQ.err)+'</div>':'')+'<br><button class="btn" data-a="faqsave">حفظ</button>'+(e.id?'<button class="btn ghost" style="margin-top:8px;color:#b42318" data-a="faqdel">حذف السؤال</button>':'')+'</div></div>':'';
- var l=FQ.rows||[];var src=FQ.miss?HP.DEF.map(function(r,i){return Object.assign({id:'d'+i,active:true},r)}):l;
+ var l=FQ.rows||[];var _empty=!FQ.miss&&!l.length;
+ var src=FQ.miss?HP.DEF.map(function(r,i){return Object.assign({id:'d'+i,active:true},r)}):(_empty?HP.DEF.filter(function(r){return r.aud==='all'||r.aud==='customer'}).map(function(r,i){return Object.assign({id:'d'+i,active:true},r)}):l);
  return '<div class="page"><div class="row"><h2 class="sp" style="margin:0">الأسئلة الشائعة</h2>'+(FQ.miss?'':'<button class="btn am" style="width:auto;padding:12px 16px" data-a="faqnew">+ سؤال</button>')+'</div>'+(FQ.miss?'<div class="box" style="background:#e9eaf6;color:#7a4b00">الجدول لسه مش موجود. شغّل patch16 في Supabase عشان تقدر تضيف وتعدّل الأسئلة. دي الأسئلة الجاهزة اللي ظاهرة للمستخدمين دلوقتي.</div>':'<div class="mut" style="margin:6px 2px 10px">الأسئلة دي بتظهر في صفحة المساعدة. اضغط على سؤال عشان تعدّله.</div>')+
- src.map(function(r){return '<div class="box" '+(FQ.miss?'':'data-a="faqedit" data-id="'+r.id+'"')+' style="padding:12px;'+(r.active===false?'opacity:.55':'')+'"><div class="row"><b class="sp">'+esc(r.q)+'</b><span class="st s-approved">'+AUDL[r.aud]+'</span></div><div class="mut" style="font-size:12px">'+n(String(r.steps||'').split(/\n+/).filter(Boolean).length)+' خطوات'+(r.active===false?' • مخفي':'')+'</div></div>'}).join('')+form+'</div>'}
+ (_empty?'<div class="box" style="background:#eef1ff"><div class="row"><b class="sp">الجدول فاضي — دي الأسئلة الـ'+n(src.length)+' اللي العميل بيشوفها دلوقتي من كود المتجر</b></div><div class="mut" style="font-size:12px;margin-top:4px">اضغط على أي سؤال لتعديله، وأول حفظ بيتكتب في الجدول ويبقى تحت إيدك. أو أضفهم كلهم مرة واحدة.</div><button class="btn am" style="margin-top:8px" data-a="faqseedall">أضف كل الأسئلة الافتراضية ('+n(src.length)+')</button></div>':'')+src.map(function(r){return '<div class="box" '+(FQ.miss?'':(_empty?'data-a="faqseed" data-i="'+String(r.id).replace('d','')+'"':'data-a="faqedit" data-id="'+r.id+'"'))+' style="padding:12px;'+(r.active===false?'opacity:.55':'')+'"><div class="row"><b class="sp">'+esc(r.q)+'</b><span class="st s-approved">'+AUDL[r.aud]+'</span></div><div class="mut" style="font-size:12px">'+n(String(r.steps||'').split(/\n+/).filter(Boolean).length)+' خطوات'+(r.active===false?' • مخفي':'')+'</div></div>'}).join('')+form+'</div>'}
 A.faqnew=function(){FQ.e={aud:'customer',q:'',steps:'',sort:(FQ.rows||[]).length+1,active:true};FQ.err='';ST.edit=true;render()};
 A.faqedit=function(d){FQ.e=(FQ.rows||[]).filter(function(r){return String(r.id)===d.id})[0];FQ.err='';ST.edit=true;render()};
 A.faqclose=function(d,ev){if(ev&&ev.target&&ev.target.getAttribute('data-a')==='faqclose'){FQ.e=null;ST.edit=null;render()}};
@@ -14481,6 +14482,38 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    A.posadd();
   }catch(x){}
  },true);
+}catch(e){}})();
+</script>
+<script>
+/* patch297: the FAQ manager starts from the defaults the customer already sees */
+(function(){try{
+ if(window.__FQ297)return;window.__FQ297=1;
+ var A=window.__MK_A||window.A;if(!A)return;
+ A.faqseed=function(d){
+  try{
+   var arr=(window.HP&&HP.DEF)?HP.DEF.filter(function(r){return r.aud==='all'||r.aud==='customer'}):[];
+   var r=arr[Number(d&&d.i)];
+   if(!r){toast('السؤال مش موجود');return}
+   FQ.e={aud:r.aud,q:r.q,steps:r.steps,sort:r.sort||0,active:true};FQ.err='';ST.edit=true;render();
+  }catch(e){}
+ };
+ A.faqseedall=function(){
+  try{
+   var arr=(window.HP&&HP.DEF)?HP.DEF.filter(function(r){return r.aud==='all'||r.aud==='customer'}):[];
+   if(!arr.length){toast('مفيش أسئلة افتراضية');return}
+   if(!confirm('هيتم إضافة '+arr.length+' سؤال للجدول عشان تقدروا تعدّلوا. تكمل؟'))return;
+   var i=0,busy=0;
+   var next=function(){
+    while(i<arr.length&&busy<3){
+     var r=arr[i++];busy++;
+     api('/rest/v1/help_faq',{method:'POST',body:{aud:r.aud,q:r.q,steps:r.steps,sort:r.sort||0,active:true}})
+      .then(function(){busy--;next()},function(){busy--;next()});
+    }
+    if(busy===0&&i>=arr.length){toast('تم إضافة الأسئلة');try{HP.tried=false;HP.rows=null}catch(e){}try{FQ.rows=null;loadFaq()}catch(e){}try{render()}catch(e){}}
+   };
+   next();
+  }catch(e){}
+ };
 }catch(e){}})();
 </script>
 </body></html>
