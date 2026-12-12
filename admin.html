@@ -8618,7 +8618,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       if (window.__PU95) window.__PU95.cur = cur;
       var h = '';
       codes.forEach(function (c) {
-        h += '<button type="button" class="chip ' + (c === cur ? 'on' : '') + '" data-mkunit="' + esc2(c) + '">' + esc2(unitName(c)) + '</button>';
+        var _up = 0; try { _up = Number(unitPrice(p, c)) || 0 } catch (e) { _up = 0 }
+        h += '<button type="button" class="chip ' + (c === cur ? 'on' : '') + '" data-mkunit="' + esc2(c) + '">' + esc2(unitName(c)) + (_up > 0 ? ' \u00b7 ' + _up : '') + '</button>';
       });
       h += '<span class="mut" style="font-size:11px">← → للتنقل بين الوحدات</span>';
       host.innerHTML = h;
