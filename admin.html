@@ -14449,7 +14449,12 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    };
    try{
     api('/rest/v1/rpc/log_draft_discard',{method:'POST',body:{p_items:items,p_total:_tot,p_wh:_wh,p_note:'فاتورة اتحذفت قبل الحفظ'}})
-     .then(function(){try{toast('اتسجلت في سجل التلاعب')}catch(e){}},function(e){try{toast('السجل فشل: '+String(e&&e.message||e))}catch(x){}_fallback()});
+     .then(function(){try{toast('اتسجلت في سجل التلاعب')}catch(e){}},function(e){
+       var _m=String((e&&e.message)||e||'');
+       try{api('/rest/v1/draft_discards',{method:'POST',body:{items:items,total:_tot,warehouse_id:_wh,note:'فاتورة اتحذفت قبل الحفظ'}}).then(function(){try{toast('اتسجلت في سجل التلاعب')}catch(x){}},function(e2){
+         try{var S=window.ST||(window.__MK&&window.__MK.ST);if(S){S.err='ماحصلش تسجيل الحذف في سجل التلاعب: '+_m+' / '+String((e2&&e2.message)||e2||'');render()}}catch(x){}
+       })}catch(x){}
+     });
    }catch(e){_fallback()}
    setTimeout(function(){window.__MKDISC=0},1500);
   }catch(e){}
@@ -14482,15 +14487,15 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  window.addEventListener('keydown',function(e){
   try{
    if(!e||e.key!=='Enter')return;
-   var t=e.target;if(!t||String(t.id||'')!=='pos_qty')return;
-   var A=window.__MK_A||window.A;
-   if(!A||typeof A.posadd!=='function')return;
+   var t=e.target;if(!t)return;
+   var _id=String(t.id||'');
+   if(_id!=='pos_qty'&&!/^pos:/.test(_id))return;
    e.preventDefault();e.stopPropagation();
    if(e.stopImmediatePropagation)e.stopImmediatePropagation();
-   var X=window.X||(window.__MK&&window.__MK.X)||null;
-   try{if(X&&X.POS&&t.value!=='')X.POS.q=t.value}catch(x){}
-   try{if(window.POS&&t.value!=='')window.POS.q=t.value}catch(x){}
-   A.posadd();
+   var btn=document.querySelector('[data-a="posadd"]');
+   if(btn&&typeof btn.click==='function'){btn.click();return}
+   var A=window.__MK_A||window.A;
+   if(A&&typeof A.posadd==='function')A.posadd();
   }catch(x){}
  },true);
 }catch(e){}})();
@@ -14537,7 +14542,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    var r=_pick.apply(this,arguments);
    setTimeout(function(){
     try{
-     var q=document.getElementById('pos_qty');
+     var q=document.getElementById('pos_qty')||document.querySelector('[data-puqwrap^="pos:"] input');
      if(q){q.focus();if(q.select)q.select();return}
      var s=document.getElementById('pos_scan');if(s)s.focus();
     }catch(e){}
