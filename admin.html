@@ -9792,7 +9792,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
             var onLogin = document.getElementById('a_email') && document.getElementById('a_pass');
             if (!onLogin) return;
             var rep = /دخول المندوب/.test((document.querySelector('.app') || document.body).textContent.slice(0, 400));
-            ST.err = rep ? 'الحساب ده مش حساب مندوب أو لسه متفعلش. كلّم الإدارة.' : 'الحساب ده مش مسموح له يدخل من الصفحة دي، أو الإيميل وكلمة السر مش مظبوطين.';
+            ST.err = rep ? 'الحساب ده مش حساب مندوب أو لسه متفعلش. كلّم الإدارة.' : (window.__ROLE_FILE_LOCK ? ('الصفحة دي مخصصة لدور '+({cashier:'الكاشير',manager:'المدير',storekeeper:'أمين المخزن',accountant:'المحاسب',orderclerk:'مسؤول الطلبات'}[window.__ROLE_FILE_LOCK]||window.__ROLE_FILE_LOCK)+' — الحساب اللي دخلت بيه دور تاني. سجّل خروج وافتح صفحة دورك: ./'+window.__ROLE_FILE_LOCK+'/') : 'الحساب ده مش مسموح له يدخل من الصفحة دي، أو الإيميل وكلمة السر مش مظبوطين.');
             lgAt = 0; safeRender();
           } catch (e) {}
         }, 700);
