@@ -4445,7 +4445,7 @@ var all75=loadAll;loadAll=function(){if(ST.role!=='cashier'||!can53('sales.creat
 var route75=route53;route53=function(k){var ret=route75(k);if(ST.role==='cashier'&&!window.__FULL&&k!=='sales.create')return all75().then(function(){render()});return ret};
 A.route53=function(d){try{return route53(d.key)}catch(e){try{window.__ROUTEERR=String(e&&e.message||e);toast('تعذر فتح الشاشة: '+window.__ROUTEERR)}catch(x){};try{render()}catch(x){}}};
 /* A role-specific staff login does not need the public first-admin-setup probe. */
-var boot75=boot;boot=function(){if(!ROLELINK||!staffRole(ROLELINK))return boot75();ST.adminExists=true;if(!ST.sess)return Promise.resolve();return loadRole().then(loadAll).catch(function(e){if(e.status===401)saveSess(null);else ST.err=tr(e.message)})};
+var boot75=boot;boot=function(){if(!ROLELINK||!staffRole(ROLELINK))return boot75();ST.adminExists=true;if(!ST.sess)return Promise.resolve();return loadRole().then(function(){var _ok=(ST.role===ROLELINK)||(window.MK_GUEST&&ROLELINK==='admin'&&ST.role==='manager');if(!_ok){try{roleGate()}catch(e){};return null}return loadAll()}).catch(function(e){if(e.status===401)saveSess(null);else ST.err=tr(e.message)})};
 
 /* Preserve Arabic matching semantics while avoiding repeated normalization. */
 var normBase78=anorm,normCache78=new Map();anorm=function(s){var k=String(s||'');if(normCache78.has(k))return normCache78.get(k);var v=normBase78(s);if(normCache78.size>=12000)normCache78.clear();normCache78.set(k,v);return v};
@@ -4633,7 +4633,7 @@ function mkBestOffer(pid,qty,unit,now){var best=null;mkOffersOf(pid).forEach(fun
 function mkProdOf(id){return (ST.prods||[]).filter(function(p){return String(p.id)===String(id)})[0]}
 function mkOfferTag(l){var b=mkBestOffer(l.pid,l.q,l.price);if(!b||(!b.saved&&!b.giftQty))return '';
  return '<span class="pill" style="background:#e8f7ee;color:#0b6b3a;border:0;margin-inline-start:6px">'+mkEsc('عرض: '+b.label)+'</span>'}
-function mkApplyOffers(items){var out=[],gifts=[];(items||[]).forEach(function(l){if(l.isGift){out.push(l);return}var b=mkBestOffer(l.pid,l.q,l.price);
+function mkApplyOffers(items){var out=[],gifts=[],_ol=[];(items||[]).forEach(function(l){if(l.isGift){out.push(l);return}var b=mkBestOffer(l.pid,l.q,l.price);
  if(!b||(!b.saved&&!b.giftQty)){out.push(l);return}
  out.push(l);
  if(b.giftQty>0){var gp=b.giftPid?mkProdOf(b.giftPid):null;var _su=String(l.u||'p');
@@ -4642,7 +4642,12 @@ function mkApplyOffers(items){var out=[],gifts=[];(items||[]).forEach(function(l
   try{var _rows=(window.__PU95&&window.__PU95.map)?window.__PU95.map[String(gp.id)]:null;
    if(_rows&&_rows.length&&!_rows.some(function(r){return String(r.unit)===_su})){var _sp=Number((mkProdOf(gp.id)||{}).per)||1;_gq=(_su==='c')?b.giftQty*_sp:b.giftQty;_gu='p'}}catch(e){}
   gifts.push(mkExt(l,{pid:gp.id,name:gp.name+' (هدية عرض)',u:_gu,q:_gq,price:0,isGift:true}));return}
- var q=Math.max(1,Number(l.q)||1);out[out.length-1]=mkExt(l,{price:mkRound(b.payable/q)})});return out.concat(gifts)}
+ var q=Math.max(1,Number(l.q)||1);out[out.length-1]=mkExt(l,{price:mkRound(b.payable/q)});_ol.push({i:out.length-1,q:q,pay:b.payable})});
+ try{if(_ol.length){var _sum=0,_want=0;_ol.forEach(function(x){_sum+=Math.round((Number(out[x.i].price)||0)*x.q*100)/100;_want+=Number(x.pay)||0});
+  var _d=Math.round((_want-_sum)*100)/100;
+  if(_d){var _z=_ol[_ol.length-1],_oth=0;_ol.forEach(function(x){if(x!==_z)_oth+=Math.round((Number(out[x.i].price)||0)*x.q*100)/100});
+   var _need=Math.round((_want-_oth)*100)/100;out[_z.i]=mkExt(out[_z.i],{price:Math.round((_need/_z.q)*1e4)/1e4})}}}catch(e){}
+ return out.concat(gifts)}
 try{window.__MKOFR217={apply:mkApplyOffers,live:mkIsLive,calc:mkCalcOffer}}catch(e){} function mkOfferSummary(items){var rows=[],tot=0,orig=0;(items||[]).forEach(function(l){orig+=(Number(l.q)||0)*(Number(l.price)||0)});var ap=mkApplyOffers(items);ap.forEach(function(l){tot+=(Number(l.q)||0)*(Number(l.price)||0)});
  (items||[]).forEach(function(l){var b=mkBestOffer(l.pid,l.q,l.price);if(b&&(b.saved||b.giftQty))rows.push('<div class="row" style="margin-top:4px"><span class="sp">'+mkEsc(l.name)+'</span><b style="color:#0b6b3a">'+mkEsc(b.label)+'</b></div>')});
  if(!rows.length)return '';var gs=ap.filter(function(l){return l.isGift}).map(function(l){return '<div class="row" style="margin-top:4px;background:#e8f7ee;border-radius:8px;padding:4px 8px"><span class="sp">هدية عرض: '+mkEsc(l.name)+'</span><b>× '+l.q+' • 0 ج</b></div>'}).join('');
