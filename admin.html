@@ -2650,7 +2650,7 @@ function oCard0(o){try{window.T253&&window.T253('oCard0')}catch(e){}var items=(o
   if(o.status==='approved')act='<select id="rep_'+o.id+'"><option value="">اختر مندوب</option>'+ST.reps.filter(function(r){return r.active!==false&&r.role==='rep'}).map(function(r){return '<option value="'+r.id+'">'+esc(r.name)+(r.available===false?' (مش متاح)':'')+'</option>'}).join('')+'</select><button class="btn am" style="margin-top:8px" data-a="assign" data-id="'+o.id+'">تعيين للمندوب</button> <button class="btn ghost" style="margin-top:8px" data-a="xordinv18" data-id="'+o.id+'">تحويل لفاتورة</button> <button class="btn ghost" style="margin-top:8px" data-a="st" data-id="'+o.id+'" data-v="cancelled">إلغاء الطلب</button>';
   if(o.status==='assigned'){var _raA=ST.reps.filter(function(r){return r.active!==false&&r.role==='rep'});act=(_raA.length?'<select id="chrep_'+o.id+'" style="margin-bottom:8px">'+_raA.map(function(r){return '<option value="'+r.id+'" '+(r.id===o.rep_id?'selected':'')+'>'+esc(r.name)+(r.available===false?' (مش متاح)':'')+'</option>'}).join('')+'</select><button class="btn ghost" style="margin-top:8px" data-a="chrep" data-id="'+o.id+'">تغيير المندوب</button>':'<div class="mut" style="margin-bottom:8px;font-weight:bold">مفيش مناديب — ضيف مندوب من الفريق</div>')+'<button class="btn ghost" style="margin-top:8px" data-a="unrep" data-id="'+o.id+'">إلغاء الإسناد</button>'+((o.wh_received_at||o.invoice_no)?'<button class="btn" style="margin-top:8px" data-a="st" data-id="'+o.id+'" data-v="delivered">تم التسليم</button>':'<div class="mut" style="margin-top:8px;color:#b45309;font-size:12px;line-height:1.7">الطلب لسه مااتستلمش من المخزن. استلمه الأول عشان تتسجل الفاتورة والمخزون، وبعدها «تم التسليم» بيظهر.</div><button class="btn ghost" style="margin-top:8px" data-a="st" data-id="'+o.id+'" data-v="whrecv">استلام من المخزن</button>')+''}}
  else if(o.status==='assigned')act='<button class="btn" data-a="deliver" data-id="'+o.id+'">تم التسليم للعميل</button>';
- return '<div class="box"><div class="row"><b class="sp">'+esc(o.id)+' - '+esc(o.name)+'</b>'+badge(o.status)+'</div><div class="mut">'+esc(o.phone)+' • '+esc(o.addr)+'</div><div class="mut">'+(o.pay==='credit'?'آجل':'كاش')+(rep?' • المندوب: '+esc(rep.name):'')+' • '+window.__MKDT(o.created_at)+'</div>'+(o.delivery_slot?'<div style="color:#1e2380;font-weight:700;margin-top:4px">🕒 معاد التوصيل: '+esc(o.delivery_slot)+'</div>':'')+'<div class="hr"></div>'+items+'<div class="row" style="margin:8px 0"><span class="sp">الإجمالي</span><b class="total" style="font-size:18px">'+n(o.total)+' ج</b></div>'+act+'</div>'}
+ return '<div class="box"><div class="row"><b class="sp">'+esc(o.id)+' - '+esc(o.name)+'</b>'+badge(o.status)+'</div><div class="dlv166line" data-dlv="'+esc(o.id)+'" style="display:none;color:#166534;font-weight:700;margin-top:4px"></div><div class="mut">'+esc(o.phone)+' • '+esc(o.addr)+'</div><div class="mut">'+(o.pay==='credit'?'آجل':'كاش')+(rep?' • المندوب: '+esc(rep.name):'')+' • '+window.__MKDT(o.created_at)+'</div>'+(o.delivery_slot?'<div style="color:#1e2380;font-weight:700;margin-top:4px">🕒 معاد التوصيل: '+esc(o.delivery_slot)+'</div>':'')+'<div class="hr"></div>'+items+'<div class="row" style="margin:8px 0"><span class="sp">الإجمالي</span><b class="total" style="font-size:18px">'+n(o.total)+' ج</b></div>'+act+'</div>'}
 function vOrd0(){try{window.T253&&window.T253('vOrd0')}catch(e){}var f=['new','approved','assigned','delivered','cancelled'];var cnt={};ST.orders.forEach(function(o){cnt[o.status]=(cnt[o.status]||0)+1});
  var KN15=['new','approved','assigned','delivered','cancelled'];var f15=String(ST.filt||'all');if(f15!=='all'&&KN15.indexOf(f15)<0){ST.filt='all';f15='all'}
  var l=ST.orders.filter(function(o){return f15==='all'||o.status===f15});
@@ -13732,22 +13732,28 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    try{
     banner();
     var app=document.querySelector('.app');if(!app)return;
-    var boxes=app.querySelectorAll('.box');
-    for(var i=0;i<boxes.length;i++){
-     var bx=boxes[i],h=bx.querySelector('.row > b.sp');
-     if(!h)continue;
-     var txt=String(h.textContent||''),id=txt.split(' - ')[0].trim();
-     if(!id||id.length>40)continue;
-     var o=ord(id),r=RES166[String(id)]||null,t=line(r,o);
-     var el=bx.querySelector('.dlv166line');
-     if(!t){if(el)el.remove();continue}
-     if(!el){el=document.createElement('div');el.className='dlv166line';el.style.cssText='color:#166534;font-weight:700;margin-top:4px';var hr=bx.querySelector('.hr');if(hr&&hr.parentNode===bx)bx.insertBefore(el,hr);else bx.appendChild(el)}
+    var els=app.querySelectorAll('.dlv166line[data-dlv]');
+    for(var i=0;i<els.length;i++){
+     var el=els[i],id=el.getAttribute('data-dlv');
+     var o=ord(id),r=RES166[String(id)];
+     if(r===undefined){if(el.style.display!=='none')el.style.display='none';continue}
+     var t=line(r,o);
+     if(!t){if(el.style.display!=='none')el.style.display='none';continue}
      if(el.textContent!==t)el.textContent=t;
+     if(el.style.display==='none')el.style.display='';
     }
    }catch(e){}
   }
-  try{var ro=new MutationObserver(function(){paint()});var ap=document.querySelector('.app');if(ap)ro.observe(ap,{childList:true,subtree:true})}catch(e){}
-  setInterval(paint,1200);
+  /* patch264: no DOM watching in this block at all. The line is created inside the card
+     build; here we only write its text. Called after a delivery and after every render. */
+  (function(){
+   try{
+    var f=window.render;
+    if(typeof f!=='function'||f.__dlv264)return;
+    var w=function(){var r;try{r=f.apply(this,arguments)}finally{try{paint()}catch(e){}}return r};
+    w.__dlv264=1;window.render=w;
+   }catch(e){}
+  })();
 
   /* fallback while admin_deliver_order is not installed yet: the rep path */
   function repPath(id,o,paid,wid){
