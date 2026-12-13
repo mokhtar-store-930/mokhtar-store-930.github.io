@@ -110,7 +110,7 @@ font-family:"Segoe UI",Tahoma,"Noto Sans Arabic",Arial,sans-serif;direction:rtl;
 .popx{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));left:10px;z-index:3;width:34px;height:34px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:15px;font-weight:700}
 .popsnd{position:absolute;bottom:calc(120px + env(safe-area-inset-bottom,0px));left:10px;z-index:3;width:36px;height:36px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:15px}
 .popb{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:34px 18px calc(18px + env(safe-area-inset-bottom,0px));text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.78));color:#fff}
-.popb h2{margin:0 0 6px;font-size:19px;color:#fff}
+.popb h2{margin:0 0 6px;font-size:19px;color:#fff} .poptext{background:#0a0c26;display:flex;align-items:center;justify-content:center;padding:22px} .popcard{position:relative;width:100%;max-width:360px;background:linear-gradient(160deg,#1e2380,#0a0c26);border-radius:22px;padding:26px 20px 20px;color:#fff;text-align:center;box-shadow:0 18px 50px #0009} .popcard .popb{position:static;background:none;padding:0;margin-top:6px} .popcard .popx{background:#ffffff26;color:#fff;left:10px;top:10px} .popcard .popb .mut{color:#cfd3ee} .popbrand{font-weight:800;color:#22d3ee;margin-bottom:10px;font-size:15px;letter-spacing:.3px}
 .popb .mut{margin-bottom:10px;color:#e5e7eb}
 .app{max-width:none;width:100%;overflow-x:hidden}
 .tabbar,.fbar{max-width:none}
@@ -428,7 +428,7 @@ function render(){var keep=document.activeElement;var v=ST.tab==='stmt'?vStmt():
  if(focusId){var e=$('#'+focusId);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}}
 function go(t){ST.pv=null;ST.tab=t;ST.err='';ST.msg='';render();if(t==='orders')loadOrders().then(render);if(t==='me'&&ST.sess)loadMe().then(render);try{window.scrollTo(0,0)}catch(e){}}
 function val(id){var e=$('#'+id);return e?e.value.trim():''}
-function afterAuth0(s,name,phone){saveSess(s);ST.claimTried=0;return loadMe().then(function(){if(!ST.prof&&(name||phone))return api('/rest/v1/customer_profiles',{method:'POST',body:{id:s.user.id,name:name||'',phone:phone||''},prefer:'resolution=merge-duplicates,return=representation'}).then(function(r){ST.prof=r&&r[0]||{name:name,phone:phone,addr:''}});if(!ST.prof)return api('/rest/v1/customer_profiles',{method:'POST',body:{id:s.user.id},prefer:'resolution=merge-duplicates,return=representation'}).then(function(r){ST.prof=r&&r[0]||{}})}).then(function(){ST.claimTried=0;return loadMe()}).then(function(){ST.busy=false;ST.err='';go(ST.after||'home');ST.after=null})}
+function afterAuth0(s,name,phone){saveSess(s);try{if(ST.f)ST.f.pass=''}catch(e){}ST.claimTried=0;return loadMe().then(function(){if(!ST.prof&&(name||phone))return api('/rest/v1/customer_profiles',{method:'POST',body:{id:s.user.id,name:name||'',phone:phone||''},prefer:'resolution=merge-duplicates,return=representation'}).then(function(r){ST.prof=r&&r[0]||{name:name,phone:phone,addr:''}});if(!ST.prof)return api('/rest/v1/customer_profiles',{method:'POST',body:{id:s.user.id},prefer:'resolution=merge-duplicates,return=representation'}).then(function(r){ST.prof=r&&r[0]||{}})}).then(function(){ST.claimTried=0;return loadMe()}).then(function(){ST.busy=false;ST.err='';go(ST.after||'home');ST.after=null})}
 var A={
  tab:function(d){go(d.v)},stmt:function(){ST.stmt=null;ST.tab='stmt';render();rpc('my_statement').then(function(r){ST.stmt=r||{balance:0,rows:[]};render()}).catch(function(e){ST.stmt={balance:0,rows:[]};ST.err=tr(e.message);render()})},bn:function(d){if(d.url){window.open(d.url,'_blank')}else if(d.cat){ST.cat=d.cat;render()}},cat:function(d){ST.cat=d.v;render()},unit:function(d){ST.unit[d.p]=d.u;render()},reload:function(){ST.loadErr='';ST.loaded=false;render();loadCatalog().then(render)},
  q:function(d){setQ(Number(d.p),d.u,Number(d.d))},delc:function(d){var c=inCart(Number(d.p),d.u);if(c){ST.cart.splice(ST.cart.indexOf(c),1);saveCart();render();toast('اتحذف من السلة')}},popclose:function(){ST.pop=null;render()},popsnd:function(d,ev){var v=document.getElementById('popvid');if(!v)return;v.muted=!v.muted;if(!v.muted)v.play().catch(function(){});var b=ev&&ev.target;if(b&&b.classList&&b.classList.contains('popsnd'))b.textContent=v.muted?'🔇':'🔊'},popgo:function(){var p=ST.pop;if(!p)return;ST.pop=null;
@@ -442,7 +442,7 @@ var A={
  signup:function(){var nm=val('a_name'),ph=val('a_phone'),e=val('a_email'),p=$('#a_pass').value;if(!nm||!ph||!e||p.length<6){ST.err='كمّل كل البيانات (كلمة السر 6 حروف على الأقل)';return render()}ST.busy=true;ST.err='';render();
   api('/auth/v1/signup',{method:'POST',body:{email:e,password:p,data:{name:nm,phone:ph}},anon:true}).then(function(s){
    if(s&&s.access_token)return afterAuth(s,nm,ph);ST.busy=false;ST.msg='تم إنشاء الحساب. افتح الإيميل وأكّد الحساب، وبعدها سجّل دخول.';ST.view='in';render()}).catch(function(x){ST.busy=false;ST.err=tr(x.message);render()})},
- logout:function(){saveSess(null);ST.prof=null;ST.orders=[];try{ST.cart=[];saveCart();ST.cp=null;localStorage.removeItem('mk_cp')}catch(e){}render();go('home')},
+ logout:function(){saveSess(null);try{if(ST.f)ST.f.pass=''}catch(e){}ST.prof=null;ST.orders=[];try{ST.cart=[];saveCart();ST.cp=null;localStorage.removeItem('mk_cp')}catch(e){}render();go('home')},
  saveprof:function(){var b={id:ST.sess.user.id,name:val('p_name'),phone:val('p_phone'),addr:val('p_addr')};api('/rest/v1/customer_profiles',{method:'POST',body:b,prefer:'resolution=merge-duplicates,return=representation'}).then(function(r){ST.prof=r&&r[0]||b;ST.err='';render();toast('تم حفظ بياناتك')}).catch(function(x){ST.err=tr(x.message);render()})},
  checkout:function(){if(ST.prof&&ST.prof.blocked){ST.err='حسابك موقوف';return render()}if(!ST.sess){ST.after='cart';ST.view='in';ST.msg='سجّل دخول عشان تكمل الطلب';return go('me')}ST.sheet='co';ST.err='';render()},
  closesheet:function(d,ev){if(ev.target.getAttribute('data-a')==='closesheet'){ST.sheet=null;render()}},
@@ -527,13 +527,16 @@ function popPick(){try{if(sessionStorage.getItem('mkpopd'))return null}catch(e){
 function popShow(){if(ST.pop||!ST.loaded)return;var p=popPick();if(!p)return;ST.pop=p;ST.popAt=Date.now();try{sessionStorage.setItem('mkpop'+p.id,'1');sessionStorage.setItem('mkpopd','1')}catch(e){}render()}
 function vPop(){var p=ST.pop;if(!p)return '';var ca=Math.min(60,Math.max(0,Number(p.close_after)||0));var el=Date.now()-(ST.popAt||0);var showX=!ca||el>=ca*1000;
  if(!showX){if(popTmr)clearTimeout(popTmr);popTmr=setTimeout(function(){var b=document.getElementById('popx');if(b)b.style.display=''},Math.max(50,ca*1000-el+50))}
- return '<div class="popov"><div class="popc">'+
- '<button class="popx" id="popx" data-a="popclose"'+(showX?'':' style="display:none"')+'>✕</button>'+
- (p.video_url?'<video src="'+esc(p.video_url)+'" autoplay muted loop playsinline id="popvid"></video><button class="popsnd" data-a="popsnd">🔇</button>'
-  :p.image_url?'<img src="'+esc(p.image_url)+'" alt="">':'')+
- ((p.title||p.body||(p.link_kind&&p.link_kind!=='none'))?'<div class="popb">'+(p.title?'<h2>'+esc(p.title)+'</h2>':'')+(p.body?'<div class="mut">'+esc(p.body)+'</div>':'')+
+ var _media=!!(p.video_url||p.image_url);
+ var _body=((p.title||p.body||(p.link_kind&&p.link_kind!=='none'))?'<div class="popb">'+(p.title?'<h2>'+esc(p.title)+'</h2>':'')+(p.body?'<div class="mut">'+esc(p.body)+'</div>':'')+
  ((p.link_kind&&p.link_kind!=='none')?'<button class="btn am" data-a="popgo">'+esc(p.btn||'شوف العرض')+'</button>':'')+
- '</div>':'')+'</div></div>'}
+ '</div>':'');
+ var _x='<button class="popx" id="popx" data-a="popclose"'+(showX?'':' style="display:none"')+'>✕</button>';
+ if(!_media)return '<div class="popov poptext"><div class="popcard">'+_x+'<div class="popbrand">اورفكس Orvix</div>'+(_body||'<div class="mut">إعلان</div>')+'</div></div>';
+ return '<div class="popov"><div class="popc">'+_x+
+ (p.video_url?'<video src="'+esc(p.video_url)+'" autoplay muted loop playsinline id="popvid"></video><button class="popsnd" data-a="popsnd">🔇</button>'
+  :'<img src="'+esc(p.image_url)+'" alt="">')+
+ _body+'</div></div>'}
 function render0(){var keep=document.activeElement;var T=ST.tab;var v=ST.pv?vProd():T==='stmt'?vStmt():T==='cart'?vCart():T==='orders'?(sub('طلباتي')+vOrders().replace(/^.*?<div class="page">/,'<div class="page">').replace('<h2>طلباتي</h2>','')):T==='more'?vMore():T==='cats'?vCats():T==='fav'?vFav():T==='acct'?vAcct():T==='edit'?vEdit():T==='pwd'?vPwd():T==='addrs'?vAddrs():T==='addaddr'?vAddAddr():T==='inv'?vInv():T==='invv'?vInvV():T==='coupons'?vCoupons():T==='editorder'?vEditOrder():T==='about'?infoPage('عن اورفكس Orvix','<b>'+esc(ST.set.name||'اورفكس Orvix')+'</b><br>تجارة الجملة والتجزئة للمواد الغذائية والمنظفات. أسعار الجملة بالكرتونة والقطعة، توصيل لحد باب المحل، وحساب آجل للعملاء المعتمدين.<br><span class="mut">'+esc(ST.set.note||'')+'</span>'):T==='priv'?infoPage('سياسة الخصوصية','بنحفظ اسمك وموبايلك وعنوانك وطلباتك بس عشان نجهّز الطلبات ونحسب حسابك. مش بنشاركها مع أي طرف خارجي. تقدر تعدّل بياناتك أو تحذف حسابك في أي وقت من قائمة المزيد (بشرط تسوية الرصيد).'):T==='help'?vHelp():vHome();
  var tabs=[['home','الرئيسية','home'],['cats','الأقسام','grid'],['cart','السلة','cart'],['fav','المفضلة','heart'],['more','المزيد','menu']];var on=SUBS.indexOf(T)>=0?'more':T;
  var root=$('.app');var focusId=R.activeElement&&R.activeElement.id,pos=null;try{pos=R.activeElement.selectionStart}catch(e){}
@@ -659,10 +662,10 @@ var ACTS=['سوبر ماركت','بقالة','مطعم','كافيه','صيدلي
 ST.f=ST.f||{};ST.eye={};
 var IC2={user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',shop:'<path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/>',city:'<path d="M4 21V8l6-3v16M10 21V3l10 4v14M7 12h0M7 16h0M14 11h0M14 15h0"/>',map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',pin:'<path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',job:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'};
 function fi(k){return '<svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+IC2[k]+'</svg>'}
-function keepF(){ST.f=ST.f||{};var g=function(i){var e=document.getElementById(i);return e?e.value:undefined};['name','shop','gov','area','addr','act','phone','pass'].forEach(function(k){var v=g('a_'+k);if(v!==undefined)ST.f[k]=v})}
+function keepF(){ST.f=ST.f||{};var g=function(i){var e=document.getElementById(i);return e?e.value:undefined};['name','shop','gov','area','addr','act','phone','pass'].forEach(function(k){if(k==='pass'){if(ST.view!=='up'){ST.f.pass='';return}}var v=g('a_'+k);if(v!==undefined)ST.f[k]=v})}
 function phoneNorm(x){var d=String(x||'').replace(/[^0-9]/g,'');if(d.indexOf('0020')===0)d='0'+d.slice(4);else if(d.indexOf('20')===0&&d.length===12)d='0'+d.slice(2);else if(d.length===10&&d.charAt(0)==='1')d='0'+d;return /^01[0125][0-9]{8}$/.test(d)?d:''}
 function phoneEmail(p){return p+'@phone.almokhtar.app'}
-function pwField(){return '<div class="fld">'+fi('lock')+'<input id="a_pass" type="password" placeholder="كلمة المرور" autocomplete="current-password" dir="rtl" value="'+esc((ST.f&&ST.f.pass)||'')+'"><button type="button" class="eyeb" data-a="eye" aria-label="إظهار">'+fi('eye')+'</button></div><div class="fh">6 أحرف على الأقل</div>'}
+function pwField(){return '<div class="fld">'+fi('lock')+'<input id="a_pass" type="password" placeholder="كلمة المرور" autocomplete="current-password" dir="rtl" value="'+(ST.view==='up'?esc((ST.f&&ST.f.pass)||''):'')+'"><button type="button" class="eyeb" data-a="eye" aria-label="إظهار">'+fi('eye')+'</button></div><div class="fh">6 أحرف على الأقل</div>'}
 function auth(mode){var f=ST.f,up=mode==='up';
  var tabs='<div class="seg"><button class="'+(up?'':'on')+'" data-a="authmode" data-v="in">تسجيل الدخول</button><button class="'+(up?'on':'')+'" data-a="authmode" data-v="up">حساب جديد</button></div>';
  var gov=f.gov||'',areas=gov&&EGY[gov]?EGY[gov]:[];
