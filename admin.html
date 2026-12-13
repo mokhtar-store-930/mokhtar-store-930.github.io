@@ -3416,6 +3416,29 @@ boot().then(function(){return lcBoot()}).then(render);(function(){try{if(window.
   }catch(e){return h}
  };
 }catch(e){}})();
+
+/* 361: الجداول بتتحمّل مرة واحدة في الدورة الواحدة — وأي كتابة بتلغي الكاش */
+(function(){try{
+ if(window.__DED361)return;window.__DED361=1;
+ var gen=0,TTL=2500;
+ window.__MKGEN361=function(){gen++};
+ var _api361=api;
+ api=function(path,o){
+  try{var m=String((o&&o.method)||'GET').toUpperCase();if(m!=='GET')gen++;}catch(e){}
+  return _api361.apply(this,arguments);
+ };
+ var _le361=loadExt,cache=null;
+ loadExt=function(){
+  if(cache&&cache.gen===gen&&(Date.now()-cache.at)<TTL)return cache.p;
+  var g=gen,p;
+  try{p=_le361.apply(this,arguments)}catch(e){throw e}
+  if(!p||typeof p.then!=='function')return p;
+  cache={gen:g,at:Date.now(),p:p};
+  return p;
+ };
+ var _done361=done;
+ done=function(){gen++;return _done361.apply(this,arguments)};
+}catch(e){}})();
 window.__MKREADY=1;
 })();
 </script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=70;
