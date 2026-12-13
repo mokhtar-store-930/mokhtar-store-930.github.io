@@ -4229,10 +4229,10 @@ var SH54={all:false,rows:[],report:null,error:'',loading:false};
 ACCESS_GROUPS.splice(4,0,['shifts','ورديات الكاشير',[['shifts.own','وردياتي وتقفيل العهدة'],['shifts.manage','كل الورديات وتقارير الكاشير'],['shifts.totals','إظهار إجماليات الوردية والعجز والزيادة']]]);
 NAV53.push(['shifts.own','ورديتي','shifts54'],['shifts.manage','ورديات الكاشير','shifts54']);
 PRINT_KEYS.shifts='تقرير وردية الكاشير';var paperDefault54=paperDefault;paperDefault=function(k){return k==='shifts'?'thermal58':paperDefault54(k)};
-function shiftErr54(e){var m=String(e&&e.message||e);if(/shift_has_invoices/.test(m))return 'الوردية فيها فواتير — مش ممكن تمسحها. امسح الفواتير الأول أو سيبها.';if(/shift_open_or_missing/.test(m))return 'الوردية مفتوحة أو مش موجودة — اقفلها الأول قبل المسح.';if(/permission denied/.test(m))return 'المسح للمدير بس.';return /open_cashier_shift_first/.test(m)?'افتح وردية واكتب رصيد البداية قبل أول فاتورة':/shift_invoice_admin_only/.test(m)?'تعديل وإلغاء فواتير الوردية للمدير العام فقط':tr(m)}
+function shiftErr54(e){var m=String(e&&e.message||e);if(/shift_has_invoices/.test(m))return 'الوردية فيها فواتير — مش ممكن تمسحها. امسح الفواتير الأول أو سيبها.';if(/shift_open_or_missing/.test(m))return 'الوردية مفتوحة أو مش موجودة — اقفلها الأول قبل المسح.';if(/permission denied/.test(m))return 'المسح للمدير بس.';if(/bad_cash_amount/.test(m))return 'رصيد البداية مش صحيح — اكتب رقم موجب، وأقصى كسر قرشين.';return /open_cashier_shift_first/.test(m)?'افتح وردية واكتب رصيد البداية قبل أول فاتورة':/shift_invoice_admin_only/.test(m)?'تعديل وإلغاء فواتير الوردية للمدير العام فقط':tr(m)}
 function shiftLoad54(){SH54.loading=true;SH54.error='';return rpc('shift54_list',{p_all:SH54.all&&can53('shifts.manage')}).then(function(r){SH54.rows=r||[];SH54.loading=false;render()}).catch(function(e){SH54.loading=false;SH54.error=shiftErr54(e);render()})}
 A.shiftload54=shiftLoad54;A.shiftall54=function(d){SH54.all=d.v==='all';SH54.report=null;shiftLoad54()};A.shiftview54=function(d){if(SH54.reportBusy)return;SH54.reportBusy=true;render();return rpc('shift54_report',{p_id:Number(d.id)}).then(function(r){SH54.reportBusy=false;SH54.report=r;render()}).catch(function(e){SH54.reportBusy=false;render();toast(shiftErr54(e))})};
-A.shiftopen54=function(){if(ST.busy)return;var raw=val('shopen54'),n=Number(raw);if(!raw||!Number.isFinite(n)||n<0){toast('اكتب رصيد بداية صحيح، حتى لو صفر');return}ST.busy=true;return rpc('shift54_open',{p_opening:n,p_note:val('shnote54')}).then(function(r){ST.busy=false;toast('تم فتح الوردية '+r.id);return shiftLoad54()}).catch(function(e){ST.busy=false;toast(shiftErr54(e));render()})};
+A.shiftopen54=function(){if(ST.busy)return;var raw=String(val('shopen54')==null?'':val('shopen54')).trim();if(!raw){toast('اكتب رصيد البداية');return}var lat=raw.replace(/[٠-٩]/g,function(d){return String('٠١٢٣٤٥٦٧٨٩'.indexOf(d))}).replace(/,/g,'.');var n=Number(lat);if(!isFinite(n)){toast('رصيد البداية لازم يكون رقم، مثال: 250');return}if(n<0){toast('رصيد البداية ميكونش أقل من صفر');return}n=Math.round(n*100)/100;ST.busy=true;return rpc('shift54_open',{p_opening:n,p_note:val('shnote54')}).then(function(r){ST.busy=false;toast('تم فتح الوردية '+r.id);return shiftLoad54()}).catch(function(e){ST.busy=false;toast(shiftErr54(e));render()})};
 A.shiftclose54=function(){var r=SH54.report;if(!r||ST.busy)return;var raw=val('shactual54'),nv=Number(raw);if(!raw||!Number.isFinite(nv)||nv<0){toast('اكتب النقد المعدود فعلياً، حتى لو صفر');return}if(!confirm('تقفيل الوردية بالنقد الفعلي '+n(nv)+' ج؟ لن يمكن تغيير العد بعد التقفيل.'))return;ST.busy=true;return rpc('shift54_close',{p_id:r.shift.id,p_actual:nv,p_note:val('shclosenote54')}).then(function(x){ST.busy=false;SH54.report=x;toast('تم تقفيل الوردية');return shiftLoad54()}).catch(function(e){ST.busy=false;toast(shiftErr54(e));render()})};
 A.shiftdel54=function(){var r=SH54.report;if(!r||ST.busy)return;if(!confirm('مسح الوردية #'+r.shift.id+'؟ المسح للورديات المقفولة اللي مفيهاش فواتير بس.'))return;ST.busy=true;rpc('admin_delete_shift',{p_id:r.shift.id}).then(function(){ST.busy=false;SH54.report=null;try{toast('تم مسح الوردية')}catch(e){};return shiftLoad54()}).catch(function(e){ST.busy=false;try{toast(shiftErr54(e))}catch(x){};render()})};
 function shiftDate54(x){return x?new Date(x).toLocaleString('ar-EG-u-nu-latn'):'مفتوحة'}
@@ -4900,7 +4900,7 @@ var rd30=render;render=function(){var out=rd30.apply(this,arguments);try{if(ADJ3
 /* loss: capture the picker value at save time (the sheet re-renders while saving) */
 var ls30=A.losssave;A.losssave=function(){try{var e=document.getElementById('losswh30');WH30.loss=e?String(e.value||''):''}catch(x){WH30.loss=''}return ls30.apply(this,arguments)};
 /* fix103: the invoice rows the app holds in memory carry no warehouse_id, so read it from the server */
-function whPrefetch103(k,id){ if(!id)return Promise.resolve(null); var key=String(k||'s')+':'+String(id); var on=window.__WH103ON||(window.__WH103ON={}); if(on[key])return on[key]; var tbl=(String(k)==='b')?'buys':'sales';
+function whPrefetch103(k,id){ if(!id)return Promise.resolve(null); var key=String(k||'s')+':'+String(id); var on=window.__WH103ON||(window.__WH103ON={}); if(on[key])return Promise.resolve(on[key]); var tbl=(String(k)==='b')?'buys':'sales';
  on[key]=api('/rest/v1/'+tbl+'?select=*&id=eq.'+encodeURIComponent(String(id))+'&limit=1').then(function(rows){var r1=(rows||[])[0]||{};var w1=r1.warehouse_id||r1.wh_id||r1.default_warehouse_id;if(!w1)return null;w1=String(w1);
   try{var L=(String(k)==='b')?X.buys:X.sales;((L||[]).forEach(function(x){if(String(x.id)===String(id))x.warehouse_id=w1}))}catch(e){}
   try{if(X.rt&&X.rt.sale&&String(X.rt.sale.id)===String(id))X.rt.sale.warehouse_id=w1}catch(e){}
@@ -4924,12 +4924,12 @@ var rpc30=rpc;rpc=function(f,b){
    var dmg={p_pid:b.p_pid,p_pcs:Math.abs(Number(b.p_delta)||0),p_note:String(b.p_note||''),p_wh:lwh};
    return rpc30('post_damage_wh',dmg).catch(function(e){if(whMiss30(e)){WH30.dead.dmg=1;return rpc30(f,b)}throw e})}}
  if(f==='post_return'&&b&&b.source_invoice_id&&!(b.p_wh)){
-  var _on103=window.__WH103ON||(window.__WH103ON={});var _tb=Object.assign({},b),_id=String(b.source_invoice_id),_k103=String(b.kind||'')+':'+_id;
+  var _on103=window.__WH103G||(window.__WH103G={});var _tb=Object.assign({},b),_id=String(b.source_invoice_id),_k103=String(b.kind||'')+':'+_id;
   try{var _sl=((String(b.kind||'')==='b')?X.buys:X.sales)||[];var _sd=_sl.filter(function(s){return String(s.id)===_id})[0];var _sw=_sd&&(_sd.warehouse_id||_sd.wh_id);if(_sw)_tb.p_wh=_sw}catch(e){}
   try{if(!_tb.p_wh&&X.rt&&X.rt.sale&&String(X.rt.sale.id)===_id&&X.rt.sale.warehouse_id)_tb.p_wh=X.rt.sale.warehouse_id}catch(e){}
   try{if(!_tb.p_wh&&typeof RET53!=='undefined'&&RET53&&RET53.sourceDoc&&String(RET53.sourceDoc.id)===_id&&RET53.sourceDoc.warehouse_id)_tb.p_wh=RET53.sourceDoc.warehouse_id}catch(e){}
   if(!_tb.p_wh&&!_on103[_k103]){_on103[_k103]=1;setTimeout(function(){try{delete _on103[_k103]}catch(e){}},8000);
-   return whPrefetch103((String(b.kind||'')==='b')?'b':'s',_id).then(function(){return rpc(f,_tb)})}
+   var _pp103;try{_pp103=whPrefetch103((String(b.kind||'')==='b')?'b':'s',_id)}catch(_e103){_pp103=Promise.resolve(null)}return Promise.resolve(_pp103).then(function(){return rpc(f,_tb)},function(){return rpc(f,_tb)})}
   b=_tb;
  }
  if(f==='post_return'&&WH30.ret){var w1=(b&&b.p_wh)||WH30.ret;WH30.ret='';var nm1=WH30.names.ret;
@@ -12705,8 +12705,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   return Promise.resolve(p).then(function(){reload();toast76('تم تعيين المخزن الافتراضي');setTimeout(re,150)}).catch(function(e){S.err=err76(e);re()});
  };
  MK.xwh76del=function(d){
-  var _all=(window.__WHALL&&window.__WHALL.length?window.__WHALL:((window.__WH||{}).list||[]));var w=_all.filter(function(x){return String(x.id)===String(d.id)})[0];if(!w)return;
-  var S=S76();S.err='';
+  var _all=(window.__WHALL&&window.__WHALL.length?window.__WHALL:((window.__WH||{}).list||[]));var w=_all.filter(function(x){return String(x.id)===String(d.id)})[0];
+  var S=S76();S.err='';if(!w){S.err='المخزن مش موجود في القائمة — اضغط تحديث وجرّب تاني';try{re()}catch(x){}try{toast76(S.err)}catch(x){}return}
   if(w.is_default){S.err='المخزن الافتراضي مينفعش يتحذف — عيّن مخزن تاني افتراضي الأول.';return re()}
   if(!confirm('حذف مخزن «'+String(w.name||'')+'» نهائي؟'))return;
   var rpc76=(window.__MK&&window.__MK.rpc)||null;var api=api76();
