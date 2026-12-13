@@ -3600,9 +3600,24 @@ function lmRange(){var d=new Date(),y=d.getFullYear(),m=d.getMonth();
   if(LM.per==='y')return [new Date(y,0,1),new Date(y+1,0,1)];
   if(LM.per==='c'&&LM.from&&LM.to){var f=new Date(LM.from+'T00:00:00'),t=new Date(LM.to+'T00:00:00');t.setDate(t.getDate()+1);return [f,t]}
   return [new Date(y,m,1),new Date(y,m+1,1)]}
-function lmLoad(){LM.busy=true;LM.err='';render();
+/* 373: خريطة الفاقد — لو أي جزء ماقدرش يتحمّل كامل، التحذير يبان على الشاشة بدل ما الأرقام تنقص في صمت */
+window.__LMUI373=function(){
+ try{
+  if(LM.busy)return '';
+  var miss=[];
+  if(LM.ldErr)miss.push('سجل الفاقد');
+  if(LM.mvErr)miss.push('تسويات المخزون');
+  if(!miss.length)return '';
+  var why=String(LM.mvErr||LM.ldErr||'').slice(0,70);
+  return '<div class="box" style="border:2px solid #b45309"><b style="color:#b45309">أرقام الفاقد ناقصة</b>'
+   +'<div class="mut" style="font-size:12px;margin:4px 0 8px">الجزء ده ماقدرش يتحمّل كامل: '+esc(miss.join(' • '))+(why?(' — '+esc(why)):'')+'. الأرقام اللي تحت ناقصة.</div>'
+   +'<button class="btn" data-a="lmretry373" onclick="__LMRETRY373()">جرّب تحميلها تاني</button></div>';
+ }catch(e){return ''}
+};
+window.__LMRETRY373=function(){try{lmLoad()}catch(e){}};
+function lmLoad(){LM.busy=true;LM.err='';LM.ldErr='';render();
   var r=lmRange(),a=r[0].toISOString(),b=r[1].toISOString();
-  return Promise.all([api('/rest/v1/sales?select=total,cancelled,created_at&created_at=gte.'+a+'&created_at=lt.'+b+'&limit=5000').catch(function(){return null}),api('/rest/v1/loss_log?select=*&at=gte.'+a+'&at=lt.'+b+'&order=at.desc&limit=5000').catch(function(e){window.__LOADERR='سجل الفاقد مش متاح ('+String((e&&e.message)||e||'')+') — خريطة الفاقد ناقصة';return []}),api('/rest/v1/stock_counts?select=id,lines,value_diff,created_at&created_at=gte.'+a+'&created_at=lt.'+b+'&order=created_at.desc&limit=5000').catch(function(e){window.__LMERR=String((e&&e.message)||e||'unknown');return null}),api('/rest/v1/stock_moves?select=product_id,delta,created_at,type&delta=lt.0&created_at=gte.'+a+'&created_at=lt.'+b+'&limit=5000').catch(function(e){window.__LMMVERR=String((e&&e.message)||e||'unknown');return null})]).then(function(res){try{var sv0=res?res[0]:null;LM.salesSum=(sv0===null)?null:(sv0||[]).filter(function(x){return !x.cancelled}).reduce(function(t,x){return t+Number(x.total||0)},0)}catch(e){LM.salesSum=null}var rows=(res&&res[1])||[];var cs=res?res[2]:null;if(cs===null){LM.err='تعذر تحميل فروق الجرد: '+(window.__LMERR||'خطأ غير معروف')}else{(cs||[]).forEach(function(c){rows.push({at:c.created_at,reason:'stocktake',qty:0,value:Number(c.value_diff||0),product_name:'جرد #'+c.id,cat:''})})}
+  return Promise.all([api('/rest/v1/sales?select=total,cancelled,created_at&created_at=gte.'+a+'&created_at=lt.'+b+'&limit=5000').catch(function(){return null}),api('/rest/v1/loss_log?select=*&at=gte.'+a+'&at=lt.'+b+'&order=at.desc&limit=5000').catch(function(e){window.__LOADERR='سجل الفاقد مش متاح ('+String((e&&e.message)||e||'')+') — خريطة الفاقد ناقصة';LM.ldErr=String((e&&e.message)||e||'unknown');return []}),api('/rest/v1/stock_counts?select=id,lines,value_diff,created_at&created_at=gte.'+a+'&created_at=lt.'+b+'&order=created_at.desc&limit=5000').catch(function(e){window.__LMERR=String((e&&e.message)||e||'unknown');return null}),api('/rest/v1/stock_moves?select=product_id,delta,created_at,type&delta=lt.0&created_at=gte.'+a+'&created_at=lt.'+b+'&limit=5000').catch(function(e){window.__LMMVERR=String((e&&e.message)||e||'unknown');return null})]).then(function(res){try{var sv0=res?res[0]:null;LM.salesSum=(sv0===null)?null:(sv0||[]).filter(function(x){return !x.cancelled}).reduce(function(t,x){return t+Number(x.total||0)},0)}catch(e){LM.salesSum=null}var rows=(res&&res[1])||[];var cs=res?res[2]:null;if(cs===null){LM.err='تعذر تحميل فروق الجرد: '+(window.__LMERR||'خطأ غير معروف')}else{(cs||[]).forEach(function(c){rows.push({at:c.created_at,reason:'stocktake',qty:0,value:Number(c.value_diff||0),product_name:'جرد #'+c.id,cat:''})})}
     try{var mv=res?res[3]:null;LM.mvErr=(mv===null)?(window.__LMMVERR||'unknown'):'';if(mv&&mv.length){var seen={};rows.forEach(function(x){if(x.product_id&&x.at)seen[String(x.product_id)+'|'+String(x.at).slice(0,10)]=1});var costOf={},nameOf={};(window.__MK_ST.prods||[]).forEach(function(p){costOf[String(p.id)]=Number(p.cost||0);nameOf[String(p.id)]=p.name||''});mv.forEach(function(m){var k=String(m.product_id)+'|'+String(m.created_at||'').slice(0,10);if(seen[k])return;var dl=Number(m.delta||0);if(!(dl<0))return;rows.push({at:m.created_at,reason:'manual',qty:dl,value:Math.abs(dl)*Number(costOf[String(m.product_id)]||0),product_id:m.product_id,product_name:nameOf[String(m.product_id)]||'',cat:''})})}}catch(e){}LM.rows=rows||[];LM.loaded=true;LM.busy=false;render()}).catch(function(e){LM.busy=false;
     LM.err=/does not exist|schema cache|42P01|PGRST205/i.test(String(e&&e.message))?'شغّل SQL خريطة الفاقد في Supabase الأول':'تعذر تحميل الفاقد، جرّب تاني';render()})}
 function lmAgg(){
@@ -3619,7 +3634,7 @@ function lmSales(){var r=lmRange(),a=r[0].getTime(),b=r[1].getTime();
   return (X.sales||[]).filter(function(s){var t=new Date(s.d||s.at||s.created_at).getTime();return !s.cancelled&&t>=a&&t<b}).reduce(function(t,s){return t+Number(s.total||0)},0)}
 function vLoss(){
   if(!LM.loaded&&!LM.busy)setTimeout(function(){lmLoad()},10);
-  var h='<div class="page"><h2>خريطة الفاقد</h2>'+rrHead(false);
+  var h='<div class="page"><h2>خريطة الفاقد</h2>'+(window.__LMUI373?window.__LMUI373():'')+rrHead(false);
   var cats=['']; (window.__MK_ST.prods||[]).forEach(function(p){if(p.cat&&cats.indexOf(p.cat)<0)cats.push(p.cat)});
   h+='<div class="chips" style="padding:0 0 8px;flex-wrap:wrap">'+[['m','الشهر ده'],['pm','الشهر اللي فات'],['3m','آخر 3 شهور'],['y','السنة'],['c','فترة محددة']].map(function(x){
     return '<button class="chip '+(LM.per===x[0]?'on':'')+'" data-a="lmper" data-v="'+x[0]+'">'+x[1]+'</button>'}).join('')+'</div>';
