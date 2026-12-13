@@ -719,7 +719,7 @@ function vCount(){try{window.T253&&window.T253('vCount')}catch(e){}if(X.csub==='
  var q=X.cnq.trim().toLowerCase();var l=ST.prods.filter(function(p){return(X.cc==='الكل'||(p.cat||'عام')===X.cc)&&(!q||(p.name||'').toLowerCase().indexOf(q)>=0||(p.barcode&&String(p.barcode).toLowerCase().indexOf(q)>=0))});
  var filled=Object.keys(X.cnt).filter(function(k){return X.cnt[k]!==''&&X.cnt[k]!==undefined&&X.cnt[k]!==null&&!isNaN(parseInt(X.cnt[k]))}).length;
  var tot=0,dn=0;Object.keys(X.cnt).forEach(function(k){if(X.cnt[k]===''||X.cnt[k]===undefined||X.cnt[k]===null||isNaN(parseInt(X.cnt[k])))return;var p=ST.prods.filter(function(x){return x.id==k})[0];if(!p)return;var d=Number(X.cnt[k])-WHSTK(p);if(d!==0)dn++;tot+=d*Number(p.cost||0)});
- return '<div class="page"><h2>جرد المخزون</h2><div class="mut" style="margin-bottom:8px">المخزن: <b>'+WHNM()+'</b> — الفرق بيتطبق على نفس المخزن.</div><div class="chips" style="padding:0 0 8px"><button class="chip on" data-a="xcsub" data-v="new">جرد جديد</button><button class="chip" data-a="xcsub" data-v="log">سجل الجرد</button></div>'+
+ return '<div class="page"><h2>جرد المخزون</h2><div class="mut" style="margin-bottom:8px">المخزن: <b>'+esc(WHNM())+'</b> — الفرق بيتطبق على نفس المخزن.</div><div class="chips" style="padding:0 0 8px"><button class="chip on" data-a="xcsub" data-v="new">جرد جديد</button><button class="chip" data-a="xcsub" data-v="log">سجل الجرد</button></div>'+
  '<div class="chips" style="padding:0 0 8px">'+pcats().map(function(c){return '<button class="chip '+(X.cc===c?'on':'')+'" data-a="xccat" data-v="'+esc(c)+'">'+esc(c)+'</button>'}).join('')+'</div>'+
  '<div class="row" style="gap:6px;margin-bottom:8px"><input data-ch="cnq:" placeholder="ابحث بالاسم أو الباركود" value="'+esc(X.cnq)+'"><button type="button" class="btn ghost" style="width:52px;padding:0" data-a="scan" data-t="cnq" aria-label="مسح باركود">📷</button></div><div class="mut" style="margin-bottom:8px">الكمية اللي في السيستم قدام كل صنف. اكتب الكمية الفعلية (بالكرتونة والقطعة) للأصناف اللي عدّيتها بس، وسيب الباقي فاضي. بعد الاعتماد المخزون بيتعدّل تلقائي وبيتسجل الفرق.</div>'+
  l.map(function(p){var v=X.cnt[p.id];var has_=!(v===undefined||v===''||v===null||isNaN(parseInt(v)));var _stk0=WHSTK(p);var d=(has_&&_stk0!==null)?Number(v)-_stk0:null;var per=Number(p.per)||1;
@@ -1603,6 +1603,7 @@ function popForm(){var e=ST.epop;if(!e)return '';var lk=e.link_kind||'none';
  '<label class="lbl">الكلام</label><textarea id="pp_body" rows="2">'+esc(e.body||'')+'</textarea>'+
  '<label class="lbl">صورة الإعلان (اختياري)</label>'+upBlock('pp_img','popups',e.image_url||'')+
  '<label class="lbl">أو فيديو قصير (اختياري)</label>'+vidBlock('pp_vid','popups',e.video_url||'')+
+ '<div class="mut" style="font-size:12px;margin:-2px 0 8px">من غير صورة/فيديو الإعلان بيظهر كارت نص في وسط الشاشة.</div>'+
  '<label class="lbl">زر يفتح</label><div class="opts" style="flex-wrap:wrap">'+lkBtns+'</div>'+tgt+
  (lk!=='none'?'<label class="lbl">نص الزر</label><input id="pp_btn" value="'+esc(e.btn||'')+'" placeholder="شوف العرض">':'')+
  '<div class="row"><div class="sp"><label class="lbl">يظهر من (اختياري)</label><input id="pp_st" type="datetime-local" value="'+esc(e.starts_at?String(e.starts_at).slice(0,16):'')+'"></div><div class="sp"><label class="lbl">لحد (اختياري)</label><input id="pp_en" type="datetime-local" value="'+esc(e.ends_at?String(e.ends_at).slice(0,16):'')+'"></div></div>'+
@@ -1622,6 +1623,7 @@ var XP={newpop:function(){ST.epop={title:'',body:'',image_url:'',video_url:'',li
  popclear:function(){if(!ST.epop)return;ST.epop.link_id=null;render()},
  savepop:function(){var e=ST.epop,lk=e.link_kind||'none';var v={title:val('pp_title'),body:val('pp_body'),image_url:val('pp_img'),video_url:val('pp_vid'),link_kind:lk,link_id:lk==='product'||lk==='offer'?(Number(e.link_id)||null):null,link_url:lk==='url'?val('pp_url'):'',btn:lk!=='none'?val('pp_btn'):'',active:!!$('#pp_act').checked,close_after:Math.min(60,Math.max(0,parseInt(val('pp_close'))||0)),sort:parseInt(val('pp_sort'))||0,starts_at:val('pp_st')?new Date(val('pp_st')).toISOString():null,ends_at:val('pp_en')?new Date(val('pp_en')).toISOString():null};
   if(!v.title&&!v.image_url&&!v.video_url){ST.err='اكتب عنوان أو ارفع صورة/فيديو';return render()}
+  if(!v.image_url&&!v.video_url){if(!confirm('الإعلان من غير صورة أو فيديو — هيظهر كارت نص في وسط الشاشة، مش صورة كبيرة. تحفظ كده؟'))return}
   if((lk==='product'||lk==='offer')&&!v.link_id){ST.err='اختار '+(lk==='product'?'المنتج':'العرض')+' الأول';return render()}
   (e.id?api('/rest/v1/popups?id=eq.'+e.id,{method:'PATCH',body:v}):api('/rest/v1/popups',{method:'POST',body:v})).then(function(){ST.epop=null;return loadPops()}).then(function(){toast('تم الحفظ')}).catch(fail)},
  delpop:function(){if(!confirm('حذف الإعلان ده؟'))return;api('/rest/v1/popups?id=eq.'+ST.epop.id,{method:'DELETE'}).then(function(){ST.epop=null;return loadPops()}).then(function(){toast('تم الحذف')}).catch(fail)}};
@@ -4721,7 +4723,7 @@ window.__WHT.search=function(v){T.q=v;paint();var i=document.getElementById('tr_
    if(!p||!p.id)return '';
    var h='<div style="margin:10px 0 6px;border:1px solid #e1e4f4;border-radius:10px;padding:8px 10px;background:#f7f8fd">';
    h+='<div class="mut" style="font-weight:bold;margin-bottom:4px">رصيد الصنف في كل مخزن</div>';
-   if(P.err)return h+'<div class="err">'+P.err+'</div></div>';
+   if(P.err)return h+'<div class="err">'+esc(P.err)+'</div></div>';
    if(!P.rows||!P.whs)return h+'<div class="mut">جاري التحميل...</div></div>';
    var m=P.map(p.id),tot=0,rows='';
    P.whs.forEach(function(x){var q=fmt(m[x.id]);tot+=q;var cur=window.__WH&&__WH.id===x.id;rows+='<div class="row" style="padding:3px 0"><span class="sp"'+(cur?' style="font-weight:bold"':'')+'>'+esc(x.name)+(cur?' (المختار)':'')+'</span><b>'+q+' قطعة</b></div>'});
@@ -4774,7 +4776,7 @@ window.__WHT.search=function(v){T.q=v;paint();var i=document.getElementById('tr_
    var h='<div style="margin:10px 0 6px;border:1px solid #e1e4f4;border-radius:10px;padding:8px 10px;background:#f7f8fd">';
    h+='<div class="mut" style="font-weight:bold;margin-bottom:2px">أسعار المخازن (اختياري)</div>';
    h+='<div class="mut" style="font-size:12px;margin-bottom:6px">الخانة الفاضية = سعر الصنف الأساسي</div>';
-   if(C.err){return h+'<div class="err">'+C.err+'</div></div>'}
+   if(C.err){return h+'<div class="err">'+esc(C.err)+'</div></div>'}
    if(!isNew&&(!C.rows||String(C.pid)!==String(p.id))){
      if(!C.busy)setTimeout(function(){C.load(p.id)},50);
      return h+'<div class="mut">جاري تحميل أسعار المخازن...</div></div>';
