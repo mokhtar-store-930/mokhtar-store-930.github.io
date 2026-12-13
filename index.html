@@ -1203,4 +1203,30 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
  if(document.body){mark();try{new MutationObserver(mark).observe(document.body,{childList:true,subtree:true})}catch(e){}setInterval(mark,1500)}
 }catch(e){}})();
 </script>
+
+<script>
+/* 55: زرار «مسح باركود» في الرئيسية لازم يلاقي دالته على A النهائي */
+(function(){try{
+  function install(){
+    var A=window.A; if(!A||typeof A!=='object')return false;
+    if(A.scanq)return true;
+    A.scanq=function(){
+      if(!window.MKScan||typeof window.MKScan.open!=='function'){
+        try{toast('الماسح مش متاح على الجهاز ده — اكتب الباركود في خانة البحث')}catch(e){}
+        return;
+      }
+      try{
+        window.MKScan.open(function(code){
+          ST.q=code; try{render()}catch(e){}
+          var m=(ST.prods||[]).filter(function(p){return p.barcode&&String(p.barcode)===String(code)});
+          if(!m.length){try{toast('مفيش منتج بالباركود ده')}catch(e){}}
+        });
+      }catch(e){try{toast('تعذّر فتح الماسح — اكتب الباركود في خانة البحث')}catch(x){}}
+    };
+    return true;
+  }
+  if(!install()){var n=0,t=setInterval(function(){n++;if(install()||n>40)clearInterval(t)},150);}
+  window.__SQ55=1;
+}catch(e){}})();
+</script>
 </body></html>
