@@ -2843,8 +2843,8 @@ function cashFlow(p){var f=function(a,t){return a.filter(function(x){return inPe
  var inS=f(X.sales,function(x){return x.paid}),inC=f(X.pays.filter(function(x){return x.kind==='c'}),function(x){return x.amount});
  var outB=f(X.buys,function(x){return x.paid}),outS=f(X.pays.filter(function(x){return x.kind==='s'}),function(x){return x.amount}),outE=f(X.exps,function(x){return x.amount}),outR=f(X.rets.filter(function(x){return x.kind==='s'&&x.refund==='cash'}),function(x){return x.total});
  var rev=f(X.sales,function(x){return x.total})-f(X.rets.filter(function(x){return x.kind==='s'}),function(x){return x.total});
- var cogs=X.sales.filter(function(x){return inPer(x.d,p)&&!x.cancelled}).reduce(function(s,x){return s+(x.items||[]).reduce(function(a,l){return a+Number(l.pcs||0)*Number(l.cost||0)},0)},0);
- var cogsRet=f(X.rets.filter(function(x){return x.kind==='s'}),function(x){return (x.items||[]).reduce(function(a,l){return a+Number(l.pcs||0)*Number(l.cost||0)},0)});
+ var cogs=X.sales.filter(function(x){return inPer(x.d,p)&&!x.cancelled}).reduce(function(s,x){return s+(x.items||[]).reduce(function(a,l){return a+(window.__COGS329?window.__COGS329(l):0)},0)},0);
+ var cogsRet=f(X.rets.filter(function(x){return x.kind==='s'}),function(x){return (x.items||[]).reduce(function(a,l){return a+(window.__COGS329?window.__COGS329(l):0)},0)});
  return{inn:inS+inC,out:outB+outS+outE+outR,rev:rev,cogs:cogs,cogsRet:cogsRet,exp:outE,profit:rev-(cogs-cogsRet)-outE,inS:inS,inC:inC,outB:outB,outS:outS,outE:outE,outR:outR}}
 
 
@@ -14948,4 +14948,73 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   window.__OM326=1;
 }catch(e){}})();
 </script>
+<script id="fix329-lowcost">
+/* patch329: a sale line priced below its cost warns before saving - it does not block */
+(function(){if(window.__LC329)return;window.__LC329=1;
+ function wire(){
+  try{
+   var A=window.__MK_A;if(!A||typeof A.xsave!=='function'){setTimeout(wire,400);return}
+   if(A.xsave.__lc329)return;
+   var orig=A.xsave;
+   function per(p){var n=Number(p&&p.per||1);return n>0?n:1}
+   function lowList(){
+     var X=window.__MK.X||{},ST=window.__MK.ST||{};
+     var nv=X.nv;if(!nv||!nv.items||!nv.items.length)return [];
+     var prods=ST.prods||[],out=[];
+     for(var i=0;i<nv.items.length;i++){
+       var l=nv.items[i]||{},p=null;
+       for(var j=0;j<prods.length;j++){if(String(prods[j].id)===String(l.pid)){p=prods[j];break}}
+       if(!p)continue;
+       var c=Number(p.cost||0)*(String(l.u)==='c'?per(p):1),pr=Number(l.price||0);
+       if(c>0&&pr>0&&pr<c-0.004)out.push({name:String(l.name||p.name||''),pr:Math.round(pr*100)/100,c:Math.round(c*100)/100});
+     }
+     return out;
+   }
+   var w=function(){
+     try{
+       var ST=window.__MK.ST||{};
+       var low=lowList();
+       if(low.length){
+         var sig=low.map(function(x){return x.name+'|'+x.pr+'|'+x.c}).join(';');
+         if(ST.lc329!==sig){
+           ST.lc329=sig;
+           var names=low.slice(0,3).map(function(x){return x.name+' ('+x.pr+' < '+x.c+')'}).join(' · ');
+           ST.err='تحذير: '+low.length+' صنف بسعر أقل من التكلفة — '+names+(low.length>3?' وغيرهم':'')+'. البيع مش ممنوع: اضغط حفظ تاني لو ده مقصود.';
+           try{if(typeof window.toast==='function')window.toast('سعر أقل من التكلفة — اضغط حفظ تاني للتأكيد')}catch(e){}
+           try{window.__MK.render()}catch(e){}
+           return;
+         }
+       }
+       if(ST)ST.lc329=null;
+     }catch(e){}
+     return orig.apply(this,arguments);
+   };
+   w.__lc329=1;A.xsave=w;
+  }catch(e){}
+ }
+ wire();
+})();
+</script>
+
+<script id="fix330-cogs">
+/* patch330: profit report COGS - sale lines carry no pcs/cost, so derive pieces from q/u and fall back to the product's current cost */
+(function(){if(window.__COGS330)return;window.__COGS330=1;
+ window.__COGS329=function(l){
+  try{
+   if(!l)return 0;
+   var S=(window.__MK&&window.__MK.ST)||{},prods=S.prods||[];
+   function prod(){for(var i=0;i<prods.length;i++){if(String(prods[i].id)===String(l.pid))return prods[i]}return null}
+   var q=Number(l.q)||0,u=String(l.u||'p'),pcs=Number(l.pcs);
+   if(!(pcs>0)){
+    if(u==='c'){var per=Number(l.per)||0;if(!per){var p=prod();per=Number(p&&p.per||1)||1}pcs=q*per}
+    else pcs=q;
+   }
+   var cost=Number(l.cost);
+   if(!(cost>0)){var p2=prod();cost=Number(p2&&p2.cost||0)}
+   return pcs*cost;
+  }catch(e){return 0}
+ };
+})();
+</script>
+
 </body></html>
