@@ -623,10 +623,10 @@ var XA={
  xmenu:function(){X.menu=!X.menu;render()},xgo:function(d){if(d.v==='users')loadUsers();if(d.v==='coup')loadCoup();if(d.v==='ofr')loadOfr();if(d.v==='rep')loadInv();X.menu=false;X.sub='list';X.bsub='list';ST.tab=d.v;ST.err='';render()}};
 Object.keys(XA).forEach(function(k){A[k]=XA[k]});
 function xchange(el){try{window.__XCH=xchange}catch(e){}var c=el.getAttribute('data-ch');if(!c)return;var p=c.split(':'),v=el.value;
- if(p[0]==='nv'||p[0]==='nb'){var o=p[0]==='nv'?X.nv:X.nb;var _q89=(window.__NUMP?window.__NUMP(v):(Number(v)||0));if(p[2]==='q'&&_q89<0){_q89=0;try{el.value='0'}catch(e){}}o.items[+p[1]][p[2]]=_q89;if(p[0]==='nb'&&p[2]==='sp'){var box=el.closest('.row'),bt=box&&box.querySelector('[data-a="xupd"]');if(bt){var line=o.items[+p[1]],ok=line._spApplied===line.u+':'+Number(line.sp);bt.disabled=!!line._spBusy||ok;bt.textContent=ok?'اتحدّث ✓':ST.role==='admin'?'تحديث السعر':'تحديث مع الحفظ'}return}}
+ if(p[0]==='nv'||p[0]==='nb'){var o=p[0]==='nv'?X.nv:X.nb;var _q89=(window.__NUMP?window.__NUMP(v):(Number(v)||0));if(p[2]==='q'&&_q89<0){_q89=0;try{el.value='0'}catch(e){}}if((p[2]==='price'||p[2]==='sp')&&_q89<0){_q89=0;try{el.value='0'}catch(e){};try{toast('السعر مينفعش يكون سالب')}catch(e){}}o.items[+p[1]][p[2]]=_q89;if(p[0]==='nb'&&p[2]==='sp'){var box=el.closest('.row'),bt=box&&box.querySelector('[data-a="xupd"]');if(bt){var line=o.items[+p[1]],ok=line._spApplied===line.u+':'+Number(line.sp);bt.disabled=!!line._spBusy||ok;bt.textContent=ok?'اتحدّث ✓':ST.role==='admin'?'تحديث السعر':'تحديث مع الحفظ'}return}}
  else if(p[0]==='ebc'){bcLookup(v);return}
  else if(p[0]==='ecatpick'){var ci=document.getElementById('e_cat');if(ci){ci.style.display=v==='__new'?'':'none';ci.value=v==='__new'?'':v;if(v==='__new')ci.focus()}if(ST.edit){ST.edit._catsel=v==='__new'?'__new':'';ST.edit.cat=v==='__new'?'':v}return}
- else if(p[0]==='nvf')X.nv[p[1]]=p[1]==='note'?v:(window.__NUMP?window.__NUMP(v):(Number(v)||0));else if(p[0]==='nbf')X.nb[p[1]]=(p[1]==='sup'||p[1]==='note')?v:(window.__NUMP?window.__NUMP(v):(Number(v)||0));
+ else if(p[0]==='nvf'){if(p[1]==='note'){X.nv.note=v}else{var _nv0=(window.__NUMP?window.__NUMP(v):(Number(v)||0));if(_nv0<0){_nv0=0;try{el.value='0'}catch(e){};try{toast(p[1]==='disc'?'الخصم مينفعش يكون سالب':'المدفوع مينفعش يكون سالب')}catch(e){}}X.nv[p[1]]=_nv0}}else if(p[0]==='nbf')X.nb[p[1]]=(p[1]==='sup'||p[1]==='note')?v:(window.__NUMP?window.__NUMP(v):(Number(v)||0));
  else if(p[0]==='rt')X.rt.q[p[1]]=v;else if(p[0]==='cnt'){var _c0=(v===null||v==='')?'':String(v);if(String(X.cnt[p[1]]===undefined?'':X.cnt[p[1]])!==_c0){X.cnt[p[1]]=_c0;render()}return}
  else if(p[0]==='cntc'||p[0]==='cntp'){var pr=ST.prods.filter(function(x){return String(x.id)===p[1]})[0];var pe=pr?(Number(pr.per)||1):1;var cur=X.cnt[p[1]];var cc=p[0]==='cntc'?v:(cur===undefined||cur===''?'':String(Math.floor(Number(cur)/pe)));var pp=p[0]==='cntp'?v:(cur===undefined||cur===''?'':String(Number(cur)%pe));if(cc===''&&pp==='')X.cnt[p[1]]='';else X.cnt[p[1]]=String((Number(cc)||0)*pe+(Number(pp)||0))}render()}
 
@@ -12871,4 +12871,27 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
 </script>
 
 
+<script id="neg364">
+/* 364: مفيش قيمة سالبة توصل للسيرفر في سعر السطر أو خصم/مدفوع الفاتورة */
+(function(){try{
+ if(window.__NEG364)return;window.__NEG364=1;
+ function negOf(b){
+  if(!b||!b.items)return '';
+  var bad='';
+  (b.items||[]).forEach(function(l){
+   if(Number(l.price)<0&&!bad)bad='سعر الصنف «'+String(l.name||'')+'» مينفعش يكون سالب';
+  });
+  if(!bad&&Number(b.disc)<0)bad='الخصم مينفعش يكون سالب';
+  if(!bad&&Number(b.paid)<0)bad='المدفوع مينفعش يكون سالب';
+  return bad;
+ }
+ var _xs364=A.xsave;
+ A.xsave=function(){
+  var b=(X&&X.nv)?X.nv:null;
+  var m=negOf(b);
+  if(m){ST.err=m;try{toast(m)}catch(e){};ST.busy=false;try{render()}catch(e){};return Promise.resolve(null)}
+  return _xs364.apply(this,arguments);
+ };
+}catch(e){}})();
+</script>
 </body></html>
