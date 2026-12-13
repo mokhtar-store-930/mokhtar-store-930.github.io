@@ -659,10 +659,10 @@ var ACTS=['سوبر ماركت','بقالة','مطعم','كافيه','صيدلي
 ST.f=ST.f||{};ST.eye={};
 var IC2={user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/>',shop:'<path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M9 20v-6h6v6"/>',city:'<path d="M4 21V8l6-3v16M10 21V3l10 4v14M7 12h0M7 16h0M14 11h0M14 15h0"/>',map:'<path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>',pin:'<path d="M12 21s-7-6-7-11a7 7 0 0114 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',job:'<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V4h6v3"/>',phone:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>',lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'};
 function fi(k){return '<svg class="fic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+IC2[k]+'</svg>'}
-function keepF(){ST.f=ST.f||{};var g=function(i){var e=document.getElementById(i);return e?e.value:undefined};['name','shop','gov','area','addr','act','phone'].forEach(function(k){var v=g('a_'+k);if(v!==undefined)ST.f[k]=v})}
+function keepF(){ST.f=ST.f||{};var g=function(i){var e=document.getElementById(i);return e?e.value:undefined};['name','shop','gov','area','addr','act','phone','pass'].forEach(function(k){var v=g('a_'+k);if(v!==undefined)ST.f[k]=v})}
 function phoneNorm(x){var d=String(x||'').replace(/[^0-9]/g,'');if(d.indexOf('0020')===0)d='0'+d.slice(4);else if(d.indexOf('20')===0&&d.length===12)d='0'+d.slice(2);else if(d.length===10&&d.charAt(0)==='1')d='0'+d;return /^01[0125][0-9]{8}$/.test(d)?d:''}
 function phoneEmail(p){return p+'@phone.almokhtar.app'}
-function pwField(){return '<div class="fld">'+fi('lock')+'<input id="a_pass" type="password" placeholder="كلمة المرور" autocomplete="current-password" dir="rtl"><button type="button" class="eyeb" data-a="eye" aria-label="إظهار">'+fi('eye')+'</button></div><div class="fh">6 أحرف على الأقل</div>'}
+function pwField(){return '<div class="fld">'+fi('lock')+'<input id="a_pass" type="password" placeholder="كلمة المرور" autocomplete="current-password" dir="rtl" value="'+esc((ST.f&&ST.f.pass)||'')+'"><button type="button" class="eyeb" data-a="eye" aria-label="إظهار">'+fi('eye')+'</button></div><div class="fh">6 أحرف على الأقل</div>'}
 function auth(mode){var f=ST.f,up=mode==='up';
  var tabs='<div class="seg"><button class="'+(up?'':'on')+'" data-a="authmode" data-v="in">تسجيل الدخول</button><button class="'+(up?'on':'')+'" data-a="authmode" data-v="up">حساب جديد</button></div>';
  var gov=f.gov||'',areas=gov&&EGY[gov]?EGY[gov]:[];
@@ -674,14 +674,14 @@ function auth(mode){var f=ST.f,up=mode==='up';
   '<div class="fld">'+fi('pin')+'<input id="a_addr" placeholder="العنوان بالتفصيل (الشارع، علامة مميزة)" value="'+esc(f.addr||'')+'"></div>'+
   '<button type="button" class="locb '+(f.lat!=null?'set':'')+'" data-a="pickloc">'+fi('pin')+'<span>'+(f.lat!=null?'تم تحديد موقع المحل على الخريطة ✓ (تعديل)':'حدد موقع المحل على الخريطة (اختياري)')+'</span></button>'+
   '<div class="fld">'+fi('job')+'<select id="a_act"><option value="">النشاط</option>'+ACTS.map(function(a){return '<option'+(a===f.act?' selected':'')+'>'+a+'</option>'}).join('')+'</select></div>'+
-  '<div class="fld">'+fi('phone')+'<input id="a_phone" inputmode="tel" placeholder="رقم الهاتف" autocomplete="tel" dir="rtl" value=""></div>'):
+  '<div class="fld">'+fi('phone')+'<input id="a_phone" inputmode="tel" placeholder="رقم الهاتف" autocomplete="tel" dir="rtl" value="'+esc(f.phone||'')+'"></div>'):
   ('<div class="fld">'+fi('phone')+'<input id="a_phone" inputmode="tel" placeholder="رقم الهاتف" autocomplete="username" dir="rtl" value="'+esc(f.phone||'')+'"></div>');
  return '<div class="auth">'+head(up?'إنشاء حساب جديد':'أهلًا بعودتك')+'<div style="text-align:center;margin:-8px 0 10px"><span class="lgb" style="display:inline-block;background:var(--g1);border-radius:18px;padding:8px">'+LOGO+'</span></div>'+'<div class="box" style="margin-top:0;position:relative">'+tabs+body+pwField().replace('autocomplete="current-password"','autocomplete="'+(up?'new-password':'current-password')+'"')+
  (ST.err?'<div class="err">'+esc(ST.err)+'</div>':'')+(ST.msg?'<div class="ok">'+esc(ST.msg)+'</div>':'')+
  (up?'':'<button class="lnk" data-a="forgot">نسيت كلمة المرور؟</button>')+
  '<button class="btn" style="margin-top:12px" data-a="'+(up?'signup':'login')+'" '+(ST.busy?'disabled':'')+'>'+(up?'إنشاء الحساب والمتابعة':'تسجيل الدخول')+'</button>'+
  '<div class="hr"></div><div class="mut" style="text-align:center">'+(up?'لديك حساب؟ <button class="lnk" data-a="authmode" data-v="in">تسجيل الدخول</button>':'مستخدم جديد؟ <button class="lnk" data-a="authmode" data-v="up">إنشاء حساب</button>')+'</div></div></div>'}
-document.addEventListener('change',function(ev){var t=ev.target;if(t&&t.id==='a_gov'){keepF();ST.f.area='';render()}});
+document.addEventListener('change',function(ev){var t=ev.target;if(t&&t.id==='a_gov'){keepF();ST.f.area='';var gv=String(ST.f.gov||''),ar=(gv&&EGY[gv])?EGY[gv]:[],sel=document.getElementById('a_area');if(sel){sel.disabled=!gv;sel.innerHTML='<option value="">المنطقة</option>'+ar.map(function(a){return '<option>'+a+'</option>'}).join('')}var fh=document.querySelector('.auth .fh');if(fh)fh.style.display=gv?'none':'';}});
 A.authmode=function(d){keepF();ST.view=d.v;ST.err='';ST.msg='';render()};
 A.eye=function(d,ev){var b=ev&&ev.target;var i=document.getElementById('a_pass');if(i)i.type=i.type==='password'?'text':'password'};
 A.forgot=function(){keepF();var p=phoneNorm(ST.f.phone||val('a_phone'));var wa=typeof waNum==='function'?waNum(ST.set&&ST.set.wa):'';var msg='نسيت كلمة السر لحسابي'+(p?'، رقم الهاتف: '+p:'')+'. محتاج إعادة تعيين.';
@@ -689,8 +689,8 @@ A.forgot=function(){keepF();var p=phoneNorm(ST.f.phone||val('a_phone'));var wa=t
 A.login=function(){keepF();var raw=(val('a_phone')||'').trim(),pw=($('#a_pass')||{}).value||'';var em=raw.indexOf('@')>0?raw.toLowerCase():'';if(!em){var p=phoneNorm(raw);if(!p){ST.err='اكتب رقم موبايل صحيح (مثال: 01012345678)';return render()}em=phoneEmail(p)}if(!pw){ST.err='اكتب كلمة المرور';return render()}
  ST.busy=true;ST.err='';render();api('/auth/v1/token?grant_type=password',{method:'POST',body:{email:em,password:pw},anon:true}).then(function(s){return afterAuth(s)}).catch(function(x){ST.busy=false;ST.err=tr(x.message);render()})};
 A.signup=function(){try{keepF();var f=ST.f||{},pw=($('#a_pass')||{}).value||'',p=phoneNorm(f.phone);
- if(!(f.name||'').trim()){ST.err='اكتب اسم العميل';return render()}if(!(f.shop||'').trim()){ST.err='اكتب اسم المنشأة';return render()}if(!f.gov){ST.err='اختر المحافظة';return render()}if(!f.area){ST.err='اختر المنطقة';return render()}
- if((f.addr||'').trim().length<5){ST.err='اكتب العنوان بالتفصيل (مطلوب)';return render()}if(!f.act){ST.err='اختر النشاط';return render()}if(!p){ST.err='اكتب رقم موبايل صحيح (مثال: 01012345678)';return render()}if(pw.length<6){ST.err='كلمة المرور 6 أحرف على الأقل';return render()}
+ if(!(f.name||'').trim()){ST.err='اكتب اسم العميل';return window.__signErr58('اكتب اسم العميل')}if(!(f.shop||'').trim()){ST.err='اكتب اسم المنشأة';return window.__signErr58('اكتب اسم المنشأة')}if(!f.gov){ST.err='اختر المحافظة';return window.__signErr58('اختر المحافظة')}if(!f.area){ST.err='اختر المنطقة';return window.__signErr58('اختر المنطقة')}
+ if((f.addr||'').trim().length<5){ST.err='اكتب العنوان بالتفصيل (مطلوب)';return window.__signErr58('اكتب العنوان بالتفصيل (مطلوب)')}if(!f.act){ST.err='اختر النشاط';return window.__signErr58('اختر النشاط')}if(!p){ST.err='اكتب رقم موبايل صحيح (مثال: 01012345678)';return window.__signErr58('اكتب رقم موبايل صحيح (مثال: 01012345678)')}if(pw.length<6){ST.err='كلمة المرور 6 أحرف على الأقل';return window.__signErr58('كلمة المرور 6 أحرف على الأقل')}
  var em=phoneEmail(p),full=f.gov+' - '+f.area+' - '+f.addr.trim();store.set('mk_pend',JSON.stringify({e:em,f:{shop:f.shop.trim(),gov:f.gov,area:f.area,activity:f.act,addr:full,lat:f.lat==null?null:f.lat,lng:f.lng==null?null:f.lng}}));
  ST.busy=true;ST.err='';render();
  var _to=new Promise(function(_,rj){setTimeout(function(){var e=new Error('timeout');e.__to=1;rj(e)},25000)});
@@ -1259,6 +1259,23 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
    },450);
   }catch(e){}
  },true);
+}catch(e){}})();
+</script>
+
+<script id="fix58-signup">
+/* patch58: validation messages must not re-render the signup form (that wiped the password box) */
+(function(){try{
+ window.__signErr58=function(msg){
+  try{
+   var box=document.querySelector('.auth');
+   if(box){
+    var e=box.querySelector('.err');
+    if(!e){e=document.createElement('div');e.className='err';var host=box.querySelector('.box')||box;host.insertBefore(e,host.firstChild)}
+    e.textContent=msg||'';
+   }
+  }catch(x){}
+  return false;
+ };
 }catch(e){}})();
 </script>
 
