@@ -3392,6 +3392,30 @@ boot().then(function(){return lcBoot()}).then(render);(function(){try{if(window.
   return r;
  };
 }catch(e){}})();
+
+/* 358: الإجمالي الكبير في شاشة البيع = بعد العروض، وسطر التفصيل تحته */
+(function(){try{
+ if(window.__PTOT358)return;window.__PTOT358=1;
+ function _lsum358(list){var s=0;(list||[]).forEach(function(l){s+=Number(l.q||0)*Number(l.price||0)});return Math.round(s*100)/100}
+ var _vns358=vNewSale;
+ vNewSale=function(){
+  var h=_vns358.apply(this,arguments);
+  try{
+   if(!X.nv||X.nv.eid)return h;
+   var items=X.nv.items||[];
+   var raw=sum(items);
+   var off=raw;
+   try{off=_lsum358((typeof mkApplyOffers==='function')?mkApplyOffers(items):items)}catch(e){off=_lsum358(items)}
+   var disc=Number(X.nv.disc)||0;
+   var net358=Math.max(0,Math.round((off-disc)*100)/100);
+   var oldRow='<div class="row"><span class="sp">الإجمالي</span><b class="total">'+n(Math.max(0,raw-disc))+' ج</b></div>';
+   var addRow=(Math.abs(off-_lsum358(items))>0.004)?'<div class="row mut"><span class="sp">بعد العروض</span><span>'+n(off)+' ج</span></div>':'';
+   var newRow=addRow+'<div class="row"><span class="sp">الإجمالي</span><b class="total" data-tot358="1">'+n(net358)+' ج</b></div>';
+   if(h.indexOf(oldRow)>=0)return h.replace(oldRow,newRow);
+   return h.replace('<b class="total">','<b class="total" data-tot358="1">');
+  }catch(e){return h}
+ };
+}catch(e){}})();
 window.__MKREADY=1;
 })();
 </script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=70;
@@ -12811,15 +12835,4 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
 </script>
 
 
-<script id="logkeep356">(function(){try{
- if(window.__LOGKEEP356)return;window.__LOGKEEP356=1;
- var mem={},busy=false;
- document.addEventListener('input',function(e){var t=e.target;if(t&&(t.id==='a_email'||t.id==='a_pass'))mem[t.id]=t.value;},true);
- document.addEventListener('change',function(e){var t=e.target;if(t&&(t.id==='a_email'||t.id==='a_pass'))mem[t.id]=t.value;},true);
- function restore(){try{if(window.ST&&ST.sess){mem={};return}}catch(e){}
-  ['a_email','a_pass'].forEach(function(i){var e=document.getElementById(i);if(e&&!e.value&&mem[i])e.value=mem[i];});}
- window.__logKeepRestore=restore;
- var mo=new MutationObserver(function(){if(busy)return;busy=true;try{restore()}catch(e){}setTimeout(function(){busy=false},0);});
- try{mo.observe(document.body,{childList:true,subtree:true})}catch(e){}
-}catch(e){}})();</script>
 </body></html>
