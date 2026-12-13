@@ -1023,11 +1023,21 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
  function methodTxt(){return 'رقم فودافون كاش أو حساب إنستاباي المعلن في صفحة الدفع'}
  function say(t){var m=document.getElementById('payMsg');if(m)m.textContent=t}
  function upload(file,s){
-  var path='payproof/'+((s.user&&s.user.id)||'anon')+'/'+Date.now()+'.jpg';
-  return fetch(SB+'/storage/v1/object/media/'+path,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+s.access_token,'Content-Type':file.type||'image/jpeg','x-upsert':'false'},body:file}).then(function(r){
-   if(!r.ok)return r.text().then(function(t){throw new Error('رفع الصورة فشل ('+r.status+')')});
-   return path;
-  });
+  var uid=(s.user&&s.user.id)||'anon', ts=Date.now();
+  var paths=[uid+'/payproof-'+ts+'.jpg','payproof/'+uid+'/'+ts+'.jpg','proofs/'+ts+'_'+Math.random().toString(36).slice(2)+'.jpg'];
+  var errBody='';
+  function attempt(i){
+   if(i>=paths.length)throw new Error(errBody||'رفع الصورة فشل');
+   var path=paths[i];
+   return fetch(SB+'/storage/v1/object/media/'+path,{method:'POST',headers:{apikey:KEY,Authorization:'Bearer '+s.access_token,'Content-Type':file.type||'image/jpeg','x-upsert':'false'},body:file}).then(function(r){
+    if(r.ok)return path;
+    return r.text().then(function(t){
+     errBody='رفع الصورة فشل ('+r.status+') '+String(t||'').slice(0,120);
+     return attempt(i+1);
+    });
+   });
+  }
+  return Promise.resolve().then(function(){return attempt(0)});
  }
  function submit(ov){
   if(busy)return;
