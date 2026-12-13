@@ -865,7 +865,7 @@ function payOptsNow(){var s=ST.set||{},ok=creditOk();var o=[];
  return o}
 function paySec(){var s=ST.set||{},ok=creditOk(),rem=remain(),tot=cartTotal(),over=ok&&tot>rem;var opts=payOptsNow();
  if(!opts.some(function(o){return o.v===ST.pay})||(ST.pay==='credit'&&over)){ST.pay=opts[0].v;ST.payto='';ST.proof=''}
- var h='<label class="lbl">طريقة الدفع</label><div class="opts">'+opts.map(function(o){return '<button data-a="pay" data-v="'+o.v+'" '+(o.v==='credit'&&over?'disabled style="opacity:.45"':'')+' class="'+(ST.pay===o.v?'on':'')+'">'+o.t+'</button>'}).join('')+'</div>';
+ var h='<label class="lbl">طريقة الدفع</label><div class="opts">'+opts.map(function(o){return '<button data-a="pay" data-v="'+o.v+'" '+(o.v==='credit'&&over?'disabled title="'+esc('الطلب '+money(tot)+' أكبر من المتاح لك آجل '+money(Math.max(0,rem)))+'" style="opacity:.45"':'')+' class="'+(ST.pay===o.v?'on':'')+'">'+o.t+'</button>'}).join('')+'</div>';
  if(ST.pay==='vf'||ST.pay==='ip'){
   var nums=(ST.pay==='vf'?(s.pay_vf_numbers||[]):(s.pay_ip_numbers||[])),accts=(ST.pay==='ip'?(s.pay_ip_accounts||[]):[]);
   if(nums.length||accts.length){
@@ -875,7 +875,7 @@ function paySec(){var s=ST.set||{},ok=creditOk(),rem=remain(),tot=cartTotal(),ov
    h+='<div class="mut" style="margin-top:10px">بعد التحويل ارفع صورة إثبات التحويل (سكرين شوت):</div><label class="btn ghost" style="display:block;text-align:center;cursor:pointer;margin-top:6px">'+(ST.proof?'✓ الصورة اترفعت — اضغط لو عايز تغيّرها':'📷 اختار صورة التحويل')+'<input type="file" accept="image/*" data-proof="1" style="display:none"></label>'+(ST.uproof?'<div class="mut" style="margin-top:4px">جاري رفع الصورة…</div>':'');
   }
  }
- if(ok&&ST.pay==='credit')h+='<div class="mut" style="margin-top:8px">المتاح لك آجل: <b>'+money(Math.max(0,rem))+'</b> من '+money((ST.prof||{}).credit_limit)+(over?' <span style="color:#c0262d">— الطلب أكبر من المتاح، ادفع كاش أو قلل الطلب</span>':'')+'</div>';
+ if(ok&&(ST.pay==='credit'||over))h+='<div class="mut" style="margin-top:8px">المتاح لك آجل: <b>'+money(Math.max(0,rem))+'</b> من '+money((ST.prof||{}).credit_limit)+(over?' <span style="color:#c0262d">— الطلب أكبر من المتاح، ادفع كاش أو قلل الطلب</span>':'')+'</div>';
  else if(!ok)h+='<div class="mut" style="margin-top:8px">'+((ST.set||{}).credit_enabled===false?'الدفع الآجل متوقف مؤقتًا من الإدارة.':'الدفع الآجل غير مفعّل لحسابك. كلم الإدارة لتفعيله.')+'</div>';
  return h}
 var vSheetP2=vSheet;vSheet=function(){var h=vSheetP2();if(!h)return h;
