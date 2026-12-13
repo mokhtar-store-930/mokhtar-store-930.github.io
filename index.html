@@ -1039,7 +1039,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
  function submit(ov){
   if(busy)return;
   var s=sess();if(!s){say('سجّل دخول الأول');return}
-  var amt=Number((document.getElementById('payAmt')||{}).value)||0;
+  var _pv=(document.getElementById('payAmt')||{}).value;var amt=(window.__NUMP?window.__NUMP(_pv):(Number(_pv)||0));
   if(!(amt>0)){say('اكتب مبلغ صحيح');return}
   var method=(document.getElementById('payM')||{}).value||'vf';
   var ref=((document.getElementById('payRef')||{}).value||'').trim();
@@ -1293,4 +1293,22 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 }catch(e){}})();
 </script>
 
+
+<script id="nump70">
+/* 70: محلل أرقام واحد في تطبيق العميل — بيفهم ٢٫٥ و١٢٣ و2,5 */
+(function(){try{
+ if(window.__NUMP)return;
+ window.__NUMP=function(v){
+  var t=String(v==null?'':v).trim();
+  t=t.replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-1632)});
+  t=t.replace(/[\u06F0-\u06F9]/g,function(c){return String(c.charCodeAt(0)-1776)});
+  t=t.replace(/\u066B/g,'.').replace(/\u066C/g,'').replace(/\u060C/g,',');
+  if(t.indexOf(',')>=0&&t.indexOf('.')>=0)t=t.replace(/,/g,'');
+  else t=t.replace(/,/g,'.');
+  t=t.replace(/[^\d.\-]/g,'');
+  var n=Number(t);if(!isFinite(n))n=0;
+  return Math.round(n*1000)/1000;
+ };
+}catch(e){}})();
+</script>
 </body></html>
