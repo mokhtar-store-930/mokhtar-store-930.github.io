@@ -12043,24 +12043,51 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
 }catch(e){}})();
 </script>
 <script id="loaderr239">
+/* 374: شريط مشاكل التحميل — مبيتمسحش لوحده، بياخد أكتر من رسالة، وكل شاشة ليها رسايلها */
 (function(){try{
- if(window.__ERRB239)return;window.__ERRB239=1;
- var last239='';
+ if(window.__ERRB374)return;window.__ERRB374=1;
+ var MSG={},CUR='',LASTPAINT=0;
+ function esc374(x){return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+ function key(){
+  try{var st=window.__MK_ST||window.ST||{};var t=st.tab||'?';var s=(st.sub!==undefined&&st.sub!==null)?String(st.sub):'';return t+'/'+s}catch(e){return '?'}
+ }
+ function list(){return MSG[CUR]||(MSG[CUR]=[])}
+ function add(m){
+  if(!m)return;
+  CUR=key();
+  var L=list();for(var i=0;i<L.length;i++)if(L[i].m===m){L[i].at=Date.now();paint();return}
+  L.push({m:String(m),at:Date.now()});
+  if(L.length>15)L.splice(0,L.length-15);
+  paint();
+ }
+ function clearScreen(){CUR=key();MSG[CUR]=[];paint()}
+ try{
+  Object.defineProperty(window,'__LOADERR',{
+   configurable:true,
+   get:function(){try{var L=MSG[CUR]||[];return L.map(function(x){return x.m}).join(' • ')}catch(e){return ''}},
+   set:function(v){try{if(v===''||v===null||v===undefined)clearScreen();else add(String(v))}catch(e){}}
+  });
+ }catch(e){}
+ window.__ERRCLR374=clearScreen;
+ window.__ERRADD374=add;
+ window.__ERRCNT374=function(){try{return (MSG[CUR]||[]).length}catch(e){return 0}};
  function paint(){
   try{
-   var m=window.__LOADERR||'';var box=document.getElementById('loaderr239');
-   if(!m){if(box)box.remove();last239='';return}
-   if(m!==last239){
-    last239=m;
-    if(window.__ERRT){try{clearTimeout(window.__ERRT)}catch(e){}}
-    window.__ERRT=setTimeout(function(){window.__ERRT=null;if(window.__LOADERR===m)window.__LOADERR='';try{paint()}catch(e){}},20000);
-   }
-   var t=m+' — اضغط تحديث وجرّب تاني';
-   if(!box){box=document.createElement('div');box.id='loaderr239';box.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;z-index:99999;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:10px;padding:10px 14px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.18)';box.textContent=t;document.body.appendChild(box);return}
-   if(box.textContent!==t)box.textContent=t;
+   CUR=key();
+   var L=MSG[CUR]||[];
+   var box=document.getElementById('loaderr239');
+   if(!L.length){if(box)box.remove();return}
+   var head=(L.length===1)?'مشكلة في التحميل':('مشاكل في التحميل: '+L.length);
+   var rows='',start=Math.max(0,L.length-4);
+   if(L.length>4)rows+='<div style="margin-top:4px">• … و'+(L.length-4)+' كمان</div>';
+   for(var i=start;i<L.length;i++)rows+='<div style="margin-top:4px">• '+esc374(L[i].m)+'</div>';
+   var t='<div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1"><b>'+esc374(head)+'</b>'+rows+'<div style="margin-top:6px;font-size:12px;opacity:.85">اضغط تحديث وجرّب تاني.</div></div><button type="button" id="loaderr239x" style="background:none;border:1px solid #b91c1c;color:#b91c1c;border-radius:8px;padding:2px 8px;font-size:13px;cursor:pointer;white-space:nowrap">إخفاء</button></div>';
+   if(!box){box=document.createElement('div');box.id='loaderr239';box.style.cssText='position:fixed;bottom:12px;left:12px;right:12px;z-index:99999;background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5;border-radius:10px;padding:10px 14px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.18)';document.body.appendChild(box)}
+   if(box.__h!==t){box.__h=t;box.innerHTML=t;var b=box.querySelector('#loaderr239x');if(b)b.onclick=function(){window.__ERRCLR374()}}
   }catch(e){}
  }
- setTimeout(paint,400);setInterval(paint,3000);
+ setTimeout(paint,250);setInterval(paint,1200);
+ try{new MutationObserver(function(){paint()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 }catch(e){}})();
 </script>
 <script id="loopguard252">
