@@ -902,12 +902,13 @@ X.veBox=function(){var v=X.vedit||{};var p=(X.pays||[]).filter(function(x){retur
   +'<label class="lbl">التاريخ</label><input id="ve_d" type="date" value="'+esc(String(p.d||'').slice(0,10))+'">'
   +'<label class="lbl">ملاحظة</label><input id="ve_note" value="'+esc(p.note||'')+'">'
   +(ST.err?'<div class="err">'+esc(ST.err)+'</div>':'')
-  +'<div class="row" style="gap:6px;margin-top:8px"><button class="btn am" data-a="xvsave" data-id="'+esc(String(p.id||''))+'" '+(ST.busy?'disabled':'')+'>حفظ التعديل</button><button class="btn ghost" data-a="xvcancel">إلغاء</button></div></div>';
+  +'<div class="row" style="gap:6px;margin-top:8px"><button class="btn am" data-a="xvsave" data-id="'+esc(String(p.id||''))+'" '+(ST.busy?'disabled':'')+'>حفظ التعديل</button><button class="btn ghost" data-a="xvcancel">رجوع</button></div></div>';
 };
 var XM={xvedit:function(d){X.vedit={id:d.id};ST.err='';render()},
  xvcxl:function(d){var id=+d.id;if(!id)return;
-  var why=window.prompt('سبب إلغاء السند؟ (مطلوب — بيتسجل في سجل التلاعب)','');
-  if(why===null)return;
+  var why=null;
+  try{why=window.prompt('سبب إلغاء السند؟ (مطلوب — بيتسجل في سجل التلاعب)','')}catch(e){why=null}
+  if(why===null||why===undefined){ST.err='لازم تكتب سبب الإلغاء — اضغط «إلغاء السند» تاني واكتب السبب (3 حروف على الأقل)';return render()}
   why=String(why||'').trim();
   if(why.length<3){ST.err='اكتب سبب الإلغاء';return render()}
   ST.busy=true;ST.err='';render();
