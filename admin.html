@@ -4687,8 +4687,9 @@ window.__WHT.search=function(v){T.q=v;paint();var i=document.getElementById('tr_
   T.q='';T.stkFrom=null;T.stk=null;paint();
  };
  function tot2(i){var it=T.items[i];if(!it)return;var el=document.getElementById('tr_tot_'+i);if(el)el.textContent=tot(it)+' قطعة'}
- window.__WHT.qc=function(i,v){var n=parseInt(v,10);T.items[i].c=n>0?n:0;T.err='';tot2(i)};
- window.__WHT.qp=function(i,v){var n=parseInt(v,10);T.items[i].p=n>0?n:0;T.err='';tot2(i)};
+ function qnum360(v){var t=String(v==null?'':v).trim();if(t.indexOf(',')>=0&&t.indexOf('.')>=0)t=t.replace(/,/g,'');else t=t.replace(/,/g,'.');t=t.replace(/[^\d.\-]/g,'');var n=Number(t);if(!isFinite(n))n=0;n=Math.round(n*1000)/1000;return n>0?n:0}
+ window.__WHT.qc=function(i,v){T.items[i].c=qnum360(v);T.err='';tot2(i)};
+ window.__WHT.qp=function(i,v){T.items[i].p=qnum360(v);T.err='';tot2(i)};
  window.__WHT.del=function(i){T.items.splice(i,1);paint()};
  window.__WHT.save=function(){
   if(T.busy)return;
