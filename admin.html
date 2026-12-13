@@ -12810,4 +12810,16 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
 }catch(e){}})();
 </script>
 
+
+<script id="logkeep356">(function(){try{
+ if(window.__LOGKEEP356)return;window.__LOGKEEP356=1;
+ var mem={},busy=false;
+ document.addEventListener('input',function(e){var t=e.target;if(t&&(t.id==='a_email'||t.id==='a_pass'))mem[t.id]=t.value;},true);
+ document.addEventListener('change',function(e){var t=e.target;if(t&&(t.id==='a_email'||t.id==='a_pass'))mem[t.id]=t.value;},true);
+ function restore(){try{if(window.ST&&ST.sess){mem={};return}}catch(e){}
+  ['a_email','a_pass'].forEach(function(i){var e=document.getElementById(i);if(e&&!e.value&&mem[i])e.value=mem[i];});}
+ window.__logKeepRestore=restore;
+ var mo=new MutationObserver(function(){if(busy)return;busy=true;try{restore()}catch(e){}setTimeout(function(){busy=false},0);});
+ try{mo.observe(document.body,{childList:true,subtree:true})}catch(e){}
+}catch(e){}})();</script>
 </body></html>
