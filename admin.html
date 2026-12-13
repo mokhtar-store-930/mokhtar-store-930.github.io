@@ -10033,12 +10033,12 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       var key = DSC.per + '|' + DSC.user;
       DSC.key = key;
       Promise.all([
-        rpc('admin_draft_discards', { p_from: r[0], p_to: r[1], p_user: (DSC.user && DSC.user !== '__none') ? DSC.user : null }),
+        rpc('admin_draft_discards', { p_from: r[0], p_to: r[1], p_user: (DSC.user && DSC.user !== '__none') ? DSC.user : null, p_limit: 501 }),
         rpc('draft_discard_users', {}).catch(function () { return DSC.users; })
       ]).then(function (v) {
         DSC.busy = false;
         if (DSC.key !== key) { DSC.rows = null; return safeRender(); }
-        DSC.rows = Array.isArray(v[0]) ? v[0] : []; if (DSC.user === '__none') DSC.rows = DSC.rows.filter(function (x) { return !x.user_id }); DSC.users = Array.isArray(v[1]) ? v[1] : [];
+        DSC.rows = Array.isArray(v[0]) ? v[0] : []; if (DSC.user === '__none') DSC.rows = DSC.rows.filter(function (x) { return !x.user_id }); if (DSC.rows.length > 500) { DSC.rows = DSC.rows.slice(0, 500); try { toast('فيه حركات أقدم من كده — ضيّق المدى أو اختار مستخدم معيّن') } catch (e) {} } DSC.users = Array.isArray(v[1]) ? v[1] : [];
         safeRender();
       }).catch(function (e) {
         DSC.busy = false; DSC.rows = [];
