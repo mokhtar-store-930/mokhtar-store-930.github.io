@@ -3380,6 +3380,18 @@ boot().then(function(){return lcBoot()}).then(render);(function(){try{if(window.
  }catch(e){}
 })();
 
+(function(){try{
+ if(window.__LOGKEEP354)return;window.__LOGKEEP354=1;
+ var ids=['a_phone','a_email','a_pass'],mem={};
+ var r0=render;
+ render=function(){
+  try{if(typeof ST!=='undefined'&&ST&&ST.sess)mem={}}catch(e){}
+  try{ids.forEach(function(i){var e=document.getElementById(i);if(e&&e.value)mem[i]=e.value;});}catch(e){}
+  var r=r0.apply(this,arguments);
+  try{ids.forEach(function(i){var e=document.getElementById(i);if(e&&!e.value&&mem[i]){e.value=mem[i];}});}catch(e){}
+  return r;
+ };
+}catch(e){}})();
 window.__MKREADY=1;
 })();
 </script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=70;
