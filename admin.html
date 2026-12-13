@@ -14772,4 +14772,27 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  },true);
 }catch(e){}})();
 </script>
+
+<script id="loginkeep322">
+(function(){
+ try{
+  if(window.__LKP322)return; window.__LKP322=1;
+  var K={};
+  document.addEventListener('input',function(e){
+   try{var t=e.target;if(t&&t.id&&(t.id==='a_email'||t.id==='a_pass'))K[t.id]=t.value;}catch(x){}
+  },true);
+  function restore(){
+   try{
+    var p=document.getElementById('a_pass');
+    var m=document.getElementById('a_email');
+    if(!p&&!m){K={};return;}
+    if(p&&K.a_pass&&p.value!==K.a_pass)p.value=K.a_pass;
+    if(m&&K.a_email&&!m.value)m.value=K.a_email;
+   }catch(x){}
+  }
+  try{var ob=new MutationObserver(function(){setTimeout(restore,0)});ob.observe(document.body,{childList:true,subtree:true});}catch(e){}
+  setInterval(restore,700);
+ }catch(e){}
+})();
+</script>
 </body></html>
