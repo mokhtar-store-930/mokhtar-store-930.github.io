@@ -674,7 +674,7 @@ function auth(mode){var f=ST.f,up=mode==='up';
   '<div class="fld">'+fi('pin')+'<input id="a_addr" placeholder="العنوان بالتفصيل (الشارع، علامة مميزة)" value="'+esc(f.addr||'')+'"></div>'+
   '<button type="button" class="locb '+(f.lat!=null?'set':'')+'" data-a="pickloc">'+fi('pin')+'<span>'+(f.lat!=null?'تم تحديد موقع المحل على الخريطة ✓ (تعديل)':'حدد موقع المحل على الخريطة (اختياري)')+'</span></button>'+
   '<div class="fld">'+fi('job')+'<select id="a_act"><option value="">النشاط</option>'+ACTS.map(function(a){return '<option'+(a===f.act?' selected':'')+'>'+a+'</option>'}).join('')+'</select></div>'+
-  '<div class="fld">'+fi('phone')+'<input id="a_phone" inputmode="tel" placeholder="رقم الهاتف" autocomplete="tel" dir="rtl" value="'+esc(f.phone||'')+'"></div>'):
+  '<div class="fld">'+fi('phone')+'<input id="a_phone" inputmode="tel" placeholder="رقم الهاتف" autocomplete="tel" dir="rtl" value=""></div>'):
   ('<div class="fld">'+fi('phone')+'<input id="a_phone" inputmode="tel" placeholder="رقم الهاتف" autocomplete="username" dir="rtl" value="'+esc(f.phone||'')+'"></div>');
  return '<div class="auth">'+head(up?'إنشاء حساب جديد':'أهلًا بعودتك')+'<div style="text-align:center;margin:-8px 0 10px"><span class="lgb" style="display:inline-block;background:var(--g1);border-radius:18px;padding:8px">'+LOGO+'</span></div>'+'<div class="box" style="margin-top:0;position:relative">'+tabs+body+pwField().replace('autocomplete="current-password"','autocomplete="'+(up?'new-password':'current-password')+'"')+
  (ST.err?'<div class="err">'+esc(ST.err)+'</div>':'')+(ST.msg?'<div class="ok">'+esc(ST.msg)+'</div>':'')+
