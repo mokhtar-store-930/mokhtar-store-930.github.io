@@ -7629,7 +7629,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         loadWhUsers();
         if (window.__WH && window.__WH.load) { window.__WH.load(); }
       } catch (e) {}
-    }, 500);
+    }, 2000);
     /* rep delivery: send the warehouse (falls back to the old call if the new function is not installed) */
     try {
       var rpcPrev = window.rpc || rpc;
@@ -7732,7 +7732,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         var C2 = window.__CNT, pg = document.querySelector('.app .page');
         if (pg) pg.classList.toggle('mkcntload', !!(C2 && C2.loading && pg.querySelector('[data-a="xapply"]')));
       } catch (e) {}
-    }, 250);
+    }, 2000);
     /* tamper log: invoices a cashier discarded before saving */
     var DSC = { rows: null, users: [], busy: false, err: '', per: '7', user: '' };
     function dscRange() {
