@@ -1000,7 +1000,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
  function check(){
   if(checked)return;var s=sess();if(!s)return;checked=true;
   post('my_payment_requests',{},s.access_token).then(function(){OFF=false}).catch(function(){OFF=true;var b=document.getElementById('payNowBtn');if(b)b.remove()});
-  post('my_statement',{},s.access_token).then(function(j){bal=Number(j&&j.balance)||0}).catch(function(){});
+  post('my_statement',{},s.access_token).then(function(j){bal=Number(j&&j.balance)||0;try{addBtn()}catch(e){}}).catch(function(){});
  }
  function css(){if(document.getElementById('payCss'))return;var st=document.createElement('style');st.id='payCss';
   st.textContent='#payOv{position:fixed;inset:0;background:#0008;z-index:9999;display:flex;align-items:flex-end}#paySh{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:16px;font-family:inherit;max-height:88vh;overflow:auto;direction:rtl}#paySh h3{margin:0 0 10px;font-size:17px}#paySh label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px;color:#334}#paySh input,#paySh select{width:100%;padding:11px;border:1px solid #d5d9e8;border-radius:10px;font-size:15px;font-family:inherit}#paySh .pb{width:100%;padding:13px;border:0;border-radius:12px;background:#1e2380;color:#fff;font-weight:800;font-size:15px;margin-top:14px}#paySh .pc{width:100%;padding:11px;border:0;background:transparent;color:#667;font-weight:700;margin-top:6px}';document.head.appendChild(st)}
@@ -1051,7 +1051,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   var s=sess();if(!s)return;
   var t=document.body.innerText||'';
   if(t.indexOf('كشف الحساب')<0)return;
-  if(t.indexOf('المبلغ المستحق عليك')<0)return;
+  if(!(Number(bal)>0))return;
   if(document.getElementById('payNowBtn'))return;
   var page=document.querySelector('.app .page');if(!page)return;
   var b=document.createElement('button');
