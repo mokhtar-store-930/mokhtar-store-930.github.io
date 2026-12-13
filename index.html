@@ -279,7 +279,7 @@ function api(path,o){o=o||{};var h={apikey:KEY,'Content-Type':'application/json'
  if(o.prefer)h.Prefer=o.prefer;
  return fetch(SB+path,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}
   if(!r.ok){var m=(j&&(j.message||j.msg||j.error_description||j.error))||('HTTP '+r.status);var e=new Error(m);e.status=r.status;e.code=j&&j.code;throw e}return j})})}
-function catFetch97(){var u2='/rest/v1/products_public_v2?select=*&order=cat,name',u1='/rest/v1/products_public?select=*&order=cat,name';return api(u2).catch(function(){return api(u2,{anon:true})}).catch(function(){return api(u1)}).catch(function(){return api(u1,{anon:true})})}
+var __catP57=null;function catFetch97(){if(__catP57)return __catP57;var u1='/rest/v1/products_public?select=*&order=cat,name';__catP57=api(u1).then(function(r){window.__CAT57=r;return r}).catch(function(){return api(u1,{anon:true}).then(function(r){window.__CAT57=r;return r})}).catch(function(){__catP57=null;return []});return __catP57}
 function tr0(m){m=String(m||'');
  if(/account_blocked/.test(m))return 'حسابك موقوف، كلم الإدارة';
  if(/credit_not_allowed/.test(m))return 'الشراء الآجل مش مفعّل لحسابك، اختار كاش أو كلم الإدارة';
@@ -1067,7 +1067,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
  function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
  function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
  function g(p){return fetch(SB+'/rest/v1/'+p,{headers:{apikey:KEY}}).then(function(r){return r.json()}).catch(function(){return null})}
- function gv97(p2,p1){return g(p2).then(function(r){if(Array.isArray(r))return r;return g(p1)})}
+ function gv97(p2,p1){if(window.__CAT57&&window.__CAT57.length)return Promise.resolve(window.__CAT57.map(function(x){return {id:x.id,name:x.name}}));return g(p1).then(function(r){if(Array.isArray(r))return r;return g(p2)})}
  function load(){
   if(loaded)return;loaded=true;
   Promise.all([g('offers_public?select=*'),gv97('products_public_v2?select=id,name','products_public?select=id,name')]).then(function(a){
@@ -1229,4 +1229,37 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   window.__SQ55=1;
 }catch(e){}})();
 </script>
+<script id="fix57-scan-guard">
+/* patch57: if the scanner never opens, say why instead of failing silently (works without touching the app object) */
+(function(){try{
+ if(window.__SCG57)return;window.__SCG57=1;
+ function say(t){
+  try{
+   var d=document.createElement('div');
+   d.textContent=t;
+   d.setAttribute('style','position:fixed;left:12px;right:12px;bottom:78px;z-index:99998;background:#0a0c26;color:#fff;padding:12px 14px;border-radius:14px;font:14px/1.6 Tahoma,Arial;text-align:center;box-shadow:0 6px 24px #0006');
+   document.body.appendChild(d);
+   setTimeout(function(){try{d.remove()}catch(e){}},5000);
+  }catch(e){}
+ }
+ document.addEventListener('click',function(ev){
+  try{
+   var t=ev.target;if(!t||!t.closest)return;
+   var b=t.closest('[data-a="scanq"]');
+   if(!b)return;
+   var before=!!document.getElementById('mkscan');
+   setTimeout(function(){
+    try{
+     if(document.getElementById('mkscan'))return;
+     if(before)return;
+     say('الماسح مش متاح على الجهاز ده — اكتب الباركود في خانة البحث');
+     var q=document.getElementById('q');
+     if(q){try{q.focus();if(q.select)q.select()}catch(e){}}
+    }catch(e){}
+   },450);
+  }catch(e){}
+ },true);
+}catch(e){}})();
+</script>
+
 </body></html>
