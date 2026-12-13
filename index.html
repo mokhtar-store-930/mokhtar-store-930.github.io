@@ -280,7 +280,7 @@ function api(path,o){o=o||{};var h={apikey:KEY,'Content-Type':'application/json'
  return fetch(SB+path,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}
   if(!r.ok){var m=(j&&(j.message||j.msg||j.error_description||j.error))||('HTTP '+r.status);var e=new Error(m);e.status=r.status;e.code=j&&j.code;throw e}return j})})}
 var __catP57=null;function catFetch97(){if(__catP57)return __catP57;var u1='/rest/v1/products_public?select=*&order=cat,name';__catP57=api(u1).then(function(r){window.__CAT57=r;return r}).catch(function(){return api(u1,{anon:true}).then(function(r){window.__CAT57=r;return r})}).catch(function(){__catP57=null;return []});return __catP57}
-function tr0(m){m=String(m||'');
+function tr0(m){m=String(m||'');if(/invalid_grant|invalid login credentials/i.test(m))return 'الإيميل أو كلمة السر غلط';
  if(/account_blocked/.test(m))return 'حسابك موقوف، كلم الإدارة';
  if(/credit_not_allowed/.test(m))return 'الشراء الآجل مش مفعّل لحسابك، اختار كاش أو كلم الإدارة';
  if(/credit_limit_exceeded/.test(m))return 'الطلب هيتخطى حد الائتمان بتاعك';
@@ -912,6 +912,19 @@ var vOrdersP2=vOrders;vOrders=function(){var h=vOrdersP2();if(!h||!ST.orders)ret
   var j=h.indexOf(needle,i);if(j<0)return;j+=needle.length;
   h=h.slice(0,j)+ln+h.slice(j)});
  return h};
+(function(){try{
+ if(window.__LOGKEEP68)return;window.__LOGKEEP68=1;
+ var ids=['a_phone','a_email','a_pass'],mem={};
+ var r0=render;
+ render=function(){
+  try{ids.forEach(function(i){var e=document.getElementById(i);if(e&&e.value)mem[i]=e.value;});}catch(e){}
+  var r=r0.apply(this,arguments);
+  try{ids.forEach(function(i){var e=document.getElementById(i);if(e&&!e.value&&mem[i]){e.value=mem[i];}});}catch(e){}
+  return r;
+ };
+ var a0=afterAuth;
+ afterAuth=function(){mem={};return a0.apply(this,arguments)};
+}catch(e){}})();
 window.__MKREADY=1;
 })();
 </script><script>(function(){var APP='customer';var APP_VER=71;
