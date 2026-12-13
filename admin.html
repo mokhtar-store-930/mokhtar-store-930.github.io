@@ -2662,9 +2662,9 @@ function vOrd0(){try{window.T253&&window.T253('vOrd0')}catch(e){}var f=['new','a
 function vProd(){try{if(window.__PWS&&!__PWS.rows)__PWS.loadAll()}catch(e){}var q=ST.q.trim();var pf=ST.pf||'';var _seen={};var l=ST.prods.filter(function(p){var _k=String(p.id);if(_seen[_k])return false;_seen[_k]=1;return(!q||p.name.indexOf(q)>=0||(p.barcode&&String(p.barcode).indexOf(q)>=0))&&pfOK(p,pf)});
  var MARG=(function(){var _s={};return ST.prods.filter(function(p){var k=String(p.id);if(_s[k])return false;_s[k]=1;return true})})().reduce(function(a,p){var st=Number(p.stock)||0,c=Number(p.cost)||0,pp=Number(p.piece_price)||0,cp=Number(p.carton_price)||0,per=Number(p.per)||1;var sp=pp>0?pp:(cp>0&&per>0?cp/per:0);a.val+=c*st;if(sp>0)a.sv+=sp*st;else if(st)a.nop++;if(sp>0&&c>0&&sp<c){a.below.n++;a.below.gap+=(c-sp)*st}return a},{val:0,sv:0,nop:0,below:{n:0,gap:0}});
  var val=MARG.val,sv=MARG.sv;
- var form=ST.edit?(function(p){return '<div class="sheet" data-a="closeedit"><div><h2 style="margin-top:0">'+(p.id?'تعديل صنف':'صنف جديد')+'</h2><label class="lbl" style="margin-top:0">الاسم</label><input id="e_name" value="'+esc(p.name)+'"><label class="lbl">القسم</label>'+(function(){var cats=[];(ST.prods||[]).forEach(function(x){if(x.cat&&cats.indexOf(x.cat)<0)cats.push(x.cat)});if(p.cat&&cats.indexOf(p.cat)<0)cats.push(p.cat);var nw=p._catsel==='__new';return '<select id="e_cat_sel" data-ch="ecatpick" style="margin-bottom:6px">'+cats.map(function(c){return '<option value="'+esc(c)+'" '+(!nw&&String(p.cat)===String(c)?'selected':'')+'>'+esc(c)+'</option>'}).join('')+'<option value="__new"'+(nw?' selected':'')+'>+ قسم جديد</option></select><input id="e_cat" value="'+esc(nw?'':p.cat)+'" placeholder="اكتب اسم القسم الجديد"'+(nw?'':' style="display:none"')+'>'})()+'<label class="lbl">وصف الصنف (اختياري - يظهر للعميل في صفحة الصنف)</label><textarea id="e_desc" rows="3">'+esc(p.description||'')+'</textarea><input type="hidden" id="e_pp" value="'+(p.piece_price||'')+'"><input type="hidden" id="e_cp" value="'+(p.carton_price||'')+'">'+(typeof WPBLOCK==='function'?WPBLOCK(p):'')+'<div class="row"><div class="sp"><label class="lbl">تكلفة القطعة</label><input id="e_cost" inputmode="decimal" value="'+(p.cost||'')+'"></div><input type="hidden" id="e_per" value="'+(p.per||1)+'"></div><label class="lbl">الباركود (اختياري)</label><div class="row" style="gap:6px"><input id="e_bc" dir="ltr" inputmode="numeric" data-ch="ebc" value="'+esc(p.barcode||'')+'"><button type="button" class="btn ghost" style="width:52px;padding:0" data-a="scan" data-t="e_bc" aria-label="مسح باركود">📷</button></div><div id="bcsug"></div><label class="lbl">صورة المنتج</label>'+upBlock('e_img','products',p.image_url||'')+'<label class="lbl"><input type="checkbox" id="e_feat" style="width:auto" '+(p.featured?'checked':'')+'> منتج مميز (يظهر في الرئيسية)</label><label class="lbl">حد الطلب (تنبيه نقص)</label><input id="e_min" inputmode="numeric" value="'+(p.min_stock||0)+'"><label class="lbl">تاريخ الصلاحية</label><input id="e_exp" type="date" value="'+esc(p.exp||'')+'">'+(p.id?'<label class="lbl">تعديل المخزون بالقطعة (+ أو -)</label><input id="e_adj" inputmode="decimal" placeholder="مثال: 24 أو -5 أو 0.4"><div class="mut">المخزون الحالي: '+((window.__WHOL201&&window.__WHOL201(p,p.stock))||(n(Math.round(Number(p.stock)||0))+' قطعة'))+'</div>'+(typeof WHBAL==='function'?WHBAL(p):'')+(typeof UNITSBLOCK==='function'?UNITSBLOCK(p):'')+'<label class="lbl">إضافة رصيد افتتاحي للمخزون (بالقطعة)</label><div class="row" style="gap:6px"><input id="e_ostock" class="sp" inputmode="decimal" placeholder="مثال: 24 أو 0.4"><button type="button" class="btn ghost" style="width:auto;padding:8px 14px" data-a="setostock" data-id="'+p.id+'">إضافة</button></div><div class="mut">بتتسجل في سجل حركات المخزون كرصيد افتتاحي وممكن تتكرر.</div>':'<label class="lbl">رصيد افتتاحي للمخزون بالقطعة</label><input id="e_stock" inputmode="numeric" value="'+(p.stock_open!=null?esc(String(p.stock_open)):'0')+'">'+(function(){try{var ws=((window.__WH||{}).list)||[];if(ws.length<2||typeof window.__WHOPTS!=='function')return '';return '<div class="row" style="gap:6px;margin-top:6px"><span class="mut" style="font-size:12px;white-space:nowrap">المخزن</span><select id="e_stock_wh" style="margin:0;flex:1">'+window.__WHOPTS(p.stock_wh)+'</select></div>'}catch(e){return ''}})()+(typeof UNITSBLOCK==='function'?UNITSBLOCK(p):''))+(ST.err?'<div class="err">'+esc(ST.err)+'</div>':'')+'<br><button class="btn" data-a="saveprod">حفظ</button></div></div>'})(ST.edit):'';
+ var form=ST.edit?(function(p){return '<div class="sheet" data-a="closeedit"><div><h2 style="margin-top:0">'+(p.id?'تعديل صنف':'صنف جديد')+'</h2>'+(p.id?('<div class="box" style="margin:8px 0;border:1px solid '+(p.active===false?'#f0c9c9':'#cfe8d8')+';background:'+(p.active===false?'#fdf3f3':'#f4fbf7')+'"><div class="row"><b class="sp">'+(p.active===false?'الصنف موقوف':'الصنف شغال')+'</b><button type="button" class="btn '+(p.active===false?'am':'ghost')+'" style="width:auto;padding:8px 14px;white-space:nowrap" data-a="ptoggle" data-id="'+p.id+'">'+(p.active===false?'تشغيل الصنف':'إيقاف الصنف')+'</button></div><div class="mut" style="font-size:12px;margin-top:4px">'+(p.active===false?'مش ظاهر في المتجر ولا في البيع، ولسه في التقارير.':'ظاهر في المتجر والبيع. الإيقاف بيخفيه من الاتنين ويسيبه في التقارير.')+'</div></div>'):'')+'<label class="lbl" style="margin-top:0">الاسم</label><input id="e_name" value="'+esc(p.name)+'"><label class="lbl">القسم</label>'+(function(){var cats=[];(ST.prods||[]).forEach(function(x){if(x.cat&&cats.indexOf(x.cat)<0)cats.push(x.cat)});if(p.cat&&cats.indexOf(p.cat)<0)cats.push(p.cat);var nw=p._catsel==='__new';return '<select id="e_cat_sel" data-ch="ecatpick" style="margin-bottom:6px">'+cats.map(function(c){return '<option value="'+esc(c)+'" '+(!nw&&String(p.cat)===String(c)?'selected':'')+'>'+esc(c)+'</option>'}).join('')+'<option value="__new"'+(nw?' selected':'')+'>+ قسم جديد</option></select><input id="e_cat" value="'+esc(nw?'':p.cat)+'" placeholder="اكتب اسم القسم الجديد"'+(nw?'':' style="display:none"')+'>'})()+'<label class="lbl">وصف الصنف (اختياري - يظهر للعميل في صفحة الصنف)</label><textarea id="e_desc" rows="3">'+esc(p.description||'')+'</textarea><input type="hidden" id="e_pp" value="'+(p.piece_price||'')+'"><input type="hidden" id="e_cp" value="'+(p.carton_price||'')+'">'+(typeof WPBLOCK==='function'?WPBLOCK(p):'')+'<div class="row"><div class="sp"><label class="lbl">تكلفة القطعة</label><input id="e_cost" inputmode="decimal" value="'+(p.cost||'')+'"></div><input type="hidden" id="e_per" value="'+(p.per||1)+'"></div><label class="lbl">الباركود (اختياري)</label><div class="row" style="gap:6px"><input id="e_bc" dir="ltr" inputmode="numeric" data-ch="ebc" value="'+esc(p.barcode||'')+'"><button type="button" class="btn ghost" style="width:52px;padding:0" data-a="scan" data-t="e_bc" aria-label="مسح باركود">📷</button></div><div id="bcsug"></div><label class="lbl">صورة المنتج</label>'+upBlock('e_img','products',p.image_url||'')+'<label class="lbl"><input type="checkbox" id="e_feat" style="width:auto" '+(p.featured?'checked':'')+'> منتج مميز (يظهر في الرئيسية)</label><label class="lbl">حد الطلب (تنبيه نقص)</label><input id="e_min" inputmode="numeric" value="'+(p.min_stock||0)+'"><label class="lbl">تاريخ الصلاحية</label><input id="e_exp" type="date" value="'+esc(p.exp||'')+'">'+(p.id?'<label class="lbl">تعديل المخزون بالقطعة (+ أو -)</label><input id="e_adj" inputmode="decimal" placeholder="مثال: 24 أو -5 أو 0.4"><div class="mut">المخزون الحالي: '+((window.__WHOL201&&window.__WHOL201(p,p.stock))||(n(Math.round(Number(p.stock)||0))+' قطعة'))+'</div>'+(typeof WHBAL==='function'?WHBAL(p):'')+(typeof UNITSBLOCK==='function'?UNITSBLOCK(p):'')+'<label class="lbl">إضافة رصيد افتتاحي للمخزون (بالقطعة)</label><div class="row" style="gap:6px"><input id="e_ostock" class="sp" inputmode="decimal" placeholder="مثال: 24 أو 0.4"><button type="button" class="btn ghost" style="width:auto;padding:8px 14px" data-a="setostock" data-id="'+p.id+'">إضافة</button></div><div class="mut">بتتسجل في سجل حركات المخزون كرصيد افتتاحي وممكن تتكرر.</div>':'<label class="lbl">رصيد افتتاحي للمخزون بالقطعة</label><input id="e_stock" inputmode="numeric" value="'+(p.stock_open!=null?esc(String(p.stock_open)):'0')+'">'+(function(){try{var ws=((window.__WH||{}).list)||[];if(ws.length<2||typeof window.__WHOPTS!=='function')return '';return '<div class="row" style="gap:6px;margin-top:6px"><span class="mut" style="font-size:12px;white-space:nowrap">المخزن</span><select id="e_stock_wh" style="margin:0;flex:1">'+window.__WHOPTS(p.stock_wh)+'</select></div>'}catch(e){return ''}})()+(typeof UNITSBLOCK==='function'?UNITSBLOCK(p):''))+(ST.err?'<div class="err">'+esc(ST.err)+'</div>':'')+'<br><button class="btn" data-a="saveprod">حفظ</button></div></div>'})(ST.edit):'';
  return '<div class="page"><div class="box"><div class="row"><span class="sp">قيمة المخزون بالتكلفة</span><b>'+n(val)+' ج</b></div><div class="row"><span class="sp">قيمته بسعر البيع</span><b>'+n(sv)+' ج</b></div><div class="row"><span class="sp">فرق تقييم المخزون (سعر البيع − التكلفة)'+(MARG.nop?' (من غير '+MARG.nop+' صنف مش متسعر)':'')+'</span><b>'+n(sv-val)+' ج</b></div><div class="row mut"><span class="sp">منها أصناف سعر بيعها أقل من التكلفة</span><b>'+n(MARG.below.n)+' صنف • '+n(MARG.below.gap)+' ج</b></div></div><div class="row" style="margin-bottom:12px"><input id="pq" placeholder="بحث بالاسم أو الباركود" value="'+esc(ST.q)+'"><button type="button" class="btn ghost" style="width:52px;padding:0" data-a="scan" data-t="pq" aria-label="مسح باركود">📷</button><button class="btn am" style="width:130px" data-a="newprod">+ صنف</button></div>'+pfChips()+
- productPage78(l).map(function(p){var low=p.stock<=p.min_stock;return '<div class="box" data-a="editprod" data-id="'+p.id+'"><div class="row"><b class="sp">'+esc(p.name)+'</b><span class="st '+(p.stock<=0?'s-cancelled':low?'s-new':'s-delivered')+'">'+((window.__WHOL201&&window.__WHOL201(p,p.stock))||(n(Math.round(Number(p.stock)||0))+' قطعة'))+'</span><button class="pill" style="background:#1e2380;border:0" data-a="xcard" data-id="'+p.id+'">📄 كارت</button></div>'+(typeof WPLINE==='function'?WPLINE(p):'')+'<div class="mut">'+esc(p.cat)+' • قطعة '+n(p.piece_price)+' • كرتونة '+n(p.carton_price)+' • تكلفة '+n(p.cost)+'</div>'+(window.__UC84?window.__UC84.warn(p).map(function(w){return '<div style="color:#b45309;font-size:11.5px;font-weight:700;margin-top:4px">⚠️ '+esc(w)+'</div>'}).join(''):'')+'</div>'+((typeof can53==='function'&&can53('stock.adjust'))?'<div class="row" style="gap:6px;margin:-4px 0 12px"><input class="sp" inputmode="numeric" placeholder="الكمية الفعلية (قطعة)" data-adjq="'+p.id+'"><button class="btn ghost" style="width:auto;padding:8px 14px" data-a="xadjprod" data-id="'+p.id+'">تسوية</button>'+((typeof can53==='function'&&can53('products.manage'))?'<button class="pill" style="background:#fee2e2;border:0;color:#b91c1c" data-a="xdelprod" data-id="'+p.id+'">حذف الصنف</button>':'')+'</div>':'')}).join('')+(l.length?'':'<div class="empty">مفيش أصناف مطابقة</div>')+productMore78(l)+form+((typeof LOSSPICK!=='undefined'&&LOSSPICK)?vLossSheet():'')+'</div>'}
+ productPage78(l).map(function(p){var low=p.stock<=p.min_stock;return '<div class="box" data-a="editprod" data-id="'+p.id+'"><div class="row"><b class="sp">'+esc(p.name)+'</b>'+(p.active===false?'<span class="st s-cancelled" style="margin-inline-start:6px">موقوف</span>':'')+'<span class="st '+(p.stock<=0?'s-cancelled':low?'s-new':'s-delivered')+'">'+((window.__WHOL201&&window.__WHOL201(p,p.stock))||(n(Math.round(Number(p.stock)||0))+' قطعة'))+'</span><button class="pill" style="background:#1e2380;border:0" data-a="xcard" data-id="'+p.id+'">📄 كارت</button></div>'+(typeof WPLINE==='function'?WPLINE(p):'')+'<div class="mut">'+esc(p.cat)+' • قطعة '+n(p.piece_price)+' • كرتونة '+n(p.carton_price)+' • تكلفة '+n(p.cost)+'</div>'+(window.__UC84?window.__UC84.warn(p).map(function(w){return '<div style="color:#b45309;font-size:11.5px;font-weight:700;margin-top:4px">⚠️ '+esc(w)+'</div>'}).join(''):'')+'</div>'+((typeof can53==='function'&&can53('stock.adjust'))?'<div class="row" style="gap:6px;margin:-4px 0 12px"><input class="sp" inputmode="numeric" placeholder="الكمية الفعلية (قطعة)" data-adjq="'+p.id+'"><button class="btn ghost" style="width:auto;padding:8px 14px" data-a="xadjprod" data-id="'+p.id+'">تسوية</button>'+((typeof can53==='function'&&can53('products.manage'))?'<button class="pill" style="background:#fee2e2;border:0;color:#b91c1c" data-a="xdelprod" data-id="'+p.id+'">حذف الصنف</button>':'')+'</div>':'')}).join('')+(l.length?'':'<div class="empty">مفيش أصناف مطابقة</div>')+productMore78(l)+form+((typeof LOSSPICK!=='undefined'&&LOSSPICK)?vLossSheet():'')+'</div>'}
 function ledger(c){return ST.custs.filter(function(x){return x.id===c.ledger_id})[0]}
 function vCust(){try{window.T253&&window.T253('vCust')}catch(e){}var q=(ST.cuq||'').trim().toLowerCase();var debt=ST.custs.reduce(function(t,c){return t+Number(c.balance||0)},0);var e=ST.ecu;
  var unl=ST.cacc.filter(function(c){return !c.ledger_id});
@@ -2672,7 +2672,7 @@ function vCust(){try{window.T253&&window.T253('vCust')}catch(e){}var q=(ST.cuq||
  /* فحص ٢٢: القائمة تعرض كل العملاء — التنبيه على تكرار الموبايل بيحصل وقت الإضافة */
  var l=rows.filter(function(r){return!q||srch(r.name,q)||dmatch(r.phone,q)||dmatch(String(r.lid||''),q)});
  var form=e?'<div class="sheet" data-a="closecu"><div><h2 style="margin-top:0">'+(e.lid||e.pid?'بيانات العميل':'عميل جديد')+'</h2>'+custInfo(e)+'<label class="lbl" style="margin-top:0">الاسم</label><input id="u_name" value="'+esc(e.name)+'"><label class="lbl">الموبايل</label><input id="u_phone" inputmode="tel" value="'+esc(e.phone)+'"><label class="lbl">الإيميل (اختياري - لربط حسابه لما يسجل)</label><input id="u_email" dir="ltr" value="'+esc(e.email)+'"><label class="lbl">العنوان</label><input id="u_addr" value="'+esc(e.addr)+'"><label class="lbl"><input type="checkbox" id="u_allow" style="width:auto" '+(e.credit_allowed?'checked':'')+'> السماح بالشراء الآجل</label><label class="lbl">حد الآجل (جنيه)</label><input id="u_lim" inputmode="decimal" value="'+(e.credit_limit||0)+'"><label class="lbl">ملاحظات</label><input id="u_notes" value="'+esc(e.notes||'')+'"><label class="lbl">رصيد افتتاحي جديد (اختياري)</label><input id="u_open" inputmode="decimal" placeholder="موجب = على العميل • سالب = لصالحه"><div class="mut" style="margin-top:-4px">'+(e.ob!=null?'إجمالي الافتتاحي الحالي: '+n(e.ob)+' ج • ':'')+'كل إضافة بتتسجل لوحدها وبتتجمع على الإجمالي.</div><label class="lbl"><input type="checkbox" id="u_blk" style="width:auto" '+(e.blocked?'checked':'')+'> إيقاف الحساب (منع الطلبات)</label>'+(e.lid||e.pid?'':'<div class="mut" style="margin-top:6px">لو العميل سجّل لاحقًا بنفس الموبايل أو الإيميل، حسابه هيتربط تلقائي بالرصيد ده.</div>')+(ST.err?'<div class="err">'+esc(ST.err)+'</div>':'')+'<br><button class="btn" data-a="savecu">حفظ</button><button class="btn ghost" style="margin-top:8px" data-a="closecu">إلغاء</button>'+(e.pid&&!e.lid?'<div class="hr"></div><button class="btn ghost" style="margin-top:8px" data-a="linkled77">ربط بحساب الدفتر</button><div id="linkled77box"></div>':'')+(e.lid&&(ST.cacc||[]).some(function(c){return c&&!c.ledger_id})?'<div class="hr"></div><button class="btn ghost" style="margin-top:8px" data-a="linkapp78">ربط بحساب التطبيق</button><div id="linkled77box"></div>':'')+(e.lid?'<br><button class="btn ghost" style="margin-top:8px" data-a="cudel30" data-id="'+e.lid+'">حذف العميل</button>':'')+(has('accounts')&&(e.lid||e.pid)?'<div class="hr"></div><label class="lbl" style="margin-top:0">تسجيل دفعة مستلمة من العميل</label><input id="u_pay" inputmode="decimal" placeholder="المبلغ"><br><br><button class="btn am" data-a="collect">تسجيل الدفعة</button>':'')+'</div></div>':'';
- return '<div class="page"><div class="row"><div class="box sp" style="margin:0 0 0 8px"><small class="mut">إجمالي ديون العملاء</small><div class="total">'+n(debt)+' ج</div></div><button class="btn ghost" style="width:auto;padding:14px 18px" data-a="cuprint">🖨️ طباعة القائمة</button><button class="btn am" style="width:auto;padding:14px 18px" data-a="newcu">+ عميل</button></div><input id="cuq" placeholder="ابحث بالاسم أو الموبايل" value="'+esc(ST.cuq||'')+'" style="margin:12px 0"><h2>العملاء ('+l.length+')</h2>'+(((function(){var _a=(ST.custs||[]).concat(unl||[]),_k={},_d=0;_a.forEach(function(c){var _p=String(c.phone||'').replace(/\D/g,'');var _n2=String(c.name||'').trim().toLowerCase();var _kk=_p?('p:'+_p):('n:'+_n2);if(_k[_kk]){_d++}else{_k[_kk]=1}});window.__CUPDUP={rows:_a.length,dup:_d};return _d>0})())?'<div class="mut" style="font-size:12px;margin:-4px 0 8px">'+n((window.__CUPDUP||{}).rows||0)+' صف في القاعدة، فيهم '+n((window.__CUPDUP||{}).dup||0)+' مكرر بنفس الموبايل أو الاسم — بيتحسبوا عميل واحد</div>':'')+(l.map(function(c){return '<div class="box" data-a="editcu" data-lid="'+(c.lid||'')+'" data-pid="'+(c.pid||'')+'"><div class="row"><b class="sp">'+esc(c.name||'بدون اسم')+'</b>'+(c.blocked?'<span class="st s-cancelled">موقوف</span>':'')+'<b style="color:'+(c.balance>0?'#b91c1c':'#1e2380')+'">'+n(c.balance)+' ج</b></div><div class="mut">'+esc(c.phone)+(c.addr?' • '+esc(c.addr):'')+'</div><div style="margin-top:6px">'+(c.claimed?'<span class="st s-delivered">مسجل بالتطبيق</span> ':'<span class="st s-new">مضاف يدويًا</span> ')+(c.credit_allowed&&c.credit_limit>0?'<span class="st s-approved">آجل حتى '+n(c.credit_limit)+'</span>':'<span class="st s-cancelled">كاش فقط</span>')+(c.lid?' <button class="pill" style="background:#1e2380;border:0" data-a="xstm" data-k="c" data-id="'+c.lid+'">📒 كشف حساب</button>':'')+'</div></div>'}).join('')||('<div class="empty">'+((String(ST.cuq||'').trim())?'مفيش نتائج مطابقة للبحث':'لسه مفيش عملاء')+'</div>'))+form+'</div>'}
+ return '<div class="page"><div class="row"><div class="box sp" style="margin:0 0 0 8px"><small class="mut">إجمالي ديون العملاء</small><div class="total">'+n(debt)+' ج</div></div><button class="btn ghost" style="width:auto;padding:14px 18px" data-a="cuprint">🖨️ طباعة القائمة</button><button class="btn ghost" style="width:auto;padding:14px 18px" data-a="dupopen">🧩 دمج المكررين</button><button class="btn am" style="width:auto;padding:14px 18px" data-a="newcu">+ عميل</button></div><input id="cuq" placeholder="ابحث بالاسم أو الموبايل" value="'+esc(ST.cuq||'')+'" style="margin:12px 0"><h2>العملاء ('+l.length+')</h2>'+(((function(){var _a=(ST.custs||[]).concat(unl||[]),_k={},_d=0;_a.forEach(function(c){var _p=String(c.phone||'').replace(/\D/g,'');var _n2=String(c.name||'').trim().toLowerCase();var _kk=_p?('p:'+_p):('n:'+_n2);if(_k[_kk]){_d++}else{_k[_kk]=1}});window.__CUPDUP={rows:_a.length,dup:_d};return _d>0})())?'<div class="mut" style="font-size:12px;margin:-4px 0 8px">'+n((window.__CUPDUP||{}).rows||0)+' صف في القاعدة، فيهم '+n((window.__CUPDUP||{}).dup||0)+' مكرر بنفس الموبايل أو الاسم — بيتحسبوا عميل واحد</div>':'')+(l.map(function(c){return '<div class="box" data-a="editcu" data-lid="'+(c.lid||'')+'" data-pid="'+(c.pid||'')+'"><div class="row"><b class="sp">'+esc(c.name||'بدون اسم')+'</b>'+(c.blocked?'<span class="st s-cancelled">موقوف</span>':'')+'<b style="color:'+(c.balance>0?'#b91c1c':'#1e2380')+'">'+n(c.balance)+' ج</b></div><div class="mut">'+esc(c.phone)+(c.addr?' • '+esc(c.addr):'')+'</div><div style="margin-top:6px">'+(c.claimed?'<span class="st s-delivered">مسجل بالتطبيق</span> ':'<span class="st s-new">مضاف يدويًا</span> ')+(c.credit_allowed&&c.credit_limit>0?'<span class="st s-approved">آجل حتى '+n(c.credit_limit)+'</span>':'<span class="st s-cancelled">كاش فقط</span>')+(c.lid?' <button class="pill" style="background:#1e2380;border:0" data-a="xstm" data-k="c" data-id="'+c.lid+'">📒 كشف حساب</button>':'')+'</div></div>'}).join('')||('<div class="empty">'+((String(ST.cuq||'').trim())?'مفيش نتائج مطابقة للبحث':'لسه مفيش عملاء')+'</div>'))+(window.__vDupPanel?window.__vDupPanel():'')+form+'</div>'}
 function vBan(){var e=ST.ebn;var form=e?'<div class="sheet" data-a="closeban"><div><h2 style="margin-top:0">'+(e.id?'تعديل بانر':'بانر جديد')+'</h2><label class="lbl" style="margin-top:0">العنوان</label><input id="b_title" value="'+esc(e.title)+'"><label class="lbl">سطر فرعي</label><input id="b_sub" value="'+esc(e.sub)+'"><label class="lbl">صورة البانر (اختياري)</label>'+upBlock('b_img','banners',e.image_url||'')+'<label class="lbl">لون الخلفية (لو مفيش صورة)</label><input id="b_color" dir="ltr" value="'+esc(e.color)+'"><label class="lbl">يفتح قسم (اسم القسم)</label><input id="b_cat" value="'+esc(e.link_cat)+'"><label class="lbl">أو يفتح رابط</label><input id="b_url" dir="ltr" value="'+esc(e.link_url)+'"><label class="lbl">الترتيب</label><input id="b_sort" inputmode="numeric" value="'+(e.sort||0)+'"><label class="lbl"><input type="checkbox" id="b_act" style="width:auto" '+(e.active?'checked':'')+'> ظاهر للعملاء</label>'+(ST.err?'<div class="err">'+esc(ST.err)+'</div>':'')+'<br><button class="btn" data-a="saveban">حفظ</button>'+(e.id?'<br><button class="btn ghost" data-a="delban">حذف</button>':'')+'</div></div>':'';
  return '<div class="page"><button class="btn am" data-a="newban">+ بانر جديد</button><br>'+(ST.banners.map(function(b){return '<div class="box" data-a="editban" data-id="'+b.id+'"><div class="row"><div style="width:54px;height:36px;border-radius:9px;background:'+(b.image_url?'url('+esc(b.image_url)+') center/cover':esc(b.color))+'"></div><b class="sp">'+esc(b.title)+'</b>'+(b.active?'':'<span class="st s-cancelled">مخفي</span>')+'</div><div class="mut">'+esc(b.sub)+'</div></div>'}).join('')||'<div class="empty">مفيش بانرات. البانر بيظهر أعلى صفحة العميل.</div>')+form+'</div>'}
 function vRep0(){return '<div class="page"><h2>الفريق</h2><div class="box"><div class="mut">أنشئ حساب الموظف من هنا. كلمة السر بتتبعت بأمان للسيرفر ومش بتتخزن على الجهاز. اختر الوظيفة قبل ملء البيانات.</div><label class="lbl">الإيميل</label><input id="r_email" type="email" dir="ltr" autocomplete="off"><label class="lbl">كلمة سر الموظف (8 أحرف على الأقل)</label><input id="r_password" type="password" dir="ltr" autocomplete="new-password"><label class="lbl">الاسم</label><input id="r_name"><label class="lbl">الموبايل</label><input id="r_phone" inputmode="tel"><label class="lbl">الوظيفة</label><div class="opts" style="flex-wrap:wrap">'+JOBS.map(function(j){return '<button data-a="rjob" data-v="'+j[0]+'" class="'+((ST.rjob||'rep')===j[0]?'on':'')+'">'+j[1]+'</button>'}).join('')+'</div><div class="mut" style="font-size:12px;margin:2px 0 8px">'+JOBS.filter(function(j){return j[0]===(ST.rjob||'rep')})[0][2]+'</div>'+((ST.rjob||'rep')==='rep'?'<label class="lbl">نسبة العمولة %</label><input id="r_comm" inputmode="decimal" value="0">':'<label class="lbl">الصلاحيات</label>'+Object.keys(PERMS).map(function(k){return '<label style="display:block;margin:6px 0"><input type="checkbox" class="pm" value="'+k+'"'+(JOBPERMS[ST.rjob||'rep'].indexOf(k)>=0?' checked':'')+' style="width:auto"> '+PERMS[k]+'</label>'}).join(''))+(ST.okmsg?'<div class="box" style="background:#e8f5e9;color:#166534;font-weight:700;border-color:#166534">'+esc(ST.okmsg)+'</div>':'')+(ST.err?'<div class="err">'+esc(ST.err)+'</div>':'')+'<br><button class="btn" data-a="addrep">إضافة</button></div>'+ST.reps.map(function(r){var d=ST.orders.filter(function(o){return o.rep_id===r.id&&o.status==='delivered'});var tot=d.reduce(function(t,o){return t+Number(o.total)},0);return '<div class="box"><div class="row"><b class="sp">'+esc(r.name)+'</b><span class="st '+(r.active?'s-delivered':'s-cancelled')+'">'+roleLbl(r.role)+(r.active?'':' (موقوف)')+'</span></div><div class="mut">'+esc(r.phone)+'</div>'+(r.role==='rep'?'<div class="mut">سلّم '+d.length+' طلب بإجمالي '+n(tot)+' ج • عمولة '+n(tot*r.commission/100)+' ج</div>':'<div class="mut">'+(r.perms||[]).map(function(k){return PERMS[k]}).join('، ')+'</div>')+'<button class="btn ghost" style="margin-top:8px" data-a="tgl" data-id="'+r.id+'" data-v="'+(r.active?'0':'1')+'">'+(r.active?'إيقاف الحساب':'تفعيل الحساب')+'</button></div>'}).join('')+'<div class="box mut">لينك دخول المناديب: rep.html في نفس موقعك.</div></div>'}
@@ -14793,6 +14793,147 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   try{var ob=new MutationObserver(function(){setTimeout(restore,0)});ob.observe(document.body,{childList:true,subtree:true});}catch(e){}
   setInterval(restore,700);
  }catch(e){}
+})();
+</script>
+
+<script id="ptoggle323">
+(function(){
+ try{
+  if(window.__PT323)return; window.__PT323=1;
+  var A0=window.A||A;
+  A0.ptoggle=function(d,ev){
+   try{if(ev&&ev.stopPropagation)ev.stopPropagation();}catch(e){}
+   var p=(window.ST&&window.ST.edit)||null;
+   if(!p||!p.id)return;
+   var allowed=(typeof can53==='function')?can53('products.manage'):false;
+   if(!allowed&&!(window.ST&&window.ST.role==='admin')){try{window.ST.err='مش مسموح لك بإيقاف أو تشغيل الأصناف';render();}catch(e){}return}
+   var on=(p.active===false);
+   var q=on?('تشغيل الصنف «'+p.name+'»؟ هيرجع يظهر في المتجر والبيع.'):('إيقاف الصنف «'+p.name+'»؟ هيختفي من المتجر والبيع ويفضل في التقارير.');
+   if(!confirm(q))return;
+   var S=window.ST;S.busy=true;S.err='';
+   api('/rest/v1/products?id=eq.'+p.id,{method:'PATCH',body:{active:on},prefer:'return=representation'}).then(function(r){
+    S.busy=false;
+    var row=r&&r[0];
+    if(row){p.active=row.active;try{(S.prods||[]).forEach(function(x){if(String(x.id)===String(p.id))x.active=row.active})}catch(e){}}
+    try{toast(on?'تم تشغيل الصنف — ظاهر في المتجر والبيع':'تم إيقاف الصنف — اختفى من المتجر والبيع وفضل في التقارير')}catch(e){}
+    try{render()}catch(e){}
+   }).catch(function(e){S.busy=false;S.err=(typeof tr==='function')?tr((e&&e.message)||e):String((e&&e.message)||e);try{render()}catch(x){}});
+  };
+ }catch(e){}
+})();
+</script>
+
+<script>
+/* 324: أداة دمج العملاء المكررين — عرض + اقتراح أساس + تأكيد بالاسم. مفيش دمج تلقائي. */
+(function(){
+ try{
+  function S(){return window.__MK_ST||{}}
+  function rr(){try{(window.render||function(){})()}catch(e){}}
+  function RPC(){return window.rpc}
+  function esc324(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function n324(x){var v=Number(x||0);if(!isFinite(v))v=0;try{return v.toLocaleString('ar-EG-u-nu-latn',{maximumFractionDigits:2})}catch(e){return String(v)}}
+  function msg(e){
+    var m=String((e&&e.message)||e||'');
+    if(/confirm_name_mismatch/.test(m))return 'الاسم اللي كتبته مش مطابق لاسم العميل اللي هيتشال — اكتبه زي ما هو';
+    if(/both_have_store_accounts/.test(m))return 'الاتنين ليهم حساب متجر — لازم يتحدد الحساب الأساسي في التطبيق الأول، وبعدها يتم الدمج';
+    if(/same_customer/.test(m))return 'مش ينفع تدمج العميل في نفسه';
+    if(/drop_not_found/.test(m))return 'العميل اللي هيتشال مش موجود — حدّث القائمة';
+    if(/keep_not_found/.test(m))return 'العميل الأساسي مش موجود — حدّث القائمة';
+    if(/permission|not_allowed|42501/i.test(m))return 'الدمج متاح لحساب الأدمن بس';
+    if(/function|schema cache|404|does not exist/i.test(m))return 'أداة الدمج مش متاحة على السيرفر';
+    return m||'حصل خطأ، جرّب تاني';
+  }
+  function pick(g){
+    var st=S(),k=st.dupKeep||{},best=null,bs=-1;
+    (g.members||[]).forEach(function(m){
+      var sc=(Number(m.sales)||0)+(Number(m.payments)||0);
+      if(sc>bs){bs=sc;best=m.id}
+    });
+    return Number((k[g.key]!=null?k[g.key]:best)||(g.members&&g.members[0]?g.members[0].id:0));
+  }
+  function sheet324(){
+    var st=S(),p=st.dupPick; if(!p)return '';
+    var d=st.dupDry,h='<div class="sheet" data-a="dupaskclose"><div>';
+    h+='<h2 style="margin-top:0">تأكيد الدمج</h2>';
+    h+='<div class="mut">هيتنقل كل اللي على «'+esc324(p.dropName)+'» لـ«'+esc324(p.keepName)+'»، وبعد كده العميل «'+esc324(p.dropName)+'» بيتشال من القائمة.</div>';
+    if(d&&d.moved){
+      h+='<div class="box" style="margin-top:8px;background:#f7f8fc"><div class="mut" style="font-size:12px">اللي هيتنقل: فواتير '+n324(d.moved.sales)+' • مدفوعات '+n324(d.moved.payments)+' • مرتجعات '+n324(d.moved.returns)+' • أرصدة افتتاحية '+n324(d.moved.opening_balances)+' • قيود افتتاحية '+n324(d.moved.opening_entries)+(d.moved.store_account==='move'?' • حساب المتجر هيتنقل معاه':'')+'</div></div>';
+    } else if(st.dupBusy){
+      h+='<div class="mut">بحسب اللي هيتنقل…</div>';
+    }
+    h+='<label class="lbl">اكتب اسم العميل اللي هيتشال للتأكيد</label><input id="dup_cfm" value="" placeholder="'+esc324(p.dropName)+'">';
+    if(st.dupErr2)h+='<div class="err">'+esc324(st.dupErr2)+'</div>';
+    h+='<br><button class="btn" data-a="dupgo">تأكيد الدمج</button><button class="btn ghost" style="margin-top:8px" data-a="dupaskclose">إلغاء</button></div></div>';
+    return h;
+  }
+  window.__vDupPanel=function(){
+    var st=S(); if(!st.dupOn)return '';
+    var h='<div class="box" style="border:2px solid #1e2380;margin-top:12px">';
+    h+='<div class="row"><b class="sp">دمج العملاء المكررين</b><button class="pill" style="background:#6b7280;border:0" data-a="dupclose">إغلاق</button></div>';
+    h+='<div class="mut" style="font-size:12px">بندمج عميلين ليهم نفس الموبايل أو نفس الاسم. الفواتير والمدفوعات والمرتجعات والأرصدة بتتنقل للعميل الأساسي، والعميل التاني بيتشال. مفيش دمج تلقائي — إنت اللي بتختار وبتأكد.</div>';
+    if(st.dupErr)h+='<div class="err">'+esc324(st.dupErr)+'</div>';
+    if(st.dupes===null||st.dupes===undefined){h+='<div class="mut">بجيب المكررين…</div>'}
+    else if(!st.dupes.length){h+='<div class="empty">مفيش عملاء مكررين دلوقتي — كل عميل ليه موبايل واسم مختلف.</div>'}
+    else{
+      st.dupes.forEach(function(g){
+        var keep=pick(g);
+        h+='<div class="box" style="margin-top:10px;background:#f7f8fc"><div class="mut" style="font-size:12px">سبب التجميع: '+esc324(g.reason||'')+'</div>';
+        (g.members||[]).forEach(function(m){
+          var isK=Number(m.id)===Number(keep);
+          h+='<div class="box" style="margin-top:8px;border:'+(isK?'2px solid #1e2380':'1px solid #e3e6f0')+'">';
+          h+='<div class="row"><b class="sp">'+esc324(m.name||'بدون اسم')+(isK?' <span class="st s-delivered">الأساس</span>':'')+'</b><b style="color:'+((Number(m.balance)||0)>0?'#b91c1c':'#1e2380')+'">'+n324(m.balance)+' ج</b></div>';
+          h+='<div class="mut">'+esc324(m.phone||'')+'</div>';
+          h+='<div class="mut" style="font-size:12px">فواتير '+n324(m.sales)+' • مدفوعات '+n324(m.payments)+(m.has_account?' • ليه حساب متجر':'')+'</div>';
+          h+='<div style="margin-top:6px">';
+          if(!isK)h+='<button class="pill" style="background:#1e2380;border:0" data-a="dupkeep" data-key="'+esc324(g.key)+'" data-id="'+m.id+'">خلي ده الأساس</button> ';
+          if(!isK)h+='<button class="pill" style="background:#b91c1c;border:0" data-a="dupask" data-key="'+esc324(g.key)+'" data-keep="'+keep+'" data-drop="'+m.id+'">ادمج ده في الأساس</button>';
+          h+='</div></div>';
+        });
+        h+='</div>';
+      });
+    }
+    return h+sheet324()+'</div>';
+  };
+  var A=window.A; if(!A)return;
+  A.dupopen=function(){
+    var st=S(); st.dupOn=true; st.dupes=null; st.dupErr=''; st.dupPick=null; st.dupDry=null; st.dupErr2=''; st.dupKeep=st.dupKeep||{}; rr();
+    var r=RPC(); if(!r){st.dupes=[];st.dupErr='الاتصال بالسيرفر مش متاح';rr();return}
+    r('admin_customer_dupes',{}).then(function(g){st.dupes=(g&&g.length!==undefined)?g:[];rr()}).catch(function(e){st.dupes=[];st.dupErr=msg(e);rr()});
+  };
+  A.dupclose=function(){var st=S();st.dupOn=false;st.dupes=null;st.dupPick=null;st.dupDry=null;st.dupErr='';st.dupErr2='';rr()};
+  A.dupkeep=function(d){var st=S();st.dupKeep=st.dupKeep||{};st.dupKeep[d.key]=Number(d.id);st.dupErr='';rr()};
+  A.dupask=function(d){
+    var st=S(),g=(st.dupes||[]).filter(function(x){return String(x.key)===String(d.key)})[0];
+    if(!g)return;
+    function nm(id){var m=(g.members||[]).filter(function(y){return Number(y.id)===Number(id)})[0];return m?String(m.name||''):''}
+    st.dupPick={key:d.key,keep:Number(d.keep),drop:Number(d.drop),keepName:nm(d.keep),dropName:nm(d.drop)};
+    st.dupDry=null;st.dupErr2='';st.dupBusy=true;rr();
+    var r=RPC(); if(!r)return;
+    r('admin_merge_customers',{p_keep:Number(d.keep),p_drop:Number(d.drop),p_confirm:nm(d.drop),p_dry:true})
+      .then(function(x){st.dupBusy=false;st.dupDry=x||null;rr()})
+      .catch(function(e){st.dupBusy=false;st.dupErr2=msg(e);rr()});
+  };
+  A.dupaskclose=function(d,ev){
+    if(ev&&ev.target&&ev.target.getAttribute&&ev.target.getAttribute('data-a')!=='dupaskclose'&&String((ev.target.className||'')).indexOf('sheet')<0)return;
+    var st=S();st.dupPick=null;st.dupDry=null;st.dupErr2='';rr();
+  };
+  A.dupgo=function(){
+    var st=S(),p=st.dupPick; if(!p)return;
+    var v=''; try{v=String((document.getElementById('dup_cfm')||{}).value||'')}catch(e){}
+    if(!v.trim()){st.dupErr2='اكتب اسم العميل اللي هيتشال';rr();return}
+    st.dupBusy=true;st.dupErr2='';rr();
+    var r=RPC(); if(!r)return;
+    r('admin_merge_customers',{p_keep:p.keep,p_drop:p.drop,p_confirm:v}).then(function(x){
+      st.dupBusy=false;st.dupPick=null;st.dupDry=null;st.dupErr2='';
+      var m=(x&&x.moved)||{};
+      try{toast('تم الدمج — كل حاجة اتنقلت للعميل الأساسي')}catch(e){}
+      try{if(window.loadAll)window.loadAll()}catch(e){}
+      rr();
+      try{if(A.dupopen)A.dupopen()}catch(e){}
+    }).catch(function(e){st.dupBusy=false;st.dupErr2=msg(e);rr()});
+  };
+  try{window.__MK_DUP=1}catch(e){}
+ }catch(e){try{window.__DUPERR=String((e&&e.message)||e)}catch(x){}}
 })();
 </script>
 </body></html>
