@@ -13129,6 +13129,8 @@ function _mkRes13(x){
    produced nothing, so a working handler is never doubled. */
 (function(){try{
  if(window.__P386)return; window.__P386=1;
+ window.__PRN=window.__PRN||0;
+ try{var _op=window.__POSTRET103; if(typeof _op==='function'&&!_op.__pn){var _pw=function(){window.__PRN++;return _op.apply(this,arguments)};_pw.__pn=1;window.__POSTRET103=_pw}}catch(e){}
  function MK(){try{return window.__MK||{}}catch(e){return {}}}
  function X(){var m=MK();if(m.X&&m.X.rt)return m.X;if(window.__MK_X&&window.__MK_X.rt)return window.__MK_X;return m.X||window.__MK_X||{}}
  function S(){var m=MK();if(m.ST&&typeof m.ST==='object')return m.ST;return window.__MK_ST||{}}
@@ -13147,7 +13149,6 @@ function _mkRes13(x){
   var x=X(),s=S(),sale=x.rt&&x.rt.sale;
   if(!sale||!sale.items||!sale.items.length)return;
   if(!window.__POSTRET103)return;
-  if(s.busy)return;
   var q=qty(),it=[];
   for(var i=0;i<sale.items.length;i++){
    var l=sale.items[i],n=Number(q[i]||0);
@@ -13170,7 +13171,12 @@ function _mkRes13(x){
  }
  document.addEventListener('click',function(ev){
   if(!btn(ev.target))return;
-  setTimeout(function(){try{go()}catch(e){}},700);
+  var n0=window.__PRN||0;
+  setTimeout(function(){
+   if((window.__PRN||0)>n0)return;            /* the screen saved it itself */
+   var st=S(); if(st&&st.busy){st.busy=false;try{if(window.__MK_ST&&window.__MK_ST!==st)window.__MK_ST.busy=false}catch(e){}}
+   try{go()}catch(e){}
+  },900);
  },true);
 }catch(e){}})();
 </script>
