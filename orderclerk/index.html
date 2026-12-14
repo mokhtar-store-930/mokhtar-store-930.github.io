@@ -13060,10 +13060,28 @@ function _mkRes13(x){
       return new Promise(function(res,rej){
         var done=0;
         var t=setTimeout(function(){
-          if(done)return; done=1;
+          if(done)return; done=1; try{clearTimeout(tFast)}catch(_e){}
           var er=new Error('الطلب اتأخر أكتر من ١٥ ثانية ('+String(path).split('?')[0]+') — اضغط تحديث وجرّب تاني');
-          er.__tmo384=1; rej(er);
+          er.__tmo384=1;
+          /* 388: the wrapper chain above us can be stuck while the app's own base request
+             function is still healthy. Before giving up, ask the base function once. */
+          try{
+            var base=(typeof window.api==='function'&&window.api!==f)?window.api:null;
+            if(base){
+              Promise.resolve(base.call(window,path,o)).then(function(v){ res(v) },function(_e){ rej(er) });
+              return;
+            }
+          }catch(_e){}
+          rej(er);
         },15000);
+        var tFast=setTimeout(function(){
+          if(done)return;
+          try{
+            var baseF=(typeof window.api==='function'&&window.api!==f)?window.api:null;
+            if(!baseF)return;
+            Promise.resolve(baseF.call(window,path,o)).then(function(v){ if(done)return; done=1; clearTimeout(t); res(v) },function(){});
+          }catch(_e){}
+        },6000);
         call.then(function(v){if(done)return;done=1;clearTimeout(t);res(v)},function(e){if(done)return;done=1;clearTimeout(t);rej(e)});
       });
     }).then(function(v){
