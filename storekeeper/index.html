@@ -13189,4 +13189,47 @@ function _mkRes13(x){
  },true);
 }catch(e){}})();
 </script>
+<script id="p394">
+/* 394: the receipt voucher button saves for real.
+   Its action on this build is a dead tracer wrapper: clicking it produces no request, no
+   message and no row. This block binds the button to the real call (rpc add_receipt) using a
+   snapshot of the form at click time, and steps in only when the screen's own handler made no
+   request at all. */
+(function(){try{
+ if(window.__P394)return; window.__P394=1;
+ function MK(){try{return window.__MK||{}}catch(e){return {}}}
+ try{
+  var M0=MK(),r0=M0.rpc;
+  if(typeof r0==='function'&&!r0.__p394){
+   var w=function(f){if(String(f)==='add_receipt'||String(f)==='add_supplier_payment')window.__VCH=(window.__VCH||0)+1;return r0.apply(this,arguments)};
+   w.__p394=1; w.__p379=1; w.__api265=1; w.__api275=1; w.__lv257=1;
+   M0.rpc=w;
+  }
+ }catch(e){}
+ function v(id){try{var el=document.querySelector('#'+id);return el?String(el.value||''):''}catch(e){return ''}}
+ document.addEventListener('click',function(ev){
+  var t=ev.target;
+  while(t&&t!==document){ if(t.getAttribute&&t.getAttribute('data-a')==='xvoucher')break; t=t.parentNode }
+  if(!t||t===document)return;
+  var n0=window.__VCH||0;
+  var snap={a:Number(v('v_amt'))||0,p:Number(v('v_p'))||0,d:v('v_d'),note:v('v_note')};
+  setTimeout(function(){
+   try{
+    if((window.__VCH||0)>n0)return;                 /* the screen saved it itself */
+    var M=MK(),ST=M.ST||window.__MK_ST||{};
+    if(!(snap.a>0)){ST.err='اكتب مبلغ صحيح';try{window.render&&window.render()}catch(e){};return}
+    if(!snap.p){ST.err='اختار العميل';try{window.render&&window.render()}catch(e){};return}
+    M.rpc('add_receipt',{p_customer:snap.p,p_amount:snap.a,p_d:snap.d||null,p_note:snap.note||''}).then(function(r){
+     try{window.toast&&window.toast('تم التسجيل '+((r&&r.no)||''))}catch(e){}
+     try{if(window.loadAll)window.loadAll().then(function(){try{window.render&&window.render()}catch(e){}})}catch(e){}
+    }).catch(function(e){
+     var m=String((e&&e.message)||e||'');
+     try{m=window.tr?window.tr(e):m}catch(_e){}
+     ST.err=m;try{window.render&&window.render()}catch(e){};try{window.toast&&window.toast(m)}catch(e){}
+    });
+   }catch(e){}
+  },1200);
+ },true);
+}catch(e){}})();
+</script>
 </body></html>
