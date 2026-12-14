@@ -13146,7 +13146,8 @@ function _mkRes13(x){
  }
  function btn(t){while(t&&t!==document){if(t.getAttribute&&t.getAttribute('data-a')==='xsaveret')return t;t=t.parentNode}return null}
  function go(pre){
-  var x=X(),s=S(),sale=x.rt&&x.rt.sale;
+  var psale=(pre&&pre.sale)||null;
+  var x=X(),s=S(),sale=psale||(x.rt&&x.rt.sale);
   if(!sale||!sale.items||!sale.items.length)return;
   if(!window.__POSTRET103)return;
   var q=(pre&&pre.q&&Object.keys(pre.q).length)?pre.q:qty(),it=[];
@@ -13157,7 +13158,7 @@ function _mkRes13(x){
   if(!it.length){set('err','اكتب كمية مرتجعة');try{window.render&&window.render()}catch(e){};return}
   set('busy',true);try{window.render&&window.render()}catch(e){}
   var wh=sale.warehouse_id||sale.wh||x.rt.wh||null;
-  window.__POSTRET103({kind:'s',party_id:sale.customer_id,items:it,refund:x.rt.refund||'cash',note:'مرتجع '+sale.no,source_invoice_id:sale.id},wh).then(function(res){
+  window.__POSTRET103({kind:'s',party_id:sale.customer_id,items:it,refund:(x.rt&&x.rt.refund)||sale.refund||'cash',note:'مرتجع '+sale.no,source_invoice_id:sale.id},wh).then(function(res){
    set('busy',false);set('err','');
    try{window.toast&&window.toast('تم حفظ المرتجع '+((res&&res.no)||'')+' بقيمة '+(res&&res.total||''))}catch(e){}
    try{if(x.rt)x.rt.done=true}catch(e){}
@@ -13169,10 +13170,11 @@ function _mkRes13(x){
    set('err',m);try{window.render&&window.render()}catch(e){};try{window.toast&&window.toast(m)}catch(e){}
   });
  }
+ function snapshot(){try{var x=X(),sale=x.rt&&x.rt.sale;if(!sale)return null;return {id:sale.id,no:sale.no,customer_id:sale.customer_id,warehouse_id:sale.warehouse_id,refund:x.rt.refund||'cash',items:(sale.items||[]).map(function(l){return {pid:l.pid,u:l.u,q:l.q,price:l.price}})}}catch(e){return null}}
  function attempt(snap,left){
   try{
    if((window.__PRN||0)>snap.n0)return;        /* the screen saved it itself */
-   var x=X(),sale=x.rt&&x.rt.sale;
+   var x=X(),sale=snap.sale||(x.rt&&x.rt.sale);
    var hasQ=false;try{hasQ=Object.keys(snap.q||{}).some(function(k){return Number(snap.q[k])>0})}catch(e){}
    if((!sale||!sale.items||!sale.items.length||!hasQ)&&left>0){setTimeout(function(){attempt(snap,left-1)},1500);return}
    var st=S(); if(st&&st.busy){st.busy=false;try{if(window.__MK_ST&&window.__MK_ST!==st)window.__MK_ST.busy=false}catch(e){}}
@@ -13182,7 +13184,7 @@ function _mkRes13(x){
  document.addEventListener('click',function(ev){
   if(!btn(ev.target))return;
   var n0=window.__PRN||0;
-  var snap={q:qty(),n0:n0};
+  var snap={q:qty(),n0:n0,sale:snapshot()};
   setTimeout(function(){ attempt(snap,4) },900);
  },true);
 }catch(e){}})();
