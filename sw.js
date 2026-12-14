@@ -1,6 +1,6 @@
 /* Al-Mokhtar PWA service worker. One file, registered once per app: sw.js?app=customer|admin|rep */
 var APP=(new URL(self.location.href).searchParams.get('app')||'customer');
-var V='v372';var CACHE='mk-'+APP+'-'+V+'-r372';
+var V='v373';var CACHE='mk-'+APP+'-'+V+'-r373';
 var PAGE={customer:'./index.html',admin:'./admin.html',rep:'./rep.html'}[APP]||'./index.html';
 var SHELL=[PAGE,'./manifest-'+APP+'.json','./icons/'+({customer:'cust',admin:'admin',rep:'rep'}[APP])+'-192.png'];
 if(APP==='admin')SHELL=SHELL.concat(['./zxing.min.js','./qrcode.min.js']);

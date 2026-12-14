@@ -9958,11 +9958,17 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   var _sh=u.indexOf('/rest/v1/rpc/shift54_list')>=0||u.indexOf('/rest/v1/rpc/shift56_search')>=0;
   if(_sh){window.__SHLOAD13=true;setTimeout(function(){try{window.__MK&&window.__MK.render&&window.__MK.render()}catch(e){}},40)}
   if(!cacheable&&isRpc&&ALLOW[rpcName]!==1){C={}}
+function _mkRes13(x){
+ if(!x)return x;
+ if(x.__r13!==undefined)return x.__r13;
+ try{var hh={};for(var k in (x.h||{})){if(!/^(content-length|content-encoding|transfer-encoding)$/i.test(k))hh[k]=x.h[k]}
+  return new Response(x.__b13,{status:x.s||200,statusText:x.st||'OK',headers:hh})}catch(e){return x.__r13}
+}
   var key=cacheable?(m+' '+u+(isRpc?' '+String((init&&init.body)||''):'')):'';
   if(key&&C[key]&&(Date.now()-C[key].t)<TTL){
    try{var _hit=new Response(C[key].b,{status:C[key].s,statusText:C[key].st,headers:C[key].h});if(_sh)window.__SHLOAD13=false;return Promise.resolve(_hit)}catch(e){}
   }
-  if(key&&P[key]){var _dup=P[key].then(function(r){try{return r.clone()}catch(e){return r}});if(_sh){_dup.then(function(){window.__SHLOAD13=false},function(){window.__SHLOAD13=false})}return _dup}
+  if(key&&P[key]){var _dup=P[key].then(function(x){return _mkRes13(x)});if(_sh){_dup.then(function(){window.__SHLOAD13=false},function(){window.__SHLOAD13=false})}return _dup}
   bump(1);
   var _raw=null;try{_raw=RAW(input,init)}catch(_ex){bump(-1);throw _ex}
   var pr=_raw.then(function(res){
@@ -9971,17 +9977,17 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     try{
      var h={};res.headers.forEach(function(v,k){h[k]=v});
      var s2=res.status,s3=res.statusText;
-     return res.clone().text().then(function(txt){
+     return res.text().then(function(txt){
       C[key]={t:Date.now(),b:txt,s:s2,st:s3,h:h};
-      return new Response(txt,{status:s2,statusText:s3,headers:h});
+      return {__b13:txt,s:s2,st:s3,h:h};
      });
     }catch(e){}
    }
-   return res;
+   return {__r13:res};
   },function(e){bump(-1);throw e});
   if(key){P[key]=pr;pr.then(function(){delete P[key]},function(){delete P[key]})}
   if(_sh){pr.then(function(){window.__SHLOAD13=false},function(){window.__SHLOAD13=false})}
-  return pr;
+  return pr.then(function(x){return _mkRes13(x)});
  };
  try{document.addEventListener('click',function(){},true)}catch(e){}
 }catch(e){}})();
