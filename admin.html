@@ -13054,13 +13054,25 @@ function _mkRes13(x){
     if(FLY[k])return FLY[k];
     var pr=waitSlot().then(function(){
       W.push(Date.now()); N++;
-      return f.call(MK,path,o);
+      var call;
+      try{ call=f.call(MK,path,o); }catch(e){ return Promise.reject(e); }
+      if(!call||typeof call.then!=='function')return call;
+      return new Promise(function(res,rej){
+        var done=0;
+        var t=setTimeout(function(){
+          if(done)return; done=1;
+          var er=new Error('الطلب اتأخر أكتر من ١٠ ثواني ('+String(path).split('?')[0]+') — اضغط تحديث وجرّب تاني');
+          er.__tmo384=1; rej(er);
+        },10000);
+        call.then(function(v){if(done)return;done=1;clearTimeout(t);res(v)},function(e){if(done)return;done=1;clearTimeout(t);rej(e)});
+      });
     }).then(function(v){
       CACHE[k]={t:Date.now(),v:v}; delete FLY[k];
-      try{ if(window.__LOADERR&&/حلقة نداءات/.test(String(window.__LOADERR)))window.__LOADERR=''; }catch(e){}
+      try{ if(window.__LOADERR&&(/حلقة نداءات/.test(String(window.__LOADERR))||/اتأخر أكتر/.test(String(window.__LOADERR))))window.__LOADERR=''; }catch(e){}
       return v;
     },function(e){
       delete FLY[k];
+      if(e&&e.__tmo384){ delete CACHE[k]; try{ window.__LOADERR=String(e.message||e); }catch(_e){} }
       if(e&&e.__apiloop){ return new Promise(function(r){setTimeout(r,350)}).then(function(){ return w(path,o) }); }
       throw e;
     });
@@ -13078,7 +13090,7 @@ function _mkRes13(x){
    that was left on can never freeze the return button for ever. */
 (function(){try{
  if(window.__P383)return; window.__P383=1;
- function X(){try{return window.__MK_X||{}}catch(e){return {}}}
+ function X(){try{var M=window.__MK||{};if(M.X&&M.X.rt)return M.X;if(window.__MK_X&&window.__MK_X.rt)return window.__MK_X;return M.X||window.__MK_X||{}}catch(e){return {}}}
  function take(el){
   try{
    var c=el&&el.getAttribute&&el.getAttribute('data-ch');
