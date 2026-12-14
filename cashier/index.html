@@ -13169,15 +13169,21 @@ function _mkRes13(x){
    set('err',m);try{window.render&&window.render()}catch(e){};try{window.toast&&window.toast(m)}catch(e){}
   });
  }
+ function attempt(snap,left){
+  try{
+   if((window.__PRN||0)>snap.n0)return;        /* the screen saved it itself */
+   var x=X(),sale=x.rt&&x.rt.sale;
+   var hasQ=false;try{hasQ=Object.keys(snap.q||{}).some(function(k){return Number(snap.q[k])>0})}catch(e){}
+   if((!sale||!sale.items||!sale.items.length||!hasQ)&&left>0){setTimeout(function(){attempt(snap,left-1)},1500);return}
+   var st=S(); if(st&&st.busy){st.busy=false;try{if(window.__MK_ST&&window.__MK_ST!==st)window.__MK_ST.busy=false}catch(e){}}
+   go(snap);
+  }catch(e){}
+ }
  document.addEventListener('click',function(ev){
   if(!btn(ev.target))return;
   var n0=window.__PRN||0;
-  var snap={q:qty()};
-  setTimeout(function(){
-   if((window.__PRN||0)>n0)return;            /* the screen saved it itself */
-   var st=S(); if(st&&st.busy){st.busy=false;try{if(window.__MK_ST&&window.__MK_ST!==st)window.__MK_ST.busy=false}catch(e){}}
-   try{go(snap)}catch(e){}
-  },900);
+  var snap={q:qty(),n0:n0};
+  setTimeout(function(){ attempt(snap,4) },900);
  },true);
 }catch(e){}})();
 </script>
