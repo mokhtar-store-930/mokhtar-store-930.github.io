@@ -361,7 +361,7 @@ function mkCairoDT(ts){if(!ts)return '';try{return new Date(ts).toLocaleString('
 window.__MKDATE=mkCairoDate;window.__MKDT=mkCairoDT;
 function api(path,o){o=o||{};var h={apikey:KEY,'Content-Type':'application/json','Authorization':'Bearer '+((ST.sess&&!o.anon)?ST.sess.access_token:KEY)};if(o.prefer)h.Prefer=o.prefer;
  return fetch(SB+path,{method:o.method||'GET',headers:h,body:o.body?JSON.stringify(o.body):undefined}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok){var e=new Error((j&&(j.message||j.msg||j.error_description||j.error||j.code))||('HTTP '+r.status));e.status=r.status;e.code=j&&j.code;throw e}return j})})}
-function tr(m){m=String(m||'');if(/invalid_grant|invalid login credentials/i.test(m))return 'الإيميل أو كلمة السر غلط';if(/barcode_taken/i.test(m))return 'الباركود ده مستخدم في صنف تاني — اكتب باركود مختلف';if(/duplicate key|already exists|phone_taken|duplicate_phone|customers_phone/i.test(m))return 'الموبايل ده مسجل بالفعل لعميل تاني. اكتب رقم تاني أو افتح ملف العميل ده.';if(/Invalid login/i.test(m))return 'الإيميل أو كلمة السر غلط';if(/Failed to fetch|Load failed/i.test(m))return 'مفيش اتصال';if(/not allowed/i.test(m))return 'مش مسموح لك بالعملية دي';if(/stock would go negative/.test(m))return 'المخزون مش هيكفي';if(/user_has_movements/.test(m))return 'المستخدم مرتبط بحركات مالية — أوقفه بدل ما تمسحه';if(/sale_has_live_stock/.test(m))return 'الفاتورة ليها حركة مخزون لسه مؤثرة — مش هينفع تتمسح';if(/rep_required/.test(m))return 'اختار مندوب';if(/no user with/.test(m))return 'مفيش مستخدم بالإيميل ده. أنشئه من Authentication > Users الأول';if(/^bad amount$/.test(m))return 'اكتب مبلغ رصيد صحيح (مش صفر)';if(/^bad qty$/.test(m))return 'اكتب كمية افتتاحية صحيحة بالقطعة';if(/^unknown customer$/.test(m))return 'العميل ده مش موجود';if(/^unknown supplier$/.test(m))return 'المورد ده مش موجود';if(/^unknown product$/.test(m))return 'الصنف ده مش موجود';if(/^bad name$/.test(m))return 'اكتب الاسم الأول';if(/permission denied|row-level security|violates row-level/i.test(m))return 'مش مسموح لك بالعملية دي';if(/does not exist|schema cache|Could not find|PGRST/i.test(m))return 'الخدمة دي مش متاحة دلوقتي، كلم الإدارة';try{console.warn('[orvix]',m)}catch(x){};var _det=String(m||'').replace(/\s+/g,' ').slice(0,120);return 'حصل خطأ، جرّب تاني. لو استمر كلم الإدارة'+(_det?' — السبب: '+_det:'')}
+function tr(m){m=String(m||'');if(/invalid_grant|invalid login credentials/i.test(m))return 'الإيميل أو كلمة السر غلط';if(/barcode_taken/i.test(m))return 'الباركود ده مستخدم في صنف تاني — اكتب باركود مختلف';if(/duplicate key|already exists|phone_taken|duplicate_phone|customers_phone/i.test(m))return 'الموبايل ده مسجل بالفعل لعميل تاني. اكتب رقم تاني أو افتح ملف العميل ده.';if(/Invalid login/i.test(m))return 'الإيميل أو كلمة السر غلط';if(/Failed to fetch|Load failed/i.test(m))return 'مفيش اتصال';if(/not allowed/i.test(m))return 'مش مسموح لك بالعملية دي';if(/stock would go negative/.test(m))return 'المخزون مش هيكفي';if(/user_has_movements/.test(m))return 'المستخدم مرتبط بحركات مالية — أوقفه بدل ما تمسحه';if(/sale_has_live_stock/.test(m))return 'الفاتورة ليها حركة مخزون لسه مؤثرة — مش هينفع تتمسح';if(/rep_required/.test(m))return 'اختار مندوب';if(/no user with/.test(m))return 'مفيش مستخدم بالإيميل ده. أنشئه من Authentication > Users الأول';if(/^bad amount$/.test(m))return 'اكتب مبلغ رصيد صحيح (مش صفر)';if(/^bad qty$/.test(m))return 'اكتب كمية افتتاحية صحيحة بالقطعة';if(/^unknown customer$/.test(m))return 'العميل ده مش موجود';if(/^unknown supplier$/.test(m))return 'المورد ده مش موجود';if(/^unknown product$/.test(m))return 'الصنف ده مش موجود';if(/^bad name$/.test(m))return 'اكتب الاسم الأول';if(/warehouse_not_allowed/i.test(m))return 'حسابك مش مربوط بمخزن — كلم الإدارة';if(/permission denied|row-level security|violates row-level/i.test(m))return 'مش مسموح لك بالعملية دي';if(/does not exist|schema cache|Could not find|PGRST/i.test(m))return 'الخدمة دي مش متاحة دلوقتي، كلم الإدارة';try{console.warn('[orvix]',m)}catch(x){};var _det=String(m||'').replace(/\s+/g,' ').slice(0,120);return 'حصل خطأ، جرّب تاني. لو استمر كلم الإدارة'+(_det?' — السبب: '+_det:'')}
 function saveSess(s){ST.sess=s;if(s)store.set('mk_asess',JSON.stringify(s));else store.del('mk_asess')}
 function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;try{(document.body||$('.app')).appendChild(d)}catch(e){$('.app').appendChild(d)}setTimeout(function(){try{d.remove()}catch(e){}},2600)}
 function rpc(f,b){if(f==='report80'&&b&&b.p_from&&b.p_to&&String(b.p_from)>String(b.p_to)){try{RR.rng='التاريخ «من» بعد التاريخ «إلى» — عدّل المدى الأول عشان يظهر التقرير.';RR.error80=''}catch(e){}return Promise.reject(new Error('التاريخ «من» بعد التاريخ «إلى» — عدّل المدى الأول عشان يظهر التقرير.'))}if(/^(post_(sale|return|purchase)|edit_(sale|purchase))$/.test(f))b={p:b};return api('/rest/v1/rpc/'+f,{method:'POST',body:b||{}})}
@@ -2328,7 +2328,7 @@ A.stocktoggle79=function(){if(ST.role!=='admin'||ST.busy)return;var on=!(X.set&&
 /* Patch80: verified complete datasets, separate list totals, fail closed when a read is partial. */
 var apiBefore80=api;var COMPLETE80={};
 function readPage80(path,o){o=o||{};var h={apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+((ST.sess&&!o.anon)?ST.sess.access_token:KEY),Prefer:'count=exact'};return fetch(SB+path,{headers:h}).then(function(r){return r.json().then(function(a){if(!r.ok){var e=Error(a.message||'read_failed');e.status=r.status;throw e}var cr=r.headers.get('Content-Range'),total=cr&&/\/(\d+)$/.exec(cr);if(!Array.isArray(a)||!total)throw Error('incomplete_data80');return {rows:a,total:Number(total[1])}})})}
-function allPages80(path,o){var u=new URL(path,'https://local.invalid'),base=u.pathname;u.searchParams.delete('limit');u.searchParams.delete('offset');if(!u.searchParams.has('order'))u.searchParams.set('order','id.asc');var out=[],total=null;function page(){u.searchParams.set('limit','200');u.searchParams.set('offset',String(out.length));return readPage80(base+'?'+u.searchParams.toString(),o).then(function(r){if(total!==null&&r.total!==total)throw Error('data_changed80');total=r.total;if(!r.rows.length&&out.length<total)throw Error('incomplete_data80');out=out.concat(r.rows);if(out.length<total)return page();if(out.length!==total)throw Error('incomplete_data80');return out})}return page()}
+function allPages80(path,o){var u=new URL(path,'https://local.invalid'),base=u.pathname;u.searchParams.delete('limit');u.searchParams.delete('offset');var _ord0=u.searchParams.get('order');if(!_ord0)u.searchParams.set('order','id.asc');var out=[],total=null;function page(){u.searchParams.set('limit','200');u.searchParams.set('offset',String(out.length));return readPage80(base+'?'+u.searchParams.toString(),o).catch(function(e){var _m=String((e&&e.message)||e);if(!_ord0&&u.searchParams.has('order')&&/42703|does not exist/i.test(_m)){u.searchParams.delete('order');return readPage80(base+'?'+u.searchParams.toString(),o)}throw e}).then(function(r){if(total!==null&&r.total!==total)throw Error('data_changed80');total=r.total;if(!r.rows.length&&out.length<total)throw Error('incomplete_data80');out=out.concat(r.rows);if(out.length<total)return page();if(out.length!==total)throw Error('incomplete_data80');return out})}return page()}
 api=function(path,o){if(path==='/rest/v1/rpc/catalog_staff79'||(/^\/rest\/v1\/products\?select=\*/.test(path)&&(!o||!o.method||o.method==='GET'))){return apiBefore80('/rest/v1/rpc/catalog_staff80',{method:'POST',body:{}}).then(function(r){COMPLETE80.products=true;return r}).catch(function(e){COMPLETE80.products=false;if(/not_allowed|permission denied|42501/i.test(String((e&&e.message)||'')))return apiBefore80(path,o).catch(function(e2){if(!/not_allowed|permission denied|42501/i.test(String((e2&&e2.message)||'')))throw e2;return api79('/rest/v1/products?select=*').then(function(rows){return (rows&&rows.length)?rows:((typeof ST!=='undefined'&&ST&&ST.prods)||[])}).catch(function(){return (typeof ST!=='undefined'&&ST&&ST.prods)||[]})});throw e})}
  var get=!o||!o.method||o.method==='GET',m=/^\/rest\/v1\/([a-z_]+)\?/.exec(path);
  if(get&&m&&(['customer_balances','supplier_balances','customers','suppliers','customer_profiles','products_public','offers_public','payments','returns','expenses'].indexOf(m[1])>=0||/limit=5000/.test(path)))return allPages80(path,o).then(function(r){COMPLETE80[m[1]]=true;return r}).catch(function(e){COMPLETE80[m[1]]=false;throw e});
@@ -5995,7 +5995,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       [/bad rows|bad_rows/i, 'البيانات مش مظبوطة'],
       [/paid_over_total/i, 'المدفوع أكبر من إجمالي الفاتورة'],
       [/open_cashier_shift_first/i, 'افتح وردية الأول من زر ورديتي'],
-      [/not allowed|not_allowed|42501|permission denied/i, 'مش مسموح لك بالعملية دي'],
+      [/warehouse_not_allowed/i, 'حسابك مش مربوط بمخزن — كلم الإدارة'],[/not allowed|not_allowed|42501|permission denied/i, 'مش مسموح لك بالعملية دي'],
       [/wh_first/i, 'المخزن لازم يستلم الفاتورة الأول'],
       [/insufficient|stock would go negative|رصيد|كمية/i, 'المخزون مش كفاية'],
       [/bad_rule/i, 'صلاحية غير معروفة'],
@@ -10077,7 +10077,7 @@ function _mkRes13(x){
   busy=true;last=now;
   Promise.all([
    A95('/rest/v1/product_units?select=unit&limit=5000').catch(function(){window.__LOADERR='وحدات الأصناف مش متاحة — أرصدة المخزون ناقصة';return []}),
-   A95('/rest/v1/products?select=id,per,carton_price,piece_price&limit=5000').catch(function(){window.__LOADERR='أسعار الأصناف مش متاحة — أسعار الوحدات ناقصة';return []})
+   A95('/rest/v1/products?select=*&limit=5000').catch(function(){window.__LOADERR='أسعار الأصناف مش متاحة — أسعار الوحدات ناقصة';return []})
   ]).then(function(res){
    var pu=res[0]||[],pr=res[1]||[],add={};
    pu.forEach(function(r){var k=String((r&&r.unit)||'');if(k)add[k]=(add[k]||0)+1});
@@ -13071,6 +13071,41 @@ function _mkRes13(x){
   }catch(e){}
  }
  install(); setInterval(install,1000);
+}catch(e){}})();
+</script>
+<script id="p383">
+/* 383: the return-from-invoice quantity field now reaches the invoice model, and a save flag
+   that was left on can never freeze the return button for ever. */
+(function(){try{
+ if(window.__P383)return; window.__P383=1;
+ function X(){try{return window.__MK_X||{}}catch(e){return {}}}
+ function take(el){
+  try{
+   var c=el&&el.getAttribute&&el.getAttribute('data-ch');
+   if(!c||c.indexOf('rt:')!==0)return;
+   var p=c.split(':'),i=+p[1];
+   var x=X();
+   if(!x.rt||!x.rt.sale||!x.rt.sale.items||!x.rt.sale.items[i])return;
+   var line=x.rt.sale.items[i];
+   var v=String(el.value==null?'':el.value).replace(/[^\d.]/g,'');
+   var q=Number(v)||0;
+   if(q>Number(line.q)){q=Number(line.q);try{el.value=String(q)}catch(e){}}
+   x.rt.q=x.rt.q||{};
+   x.rt.q[i]=q;
+   var ST=window.__MK_ST||{};
+   if(/كمية مرتجعة/.test(String(ST.err||'')))ST.err='';
+  }catch(e){}
+ }
+ document.addEventListener('input',function(e){take(e.target)},true);
+ document.addEventListener('change',function(e){take(e.target)},true);
+ /* release a save flag that has been on for a minute with nothing happening */
+ var since=0;
+ setInterval(function(){
+  try{
+   var ST=window.__MK_ST||{};var now=Date.now();
+   if(ST.busy){if(!since)since=now;if(now-since>60000){ST.busy=false;since=0;try{window.toast&&window.toast('العملية السابقة اتأخرت — جرّب تاني')}catch(e){};try{window.render&&window.render()}catch(e){}}}else since=0;
+  }catch(e){}
+ },3000);
 }catch(e){}})();
 </script>
 </body></html>
