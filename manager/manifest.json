@@ -1,24 +1,24 @@
 {
- "id": "/manager/",
- "name": "مدير 1",
- "short_name": "مدير 1",
+ "id": "/storekeeper/",
+ "name": "مخزن 1",
+ "short_name": "مخزن 1",
  "lang": "ar",
  "dir": "rtl",
- "start_url": "/manager/",
- "scope": "/manager/",
+ "start_url": "/storekeeper/",
+ "scope": "/storekeeper/",
  "display": "standalone",
  "orientation": "portrait",
  "theme_color": "#1e2380",
  "background_color": "#f4f6fc",
  "icons": [
   {
-   "src": "../icons/role-manager-192.png?v=72",
+   "src": "../icons/role-storekeeper-192.png?v=374",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "any maskable"
   },
   {
-   "src": "../icons/role-manager-512.png?v=72",
+   "src": "../icons/role-storekeeper-512.png?v=374",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any maskable"
