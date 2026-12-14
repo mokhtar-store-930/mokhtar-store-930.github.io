@@ -12134,7 +12134,7 @@ function _mkRes13(x){
   if(tr.length>200)tr.shift();
   tr.push(name);
   flush();
-  if(win.length>300){tr.push('OVERFLOW1S:'+name);flush();try{console.error('[trace260] loop at',name)}catch(e){};win.length=0;throw new Error('loop260:'+name)}
+  if(win.length>300){try{tr.push('OVERFLOW1S:'+name);flush()}catch(e){};win.length=0;try{console.warn('[trace260] burst at',name)}catch(e){}}
  };
  window.__t259read=function(){try{return JSON.parse(localStorage.getItem('__t259')||'[]')}catch(e){return []}};
  window.T253('boot:259');
@@ -12156,7 +12156,7 @@ function _mkRes13(x){
    if(REG[label])return;   /* wrap once: a later patch may capture our wrapper,
                               and re-wrapping would bounce between the two */
    var e=REG[label]={target:f};
-   var w=function(){T(label);return e.target.apply(this,arguments)};
+   var w=function(){try{T(label)}catch(_x){}return e.target.apply(this,arguments)};
    w.__lv257=1;
    e.w=w;o[k]=w;
   }catch(e){}
@@ -13061,9 +13061,9 @@ function _mkRes13(x){
         var done=0;
         var t=setTimeout(function(){
           if(done)return; done=1;
-          var er=new Error('الطلب اتأخر أكتر من ١٠ ثواني ('+String(path).split('?')[0]+') — اضغط تحديث وجرّب تاني');
+          var er=new Error('الطلب اتأخر أكتر من ١٥ ثانية ('+String(path).split('?')[0]+') — اضغط تحديث وجرّب تاني');
           er.__tmo384=1; rej(er);
-        },10000);
+        },15000);
         call.then(function(v){if(done)return;done=1;clearTimeout(t);res(v)},function(e){if(done)return;done=1;clearTimeout(t);rej(e)});
       });
     }).then(function(v){
