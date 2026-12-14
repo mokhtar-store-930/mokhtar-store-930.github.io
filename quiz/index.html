@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>كويز التعريفات — Experimental Physics</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:'Segoe UI','Noto Sans Arabic',system-ui,sans-serif;background:#eef2f7;color:#12233a;padding:14px;min-height:100vh}
+.wrap{max-width:560px;margin:0 auto}
+.bar{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#5a7391;margin-bottom:8px}
+.prog{height:7px;background:#d9e2ee;border-radius:9px;overflow:hidden;margin-bottom:14px}
+.prog i{display:block;height:100%;width:0;background:#1b6bd6;border-radius:9px;transition:width .25s}
+.card{background:#fff;border-radius:16px;padding:18px 16px;box-shadow:0 3px 14px rgba(18,35,58,.08)}
+.q{font-size:12px;color:#7b8ea6;margin-bottom:8px}
+.def{font-size:16.5px;line-height:1.55;direction:ltr;text-align:left;margin-bottom:18px;min-height:76px}
+.opt{display:block;width:100%;text-align:left;direction:ltr;background:#f4f7fb;border:1.5px solid #dbe4ef;border-radius:11px;padding:13px 14px;margin-bottom:9px;font-size:15px;color:#12233a;cursor:pointer;transition:.15s;font-family:inherit}
+.opt:active{transform:scale(.99)}
+.opt.ok{background:#e4f7e8;border-color:#43a047;color:#1b5e20;font-weight:600}
+.opt.no{background:#fdeaea;border-color:#d9534f;color:#8b1d1a}
+.opt[disabled]{cursor:default}
+.msg{margin-top:10px;font-size:14px;font-weight:600;min-height:22px}
+.msg.g{color:#2e7d32}.msg.r{color:#c62828}
+.next{width:100%;margin-top:14px;background:#12233a;color:#fff;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;display:none}
+.next:active{opacity:.9}
+.score{text-align:center;padding:26px 10px}
+.score b{display:block;font-size:44px;color:#1b6bd6;margin:6px 0}
+.again{background:#1b6bd6;color:#fff;border:0;border-radius:12px;padding:13px 26px;font-size:15px;font-weight:700;margin-top:16px;font-family:inherit;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar"><span id="ctr">سؤال ١ / ٢٨</span><span id="scr">٠ صح</span></div>
+  <div class="prog"><i id="pg"></i></div>
+  <div id="app"></div>
+</div>
+<script>
+const DATA=[
+["A point mass suspended by a light inextensible string of length L from a fixed support.","Simple Pendulum"],
+["Motion in which the restoring force is directly proportional to the displacement of the body from its mean position.","Simple Harmonic Motion (SHM)"],
+["Any motion that repeats itself at regular intervals.","Periodic motion"],
+["The time it takes to complete one oscillation.","Periodic time"],
+["The number of oscillations completed each second; the reciprocal of the periodic time.","Frequency"],
+["The mass per unit volume of a material (ρ = m/V); its SI unit is kg/m³.","Density"],
+["The ratio of the density of a substance to the density of a given reference material.","Relative density"],
+["A device for comparing the densities of different liquids; its central part applies suction to draw the liquids up the other legs.","Hare's apparatus"],
+["The force dF exerted by a fluid over an infinitesimal element of area dA containing the point (P = dF/dA = ρgh).","Pressure"],
+["The work done per unit area in increasing the surface area of a liquid; also the force acting tangential to the surface, normal to a line of unit length.","Surface tension"],
+["The interaction forces between like molecules, i.e. liquid molecules.","Cohesive force"],
+["The interaction forces between unlike molecules, i.e. liquid molecules and glass container molecules.","Adhesive force"],
+["The angle between the glass wall in contact with the liquid and the tangent to the liquid surface at the point of contact.","Contact angle"],
+["Materials which return to their original shape when the forces on them are removed.","Elastic materials"],
+["Materials which retain their new shape when the forces are removed.","Non-elastic (plastic) materials"],
+["The extension of a spring or wire is directly proportional to the applied force, provided the limit of proportionality is not exceeded (F = −k Δx).","Hooke's Law"],
+["The gradient of force (y-axis) against extension (x-axis); its unit is N/m.","Spring constant"],
+["The point beyond which Hooke's law is no longer true when stretching a material.","Limit of proportionality"],
+["The point beyond which a stretched material becomes permanently stretched and does not return to its original length when the force is removed.","Elastic limit"],
+["The current that flows through most conductors is directly proportional to the voltage applied to it.","Ohm's Law"],
+["The work done to transfer one coulomb of charge between two points through a conductor.","Voltage"],
+["The flow of charges (electrons) in a conductor per unit time.","Electric current"],
+["A material's tendency to resist the flow of charge (current).","Resistance"],
+["A transition from one state of matter to another.","Change of state (phase transition)"],
+["The temperature at which the solid and liquid states of a substance are in thermal equilibrium with each other.","Melting point"],
+["The amount of heat per unit mass transferred during a change of state of a substance.","Latent heat"],
+["The heat energy required to raise the temperature of unit mass of a substance by one degree Celsius (or one Kelvin).","Specific heat"],
+["The resistance of a fluid to a change in shape or movement of neighbouring portions relative to one another; it denotes opposition to flow.","Viscosity"]
+];
+const sh=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+let qs,idx,score,answered;
+function build(){
+  qs=sh(DATA.map((d,i)=>({def:d[0],term:d[1]})));
+  qs.forEach(q=>{
+    const others=sh(DATA.filter(d=>d[1]!==q.term)).slice(0,3).map(d=>d[1]);
+    q.opts=sh([q.term,...others]);
+  });
+  idx=0;score=0;render();
+}
+const AR=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+function render(){
+  if(idx>=qs.length)return done();
+  answered=false;
+  const q=qs[idx];
+  document.getElementById('ctr').textContent='سؤال '+AR(idx+1)+' / '+AR(qs.length);
+  document.getElementById('scr').textContent=AR(score)+' صح';
+  document.getElementById('pg').style.width=(idx/qs.length*100)+'%';
+  const app=document.getElementById('app');
+  app.innerHTML='<div class="card"><div class="q">التعريف ده بيوصف إيه؟</div>'+
+   '<div class="def">'+q.def+'</div>'+
+   q.opts.map((o,i)=>'<button class="opt" data-i="'+i+'">'+o+'</button>').join('')+
+   '<div class="msg" id="msg"></div>'+
+   '<button class="next" id="nx">التالي</button></div>';
+  app.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pick(b,q));
+  document.getElementById('nx').onclick=()=>{idx++;render()};
+}
+function pick(btn,q){
+  if(answered)return;answered=true;
+  const right=q.term;
+  document.querySelectorAll('.opt').forEach(b=>{
+    b.disabled=true;
+    if(b.textContent===right)b.classList.add('ok');
+  });
+  const msg=document.getElementById('msg');
+  if(btn.textContent===right){score++;msg.className='msg g';msg.textContent='صح ✓';}
+  else{btn.classList.add('no');msg.className='msg r';msg.textContent='غلط — الصح: '+right;}
+  document.getElementById('scr').textContent=AR(score)+' صح';
+  document.getElementById('nx').style.display='block';
+}
+function done(){
+  document.getElementById('ctr').textContent='خلصت';
+  document.getElementById('pg').style.width='100%';
+  const p=Math.round(score/qs.length*100);
+  document.getElementById('app').innerHTML='<div class="card score"><div style="font-size:15px;color:#5a7391">نتيجتك</div>'+
+   '<b>'+AR(score)+' / '+AR(qs.length)+'</b><div style="font-size:15px">'+AR(p)+'٪</div>'+
+   '<button class="again" onclick="build()">جرّب تاني</button></div>';
+}
+build();
+</script>
+</body></html>
