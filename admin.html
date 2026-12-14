@@ -13003,4 +13003,74 @@ function _mkRes13(x){
  };
 }catch(e){}})();
 </script>
+<script id="p379">
+/* 379: request gate.
+   1) identical GET requests share one call and a very short cache, so a screen that asks
+      for the same list many times in a second makes one request, not hundreds.
+   2) the storm guard no longer stops the screen: a call that trips it waits its turn and
+      runs again, so the user keeps working (slower) instead of losing the screen.
+   3) the internal save-queue marker "bad capture" never reaches the user's screen. */
+(function(){try{
+ if(window.__P379)return; window.__P379=1;
+ try{
+  var _tr=window.tr;
+  if(typeof _tr==='function'&&!_tr.__p379){
+   var tw=function(m){ if(/^\s*bad capture\s*$/i.test(String(m==null?'':m)))return ''; return _tr.apply(this,arguments); };
+   tw.__p379=1; window.tr=tw;
+  }
+ }catch(e){}
+ /* 1b) the same marker must not reach the screen even when the message is composed
+       inside a closure: filter it on the state object itself. */
+ var _st=null;
+ function guardST(){
+  try{
+   var ST=window.__MK_ST;
+   if(!ST||ST===_st)return;
+   _st=ST;
+   if(ST.__err379)return;
+   var v=ST.err||'';
+   Object.defineProperty(ST,'err',{get:function(){return v},set:function(x){v=/bad capture/i.test(String(x==null?'':x))?'':x},configurable:true,enumerable:true});
+   ST.__err379=1;
+  }catch(e){}
+ }
+ guardST(); setInterval(guardST,400);
+ var CACHE={},FLY={},W=[],N=0;
+ function isGet(o){return !o||!o.method||String(o.method||'GET').toUpperCase()==='GET'}
+ function live(){var n=Date.now();while(W.length&&n-W[0]>10000)W.shift();return W.length}
+ function waitSlot(){
+  if(live()<150)return Promise.resolve();
+  return new Promise(function(r){setTimeout(r,200)}).then(waitSlot);
+ }
+ function install(){
+  try{
+   var MK=window.__MK; if(!MK||typeof MK.api!=='function')return;
+   var f=MK.api; if(f.__p379)return;
+   var w=function(path,o){
+    var g=isGet(o);
+    if(!g){ CACHE={}; return f.call(MK,path,o); }
+    var k=String(path);
+    var c=CACHE[k];
+    if(c&&Date.now()-c.t<800)return Promise.resolve(c.v);
+    if(FLY[k])return FLY[k];
+    var pr=waitSlot().then(function(){
+      W.push(Date.now()); N++;
+      return f.call(MK,path,o);
+    }).then(function(v){
+      CACHE[k]={t:Date.now(),v:v}; delete FLY[k];
+      try{ if(window.__LOADERR&&/حلقة نداءات/.test(String(window.__LOADERR)))window.__LOADERR=''; }catch(e){}
+      return v;
+    },function(e){
+      delete FLY[k];
+      if(e&&e.__apiloop){ return new Promise(function(r){setTimeout(r,350)}).then(function(){ return w(path,o) }); }
+      throw e;
+    });
+    FLY[k]=pr; return pr;
+   };
+   w.__p379=1; w.__api265=1; MK.api=w;
+   window.__P379N=function(){return N};
+  }catch(e){}
+ }
+ install(); setInterval(install,1000);
+}catch(e){}})();
+</script>
 </body></html>
