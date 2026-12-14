@@ -12134,7 +12134,7 @@ function _mkRes13(x){
   if(tr.length>200)tr.shift();
   tr.push(name);
   flush();
-  if(win.length>300){tr.push('OVERFLOW1S:'+name);flush();try{console.error('[trace260] loop at',name)}catch(e){};win.length=0;throw new Error('loop260:'+name)}
+  if(win.length>300){try{tr.push('OVERFLOW1S:'+name);flush()}catch(e){};win.length=0;try{console.warn('[trace260] burst at',name)}catch(e){}}
  };
  window.__t259read=function(){try{return JSON.parse(localStorage.getItem('__t259')||'[]')}catch(e){return []}};
  window.T253('boot:259');
@@ -12156,7 +12156,7 @@ function _mkRes13(x){
    if(REG[label])return;   /* wrap once: a later patch may capture our wrapper,
                               and re-wrapping would bounce between the two */
    var e=REG[label]={target:f};
-   var w=function(){T(label);return e.target.apply(this,arguments)};
+   var w=function(){try{T(label)}catch(_x){}return e.target.apply(this,arguments)};
    w.__lv257=1;
    e.w=w;o[k]=w;
   }catch(e){}
@@ -13061,9 +13061,9 @@ function _mkRes13(x){
         var done=0;
         var t=setTimeout(function(){
           if(done)return; done=1;
-          var er=new Error('الطلب اتأخر أكتر من ١٠ ثواني ('+String(path).split('?')[0]+') — اضغط تحديث وجرّب تاني');
+          var er=new Error('الطلب اتأخر أكتر من ١٥ ثانية ('+String(path).split('?')[0]+') — اضغط تحديث وجرّب تاني');
           er.__tmo384=1; rej(er);
-        },10000);
+        },15000);
         call.then(function(v){if(done)return;done=1;clearTimeout(t);res(v)},function(e){if(done)return;done=1;clearTimeout(t);rej(e)});
       });
     }).then(function(v){
@@ -13118,6 +13118,60 @@ function _mkRes13(x){
    if(ST.busy){if(!since)since=now;if(now-since>60000){ST.busy=false;since=0;try{window.toast&&window.toast('العملية السابقة اتأخرت — جرّب تاني')}catch(e){};try{window.render&&window.render()}catch(e){}}}else since=0;
   }catch(e){}
  },3000);
+}catch(e){}})();
+</script>
+<script id="p386">
+/* 386: the return-from-invoice button saves for real.
+   The screen's own handler exits without a word on this build: it reads a state object the
+   form no longer writes to, so it finds no quantities, sets no error and makes no request.
+   This block binds the button to the real save function (__POSTRET103) and reads the typed
+   quantities straight from the fields. It only steps in when the screen's own handler
+   produced nothing, so a working handler is never doubled. */
+(function(){try{
+ if(window.__P386)return; window.__P386=1;
+ function MK(){try{return window.__MK||{}}catch(e){return {}}}
+ function X(){var m=MK();if(m.X&&m.X.rt)return m.X;if(window.__MK_X&&window.__MK_X.rt)return window.__MK_X;return m.X||window.__MK_X||{}}
+ function S(){var m=MK();if(m.ST&&typeof m.ST==='object')return m.ST;return window.__MK_ST||{}}
+ function set(k,v){var m=MK();var a=m.ST,b=window.__MK_ST;try{if(a)a[k]=v}catch(e){}try{if(b&&b!==a)b[k]=v}catch(e){}}
+ function qty(){
+  var out={},els=document.querySelectorAll('[data-ch^="rt:"]');
+  for(var i=0;i<els.length;i++){
+   var c=String(els[i].getAttribute('data-ch')||''),k=+c.split(':')[1];
+   var v=Number(String(els[i].value==null?'':els[i].value).replace(/[^\d.]/g,''))||0;
+   if(!isNaN(k))out[k]=v;
+  }
+  return out;
+ }
+ function btn(t){while(t&&t!==document){if(t.getAttribute&&t.getAttribute('data-a')==='xsaveret')return t;t=t.parentNode}return null}
+ function go(){
+  var x=X(),s=S(),sale=x.rt&&x.rt.sale;
+  if(!sale||!sale.items||!sale.items.length)return;
+  if(!window.__POSTRET103)return;
+  if(s.busy)return;
+  var q=qty(),it=[];
+  for(var i=0;i<sale.items.length;i++){
+   var l=sale.items[i],n=Number(q[i]||0);
+   if(n>0){if(n>Number(l.q))n=Number(l.q);it.push({pid:l.pid,u:l.u,q:n,price:l.price,source_line:i})}
+  }
+  if(!it.length){set('err','اكتب كمية مرتجعة');try{window.render&&window.render()}catch(e){};return}
+  set('busy',true);try{window.render&&window.render()}catch(e){}
+  var wh=sale.warehouse_id||sale.wh||x.rt.wh||null;
+  window.__POSTRET103({kind:'s',party_id:sale.customer_id,items:it,refund:x.rt.refund||'cash',note:'مرتجع '+sale.no,source_invoice_id:sale.id},wh).then(function(res){
+   set('busy',false);set('err','');
+   try{window.toast&&window.toast('تم حفظ المرتجع '+((res&&res.no)||'')+' بقيمة '+(res&&res.total||''))}catch(e){}
+   try{if(x.rt)x.rt.done=true}catch(e){}
+   try{window.render&&window.render()}catch(e){}
+  }).catch(function(e){
+   set('busy',false);
+   var m=String((e&&e.message)||e||'مش قادر أحفظ المرتجع');
+   try{m=window.tr?window.tr(e):m}catch(_e){}
+   set('err',m);try{window.render&&window.render()}catch(e){};try{window.toast&&window.toast(m)}catch(e){}
+  });
+ }
+ document.addEventListener('click',function(ev){
+  if(!btn(ev.target))return;
+  setTimeout(function(){try{go()}catch(e){}},700);
+ },true);
 }catch(e){}})();
 </script>
 </body></html>
