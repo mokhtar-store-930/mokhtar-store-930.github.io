@@ -1,24 +1,24 @@
 {
- "id": "/orderclerk/",
- "name": "طلبات 1",
- "short_name": "طلبات 1",
+ "id": "/accountant/",
+ "name": "محاسب 1",
+ "short_name": "محاسب 1",
  "lang": "ar",
  "dir": "rtl",
- "start_url": "/orderclerk/",
- "scope": "/orderclerk/",
+ "start_url": "/accountant/",
+ "scope": "/accountant/",
  "display": "standalone",
  "orientation": "portrait",
  "theme_color": "#1e2380",
  "background_color": "#f4f6fc",
  "icons": [
   {
-   "src": "../icons/role-orderclerk-192.png?v=374",
+   "src": "../icons/role-accountant-192.png?v=374",
    "sizes": "192x192",
    "type": "image/png",
    "purpose": "any maskable"
   },
   {
-   "src": "../icons/role-orderclerk-512.png?v=374",
+   "src": "../icons/role-accountant-512.png?v=374",
    "sizes": "512x512",
    "type": "image/png",
    "purpose": "any maskable"
