@@ -12166,7 +12166,9 @@ function _mkRes13(x){
    var MK=window.__MK||{};
    ['loadAll','loadExt','render','api','rpc','toast','go'].forEach(function(k){live(MK,k,'MK.'+k)});
    var A=window.__MK_A||window.A;
-   if(A)try{Object.keys(A).forEach(function(k){if(/^(then|catch|finally)$/.test(k))return;live(A,k,'A.'+k)})}catch(e){}
+   /* 395: the tracer no longer wraps the screen's action handlers. Wrapping them killed
+      buttons silently: a handler whose captured target had been replaced produced nothing,
+      no request and no message. Tracing MK.api/rpc is enough to catch loops. */
    if(window.__WH&&typeof window.__WH.load==='function')live(window.__WH,'load','WH.load');
    if(window.__UN&&typeof window.__UN.load==='function')live(window.__UN,'load','UN.load');
   }catch(e){}
@@ -13230,6 +13232,22 @@ function _mkRes13(x){
    }catch(e){}
   },1200);
  },true);
+}catch(e){}})();
+</script>
+<script id="p395">
+/* 395: dead-button scan. Lists every screen action and flags the ones still wrapped by the
+   old tracer, so a dead handler can be found by name instead of one button at a time. */
+(function(){try{
+ if(window.__P395)return; window.__P395=1;
+ window.__BTNSCAN=function(){
+  var out=[];var A=window.__MK_A||window.A;
+  if(!A)return out;
+  try{Object.keys(A).forEach(function(k){
+   var f=A[k];if(typeof f!=='function')return;
+   out.push({a:k,wrapped:!!f.__lv257,tag:String(f).slice(0,40)});
+  })}catch(e){}
+  return out;
+ };
 }catch(e){}})();
 </script>
 </body></html>
