@@ -476,7 +476,7 @@ chrep:function(d){var r=val('chrep_'+d.id);if(!r){ST.err='اختار مندوب'
  unrep:function(d){var o=ST.orders.filter(function(x){return x.id===d.id})[0];if(!confirm('إلغاء إسناد الطلب؟ هيرجع «معتمد» من غير مندوب.'))return;api('/rest/v1/orders?id=eq.'+d.id,{method:'PATCH',body:{status:'approved',rep_id:null}}).catch(function(e){return rpc('rep_set_status',{p_id:d.id,p_status:'approved'})}).then(function(){return done('تم إلغاء الإسناد')}).catch(fail)},
  deliver:function(d){rpc('rep_set_status',{p_id:d.id,p_status:'delivered'}).then(function(){return done('تم التسليم')}).catch(fail)},
  newprod:function(){ST.edit={name:'',cat:'عام',piece_price:'',carton_price:'',per:1,cost:'',min_stock:0};ST.err='';render()},
- xadjprod:function(d){var p=ST.prods.filter(function(x){return String(x.id)===String(d.id)})[0];if(!p)return;var el=document.querySelector('[data-adjq="'+d.id+'"]');var raw=el?String(el.value||'').trim():'';if(raw===''){ST.err='اكتب الكمية الفعلية الأول';return render()}var q=Number(raw);if(!isFinite(q)||q<0){ST.err='اكتب كمية صحيحة (صفر أو أكتر)';return render()}var __wv=(typeof WHSTK==='function'?WHSTK(p):null);if(__wv==null){ST.err='رصيد المخزن مش متاح دلوقتي — اضغط تحديث وجرّب تاني';return render()}var cur=Number(__wv)||0;var dq=q-cur;if(dq===0){toast('مفيش فرق في الصنف ده');return}if(!confirm('تسوية «'+p.name+'» من '+n(cur)+' لـ '+n(q)+' قطعة في مخزن «'+(typeof WHNM==='function'?WHNM():'—')+'»؟'))return;ST.busy=true;ST.err='';render();rpc('stock_adjust',{p_pid:+p.id,p_delta:dq,p_type:'adjustment',p_note:'تسوية مخزون'}).then(function(){ST.busy=false;return done('تمت تسوية المخزون')}).catch(function(e){ST.busy=false;ST.err=/42501|permission|not allowed|row-level security/i.test(String((e&&e.message)||e))?'مش مسموح لك تسوّي المخزون':'تعذّرت تسوية المخزون، جرّب تاني';render()})},
+ xadjprod:function(d){var p=ST.prods.filter(function(x){return String(x.id)===String(d.id)})[0];if(!p)return;var el=document.querySelector('[data-adjq="'+d.id+'"]');var raw=el?String(el.value||'').trim():'';if(raw===''){ST.err='اكتب الكمية الفعلية الأول';return render()}var q=Number(raw);if(!isFinite(q)||q<0){ST.err='اكتب كمية صحيحة (صفر أو أكتر)';return render()}var __wv=(typeof WHSTK==='function'?WHSTK(p):null);if(__wv==null&&!(typeof __WHSOK==='function'&&__WHSOK())){ST.err='رصيد المخزن مش متاح دلوقتي — اضغط تحديث وجرّب تاني';return render()}if(__wv==null)__wv=0;var cur=Number(__wv)||0;var dq=q-cur;if(dq===0){toast('مفيش فرق في الصنف ده');return}if(!confirm('تسوية «'+p.name+'» من '+n(cur)+' لـ '+n(q)+' قطعة في مخزن «'+(typeof WHNM==='function'?WHNM():'—')+'»؟'))return;ST.busy=true;ST.err='';render();rpc('stock_adjust',{p_pid:+p.id,p_delta:dq,p_type:'adjustment',p_note:'تسوية مخزون'}).then(function(){ST.busy=false;return done('تمت تسوية المخزون')}).catch(function(e){ST.busy=false;ST.err=/42501|permission|not allowed|row-level security/i.test(String((e&&e.message)||e))?'مش مسموح لك تسوّي المخزون':'تعذّرت تسوية المخزون، جرّب تاني';render()})},
  xdelprod:function(d){var p=ST.prods.filter(function(x){return String(x.id)===String(d.id)})[0];if(!p)return;if(!confirm('حذف الصنف «'+p.name+'» نهائي؟ مش هيرجع تاني.'))return;ST.busy=true;ST.err='';render();api('/rest/v1/products?id=eq.'+p.id,{method:'DELETE',prefer:'return=representation'}).then(function(r){ST.busy=false;if(!r||!r.length){ST.err='الصنف ماحصلش حذفه — الصلاحية أو الصنف مرتبط بحركات';render();return}ST.prods=(ST.prods||[]).filter(function(x){return String(x.id)!==String(p.id)});ST.err='';render();toast('تم حذف الصنف')}).catch(function(e){ST.busy=false;var m=String((e&&e.message)||e);ST.err=/23503|foreign key|violates/i.test(m)?'الصنف ده متسجل في فواتير أو حركات، مش بينفع يتحذف — تقدر توقفه من التعديل.':'تعذّر حذف الصنف، جرّب تاني';render()})},
  editprod:function(d){ST.edit=ST.prods.filter(function(p){return String(p.id)===d.id})[0];ST.err='';render()},
  closeedit:function(d,ev){if(ev.target.getAttribute('data-a')==='closeedit'){ST.edit=null;render()}},
@@ -4843,6 +4843,7 @@ window.__WHT.search=function(v){T.q=v;paint();var i=document.getElementById('tr_
   if(m&&m[p.id]!==undefined)return Number(m[p.id]);
   return null;
  };
+ window.__WHSOK=function(){return !!(C&&!C.err&&C.map)};
  window.WHNM=function(){
   var l=(window.__WH&&__WH.list)||[];var wh=(window.__WH||{}).id;
   var h=l.filter(function(w){return w.id===wh})[0];
@@ -13122,118 +13123,8 @@ function _mkRes13(x){
  },3000);
 }catch(e){}})();
 </script>
-<script id="p386">
-/* 386: the return-from-invoice button saves for real.
-   The screen's own handler exits without a word on this build: it reads a state object the
-   form no longer writes to, so it finds no quantities, sets no error and makes no request.
-   This block binds the button to the real save function (__POSTRET103) and reads the typed
-   quantities straight from the fields. It only steps in when the screen's own handler
-   produced nothing, so a working handler is never doubled. */
-(function(){try{
- if(window.__P386)return; window.__P386=1;
- window.__PRN=window.__PRN||0;
- try{var _op=window.__POSTRET103; if(typeof _op==='function'&&!_op.__pn){var _pw=function(){window.__PRN++;return _op.apply(this,arguments)};_pw.__pn=1;window.__POSTRET103=_pw}}catch(e){}
- function MK(){try{return window.__MK||{}}catch(e){return {}}}
- function X(){var m=MK();if(m.X&&m.X.rt)return m.X;if(window.__MK_X&&window.__MK_X.rt)return window.__MK_X;return m.X||window.__MK_X||{}}
- function S(){var m=MK();if(m.ST&&typeof m.ST==='object')return m.ST;return window.__MK_ST||{}}
- function set(k,v){var m=MK();var a=m.ST,b=window.__MK_ST;try{if(a)a[k]=v}catch(e){}try{if(b&&b!==a)b[k]=v}catch(e){}}
- function qty(){
-  var out={},els=document.querySelectorAll('[data-ch^="rt:"]');
-  for(var i=0;i<els.length;i++){
-   var c=String(els[i].getAttribute('data-ch')||''),k=+c.split(':')[1];
-   var v=Number(String(els[i].value==null?'':els[i].value).replace(/[^\d.]/g,''))||0;
-   if(!isNaN(k))out[k]=v;
-  }
-  return out;
- }
- function btn(t){while(t&&t!==document){if(t.getAttribute&&t.getAttribute('data-a')==='xsaveret')return t;t=t.parentNode}return null}
- function go(pre){
-  var psale=(pre&&pre.sale)||null;
-  var x=X(),s=S(),sale=psale||(x.rt&&x.rt.sale);
-  if(!sale||!sale.items||!sale.items.length)return;
-  if(!window.__POSTRET103)return;
-  var q=(pre&&pre.q&&Object.keys(pre.q).length)?pre.q:qty(),it=[];
-  for(var i=0;i<sale.items.length;i++){
-   var l=sale.items[i],n=Number(q[i]||0);
-   if(n>0){if(n>Number(l.q))n=Number(l.q);it.push({pid:l.pid,u:l.u,q:n,price:l.price,source_line:i})}
-  }
-  if(!it.length){set('err','اكتب كمية مرتجعة');try{window.render&&window.render()}catch(e){};return}
-  set('busy',true);try{window.render&&window.render()}catch(e){}
-  var wh=sale.warehouse_id||sale.wh||x.rt.wh||null;
-  window.__POSTRET103({kind:'s',party_id:sale.customer_id,items:it,refund:(x.rt&&x.rt.refund)||sale.refund||'cash',note:'مرتجع '+sale.no,source_invoice_id:sale.id},wh).then(function(res){
-   set('busy',false);set('err','');
-   try{window.toast&&window.toast('تم حفظ المرتجع '+((res&&res.no)||'')+' بقيمة '+(res&&res.total||''))}catch(e){}
-   try{if(x.rt)x.rt.done=true}catch(e){}
-   try{window.render&&window.render()}catch(e){}
-  }).catch(function(e){
-   set('busy',false);
-   var m=String((e&&e.message)||e||'مش قادر أحفظ المرتجع');
-   try{m=window.tr?window.tr(e):m}catch(_e){}
-   set('err',m);try{window.render&&window.render()}catch(e){};try{window.toast&&window.toast(m)}catch(e){}
-  });
- }
- function snapshot(){try{var x=X(),sale=x.rt&&x.rt.sale;if(!sale)return null;return {id:sale.id,no:sale.no,customer_id:sale.customer_id,warehouse_id:sale.warehouse_id,refund:x.rt.refund||'cash',items:(sale.items||[]).map(function(l){return {pid:l.pid,u:l.u,q:l.q,price:l.price}})}}catch(e){return null}}
- function attempt(snap,left){
-  try{
-   if((window.__PRN||0)>snap.n0)return;        /* the screen saved it itself */
-   var x=X(),sale=snap.sale||(x.rt&&x.rt.sale);
-   var hasQ=false;try{hasQ=Object.keys(snap.q||{}).some(function(k){return Number(snap.q[k])>0})}catch(e){}
-   if((!sale||!sale.items||!sale.items.length||!hasQ)&&left>0){setTimeout(function(){attempt(snap,left-1)},1500);return}
-   var st=S(); if(st&&st.busy){st.busy=false;try{if(window.__MK_ST&&window.__MK_ST!==st)window.__MK_ST.busy=false}catch(e){}}
-   go(snap);
-  }catch(e){}
- }
- document.addEventListener('click',function(ev){
-  if(!btn(ev.target))return;
-  var n0=window.__PRN||0;
-  var snap={q:qty(),n0:n0,sale:snapshot()};
-  setTimeout(function(){ attempt(snap,4) },900);
- },true);
-}catch(e){}})();
-</script>
-<script id="p394">
-/* 394: the receipt voucher button saves for real.
-   Its action on this build is a dead tracer wrapper: clicking it produces no request, no
-   message and no row. This block binds the button to the real call (rpc add_receipt) using a
-   snapshot of the form at click time, and steps in only when the screen's own handler made no
-   request at all. */
-(function(){try{
- if(window.__P394)return; window.__P394=1;
- function MK(){try{return window.__MK||{}}catch(e){return {}}}
- try{
-  var M0=MK(),r0=M0.rpc;
-  if(typeof r0==='function'&&!r0.__p394){
-   var w=function(f){if(String(f)==='add_receipt'||String(f)==='add_supplier_payment')window.__VCH=(window.__VCH||0)+1;return r0.apply(this,arguments)};
-   w.__p394=1; w.__p379=1; w.__api265=1; w.__api275=1; w.__lv257=1;
-   M0.rpc=w;
-  }
- }catch(e){}
- function v(id){try{var el=document.querySelector('#'+id);return el?String(el.value||''):''}catch(e){return ''}}
- document.addEventListener('click',function(ev){
-  var t=ev.target;
-  while(t&&t!==document){ if(t.getAttribute&&t.getAttribute('data-a')==='xvoucher')break; t=t.parentNode }
-  if(!t||t===document)return;
-  var n0=window.__VCH||0;
-  var snap={a:Number(v('v_amt'))||0,p:Number(v('v_p'))||0,d:v('v_d'),note:v('v_note')};
-  setTimeout(function(){
-   try{
-    if((window.__VCH||0)>n0)return;                 /* the screen saved it itself */
-    var M=MK(),ST=M.ST||window.__MK_ST||{};
-    if(!(snap.a>0)){ST.err='اكتب مبلغ صحيح';try{window.render&&window.render()}catch(e){};return}
-    if(!snap.p){ST.err='اختار العميل';try{window.render&&window.render()}catch(e){};return}
-    M.rpc('add_receipt',{p_customer:snap.p,p_amount:snap.a,p_d:snap.d||null,p_note:snap.note||''}).then(function(r){
-     try{window.toast&&window.toast('تم التسجيل '+((r&&r.no)||''))}catch(e){}
-     try{if(window.loadAll)window.loadAll().then(function(){try{window.render&&window.render()}catch(e){}})}catch(e){}
-    }).catch(function(e){
-     var m=String((e&&e.message)||e||'');
-     try{m=window.tr?window.tr(e):m}catch(_e){}
-     ST.err=m;try{window.render&&window.render()}catch(e){};try{window.toast&&window.toast(m)}catch(e){}
-    });
-   }catch(e){}
-  },1200);
- },true);
-}catch(e){}})();
-</script>
+
+
 <script id="p395">
 /* 395: dead-button scan. Lists every screen action and flags the ones still wrapped by the
    old tracer, so a dead handler can be found by name instead of one button at a time. */
