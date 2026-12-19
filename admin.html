@@ -13563,7 +13563,7 @@ function _mkRes13(x){
       if(id==='paid'){ body+=line('المدفوع: '+num(d.paid||0)+' ج',pos,'sm','paid'); return; }
       if(id==='due'){ body+=line('المتبقي: '+num((Number(d.total)||0)-(Number(d.paid)||0))+' ج',pos,'sm','due'); return; }
       if(id==='footer'){ body+=line(esc(D.texts.footer||''),pos,'ft','footer'); return; }
-      if(id==='qr'){ var _pl=''; try{ _pl=window.__IQ?window.__IQ.url({id:d.id,qr_token:d.qr_token}):''; }catch(e){ _pl=''; } if(!_pl)return; var _px=big?118:(small?92:113); try{ if(D.qr&&D.qr.size==='sm')_px=Math.round(_px*0.8); else if(D.qr&&D.qr.size==='lg')_px=Math.round(_px*1.2); }catch(e){} var qq=null; try{ qq=window.__QRSvg?window.__QRSvg(_pl,_px):null; }catch(e){ qq=null; } body+=emit('qr',(qq?qq.svg:'<div style="font-size:9px;color:#b91c1c">QR غير صالح</div>'),pos,'',''); return; }
+      if(id==='qr'){ var _pl=''; try{ _pl=window.__IQ?window.__IQ.url(d):''; }catch(e){ _pl=''; } if(!_pl)return; var _px=big?118:(small?92:113); try{ if(D.qr&&D.qr.size==='sm')_px=Math.round(_px*0.8); else if(D.qr&&D.qr.size==='lg')_px=Math.round(_px*1.2); }catch(e){} var qq=null; try{ qq=window.__QRSvg?window.__QRSvg(_pl,_px):null; }catch(e){ qq=null; } body+=emit('qr',(qq?qq.svg:'<div style="font-size:9px;color:#b91c1c">QR غير صالح</div>'),pos,'',''); return; }
       if(r.custom){ body+=line(esc(r.text||''),pos,'sm',id); return; }
     });
     var bgImg=(D.bg&&D.bg.url)?'<div class="bg" style="opacity:'+((Number(D.bg.opacity)||18)/100)+';background-image:url('+esc(D.bg.url)+')"></div>':'';
@@ -13952,12 +13952,35 @@ function _mkRes13(x){
 (function(){
   function b64(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
   function ub64(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))}
-  var BASE='https://mokhtar-store-930.github.io/inv.html?v=429#';
+  var BASE='https://mokhtar-store-930.github.io/inv.html?v=430#';
   window.__IQ={
     make:function(d){
       d=d||{};
-      if(!d.id||!d.qr_token)return '';
-      return b64('O2~'+(d.id||0)+'~'+(d.qr_token||''));
+      if(!d.no&&!d.id)return '';
+      var st='p';
+      try{ if(d.cancelled)st='v'; else if(((Number(d.total)||0)-(Number(d.paid)||0))>0.009&&d.t!=='r')st='c'; }catch(e){}
+      var stamp='';
+      try{
+        var dt=new Date(d.created_at||'');
+        if(!isNaN(dt.getTime())){
+          var ls=dt.toLocaleString('en-GB',{timeZone:'Africa/Cairo',year:'2-digit',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+          var mm=ls.match(/(\d{2})\/(\d{2})\/(\d{2})[^0-9]*(\d{2}):(\d{2})/);
+          if(mm)stamp=mm[3]+mm[2]+mm[1]+mm[4]+mm[5];
+        }
+        if(!stamp){ var m2=String(d.d||'').match(/^(\d{4})-(\d{2})-(\d{2})/); if(m2)stamp=m2[1].slice(2)+m2[2]+m2[3]+'0000'; }
+      }catch(e){}
+      function cl(x,n){return String(x==null?'':x).replace(/[~|^]/g,' ').replace(/\s+/g,' ').trim().slice(0,n)}
+      function ul(x){try{return unescape(encodeURIComponent(x)).length}catch(e){return String(x).length}}
+      var all=(d.items||[]).map(function(x){return {n:cl(x.name,10),q:Number(x.q)||0,p:Number(x.price)||0}});
+      function build(k){
+        var it=all.slice(0,k).map(function(x){return x.n+'^'+x.q+'^'+x.p});
+        var p=['O3',d.id||0,cl(d.no,16),stamp,Number(d.total)||0,Number(d.paid)||0,st,it.join('|')];
+        if(all.length>k)p.push('+'+(all.length-k));
+        return p.join('~');
+      }
+      var best='';
+      for(var k=Math.min(3,all.length);k>=0;k--){ var t=build(k); try{ if(ul(BASE+b64(t))<=220){ best=t; break; } }catch(e){} }
+      return b64(best||build(0));
     },
     url:function(d){ try{ return BASE+window.__IQ.make(d); }catch(e){ return ''; } },
     parse:function(txt){
@@ -13967,6 +13990,7 @@ function _mkRes13(x){
         if(i>=0)s=s.slice(i+1);
         if(!s)return null;
         var raw=ub64(s);
+        if(raw.slice(0,2)==='O3'){ var f3=raw.split('~'); return {v:3,i:Number(f3[1])||0,tok:''}; }
         if(raw.slice(0,2)!=='O2')return null;
         var f=raw.split('~');
         return {v:2,i:Number(f[1])||0,tok:String(f[2]||'')};
