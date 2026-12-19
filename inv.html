@@ -35,7 +35,7 @@
 <div class="wrap"><div id="app"><div class="card"><div class="err">جاري فتح الفاتورة…</div></div></div></div>
 <script>
 (function(){
-  var SUPA='https://zoexikmlibibhtyngwcy.supabase.co';
+  var SUPA='https://zoexikmlibibhtibyngwcy.supabase.co';
   var ANON='sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6';
   function ub64(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))}
   function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
@@ -89,7 +89,8 @@
   if(raw.slice(0,2)==='O2'){
     var f2=raw.split('~');
     var id=Number(f2[1])||0, tok=String(f2[2]||'');
-    if(!id||!tok){ fail('الكود غير صالح'); return; }
+    if(!tok){ fail('الكود ناقص في الفاتورة — اطبع الفاتورة تاني من السيستم'); return; }
+    if(!id){ fail('الكود غير صالح'); return; }
     fetch(SUPA+'/rest/v1/rpc/inv_view',{method:'POST',headers:{'apikey':ANON,'Content-Type':'application/json'},body:JSON.stringify({p_id:id,p_token:tok})})
       .then(function(r){return r.json()})
       .then(function(o){
