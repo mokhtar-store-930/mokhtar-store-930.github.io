@@ -1793,7 +1793,7 @@ function posFocus(id){setTimeout(function(){var e=document.getElementById(id);if
 function posMatches(q){q=String(q||'').trim();if(!q)return ST.prods.filter(function(p){return p.active!==false}).slice(0,40);return ST.prods.filter(function(p){return p.active!==false&&(srch(p.name,q)||(p.barcode&&String(p.barcode).indexOf(q)>=0)||String(p.id)===q||String(p.id).indexOf(q)===0)}).slice(0,60)}
 function posPick(p){if(!p)return;try{if(p.id!=null&&window.__WH&&__WH.id&&window.whuRows)window.whuRows(p.id)}catch(e){}POS.selected=p;POS.u=X.nv.level==='w'?'c':'p';POS.q=1;POS.modal=false;POS.query='';render();posFocus('pos_unit')}
 function posIdentify(q){q=String(q||'').trim();if(!q)return;var exact=ST.prods.filter(function(p){return (p.barcode&&String(p.barcode)===q)||String(p.id)===q});if(exact.length===1)return posPick(exact[0]);var list=posMatches(q);if(!exact.length&&list.length===1)return posPick(list[0]);POS.modal=true;POS.query=q;POS.index=0;render();posFocus('pos_search');if(!list.length)toast('مفيش صنف مطابق، غيّر البحث')}
-function posAdd(){if(POS.saving||POS.retry)return;if(!POS.selected)return;ST.err='';try{var _pw=POS.selected;if(_pw&&_pw.id!=null&&window.__WH&&__WH.id&&window.whuWhen&&window.__WHUP&&!window.__WHUP.done[String(_pw.id)]){window.whuWhen(_pw.id,function(){try{posAdd()}catch(e){}});if(typeof toast==='function')toast('لحظة، بجيب سعر المخزن');return}}catch(e){}if(POS.selected.active===false){toast('الصنف ده غير نشط ومش هينفع يتباع. فعّله من شاشة المنتجات الأول.');POS.selected=null;render();return}var qty=Number(POS.q);qty=Math.round(qty*1000)/1000;if(!Number.isFinite(qty)||!(qty>0)){toast('اكتب كمية أكبر من صفر');posFocus('pos_qty');return}POS.q=String(qty);var p=POS.selected,u=POS.u;try{var _pu=window.__PU95&&window.__PU95.map?window.__PU95.map[String(p&&p.id)]:null;var _c=window.__PU95&&window.__PU95.cur;if(_c){if(!_pu||!_pu.length||_pu.some(function(x){return x.unit===_c}))u=_c;else u=_pu[0].unit}else if(_pu&&_pu.length&&window.__UN95READY){u=_pu[0].unit}}catch(e){}var price=Number(typeof posPrice95==='function'?posPrice95(p,u):(typeof WP==='function'?WP(p,u):(u==='c'?p.carton_price:p.piece_price)));if(!Number.isFinite(price)||price<=0){toast('الوحدة دي ملهاش سعر — حدده من كارت الصنف');return}
+function posAdd(){if(POS.saving||POS.retry)return;if(!POS.selected)return;ST.err='';try{var _pw=POS.selected;if(_pw&&_pw.id!=null&&window.__WH&&__WH.id&&window.whuWhen&&window.__WHUP&&!window.__WHUP.done[String(_pw.id)]){window.whuWhen(_pw.id,function(){try{posAdd()}catch(e){}});if(typeof toast==='function')toast('لحظة، بجيب سعر المخزن');return}}catch(e){}if(POS.selected.active===false){toast('الصنف ده غير نشط ومش هينفع يتباع. فعّله من شاشة المنتجات الأول.');POS.selected=null;render();return}var qty=Number(POS.q);qty=Math.round(qty*1000)/1000;if(!Number.isFinite(qty)||!(qty>0)){toast('اكتب كمية أكبر من صفر');posFocus('pos_qty');return}POS.q=String(qty);var p=POS.selected,u=POS.u;try{var _pu=window.__PU95&&window.__PU95.map?window.__PU95.map[String(p&&p.id)]:null;var _c=window.__PU95&&window.__PU95.cur;var _okU=function(x){return x&&(!_pu||!_pu.length||_pu.some(function(y){return y.unit===x}))};if(u&&_okU(u)){/* اختيار المستخدم من POS.u هو الحاكم */}else if(_okU(_c)){u=_c}else if(_pu&&_pu.length){u=_pu[0].unit}}catch(e){}var price=Number(typeof posPrice95==='function'?posPrice95(p,u):(typeof WP==='function'?WP(p,u):(u==='c'?p.carton_price:p.piece_price)));if(!Number.isFinite(price)||price<=0){toast('الوحدة دي ملهاش سعر — حدده من كارت الصنف');return}
  try{var _chk29=(typeof whShort29==='function')?whShort29([{pid:p.id,u:u,q:qty}]):null;
   if(_chk29==='loading'){toast('لحظة، بجيب رصيد المخزن المختار…');return}
   if(_chk29==='err'){toast('رصيد المخزن مش متاح دلوقتي — اضغط تحديث وجرّب تاني');return}
@@ -1856,7 +1856,7 @@ A.posnew=function(){POS.new=true;render();posFocus('np_name')};A.posnewcancel=fu
   try{render()}catch(e){}
   try{posFocus('pos_scan')}catch(e){}
   toast(added?'اتحفظ واتضاف للفاتورة':(os>0?'اتحفظ لكن الرصيد الافتتاحي ما اتسجلش — أضفه من كارت الصنف':'اتحفظ — من غير رصيد مش هينفع يتباع'));
- }).catch(function(e){POS.saving=false;toast(tr(e.message));render()})};A.posunit=function(d){POS.u=d.u;render();posFocus('pos_unit')};A.posadd=posAdd;A.poscancel=function(){POS.selected=null;render();posFocus('pos_scan')};
+ }).catch(function(e){POS.saving=false;toast(tr(e.message));render()})};A.posunit=function(d){POS.u=d.u;try{if(window.__PU95)window.__PU95.cur=d.u}catch(e){}render();posFocus('pos_unit')};A.posadd=posAdd;A.poscancel=function(){POS.selected=null;render();posFocus('pos_scan')};
 var posScan=scanDo;scanDo=function(code,t){if(t==='pos'&&posActive())return posIdentify(code);return posScan(code,t)};
 function posNewDraft(){POS.scanQuery='';POS.scanIndex=0;POS.selected=null;POS.modal=false;POS.retry=null;X.sub='new';X.nv={cust:null,items:[],pay:'cash',paid:0,disc:0,note:'',level:(ST.role==='cashier'&&!window.__FULL)?'r':'w'};X.cq='';X.isq='';ST.err=''}
 function posOpenPrint(){var w=inlineWindow69();if(w){w.document.write('<meta charset="utf-8"><body dir="rtl">جاري الحفظ وتجهيز الطباعة...</body>');w.document.close()}return w}
@@ -3260,7 +3260,7 @@ boot().then(function(){return lcBoot()}).then(render);(function(){try{if(window.
     if(!ST||ST.tab!=='sale')return '';
     if(!X||!X.nv)return '';
     var items=(X.nv.items||[]).slice();
-    var pe=pend190();if(pe)items.push(pe);
+    /* v402: التحقق على سطور الفاتورة الفعلية فقط — مفيش سطر وهمي */
     if(!items.length)return '';
     var m='';
     try{m=String(whMsg29(items)||'')}catch(e){m=''}
@@ -6548,7 +6548,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       if (unitRows(p) === null && codes.length <= 2) return;
       var appChip = host.querySelector('[data-a="posunit"].on');
       var appU = appChip ? appChip.getAttribute('data-u') : null;
-      var cur = appU || ((X.nv && X.nv.level === 'w') ? 'c' : 'p');
+      var _puc = (window.__PU95 && window.__PU95.cur) ? String(window.__PU95.cur) : null;
+      var cur = (_puc && codes.indexOf(_puc) >= 0) ? _puc : (appU || ((X.nv && X.nv.level === 'w') ? 'c' : 'p'));
       if (codes.indexOf(cur) < 0) cur = codes[0];
       if (window.__PU95) window.__PU95.cur = cur;
       var h = '';
