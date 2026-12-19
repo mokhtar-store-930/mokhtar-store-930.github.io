@@ -13952,10 +13952,11 @@ function _mkRes13(x){
 (function(){
   function b64(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
   function ub64(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))}
-  var BASE='https://mokhtar-store-930.github.io/inv.html#';
+  var BASE='https://mokhtar-store-930.github.io/inv.html?v=428#';
   window.__IQ={
     make:function(d){
       d=d||{};
+      if(!d.id||!d.qr_token)return '';
       return b64('O2~'+(d.id||0)+'~'+(d.qr_token||''));
     },
     url:function(d){ try{ return BASE+window.__IQ.make(d); }catch(e){ return ''; } },
