@@ -1943,7 +1943,7 @@ document.addEventListener('input',function(e){if(e.target.id==='retquery53'&&RET
 var rpc53=rpc;rpc=function(f,b){if(f==='post_return'&&X.sub==='ret'&&X.rt&&X.rt.sale&&b.kind==='s')b=Object.assign({},b,{source_invoice_id:X.rt.sale.id});return rpc53(f,b)};
 /* Only fetch data a function uses. Historical RLS remains the final boundary. */
 loadExt=function(){function g(url,k){return api('/rest/v1/'+url).then(function(r){X[k]=r||[]})}var p=[];var canSales=can53('sales.history')||can53('sales.return_invoice')||can53('sales.edit')||can53('sales.cancel')||can53('home.view')||can53('statements.view');X.snoSales=!canSales;if(canSales)p.push(g(salesUrl(0),'sales'));else X.sales=[];if(can53('purchases.history')||can53('purchases.return_invoice')||can53('purchases.edit')||can53('purchases.cancel')||can53('home.view')||can53('statements.view'))p.push(g(buysUrl(0),'buys'));else X.buys=[];if(any53('treasury')||any53('sales')||any53('purchases')||any53('statements'))p.push(g('returns?select=*&order=created_at.desc&limit=300','rets'));if(any53('treasury')||any53('receipts')||any53('payments')||can53('statements.view')||can53('home.view'))p.push(g('payments?select=*&order=created_at.desc&limit=300','pays'));if(can53('expenses.manage')||can53('home.view'))p.push(g('expenses?select=*&order=created_at.desc&limit=300','exps'));if(any53('purchases')||any53('suppliers')||any53('payments')||can53('statements.view')||can53('home.view'))p.push(g('suppliers?select=*&order=name','sups'),g('supplier_balances?select=*&order=name','sbal'));return Promise.all(p)};
-loadAll=function(){var p=[];if(MODE==='rep'){p.push(api('/rest/v1/orders?select=id,created_at,updated_at,name,phone,addr,pay,status,rep_id,items,total,invoice_no,note,customer_id,discount,problem,wh_received_at,delivery_slot,pay_method,pay_to,pay_proof,pay_confirmed,collected,delivery_fee,warehouse_id&order=created_at.desc&limit=1000').then(function(r){ST.orders=r||[];ST.ordersReady=true}));return Promise.all(p)}if(any53('orders')||any53('reports')||can53('home.view'))p.push(api('/rest/v1/orders?select=id,created_at,updated_at,name,phone,addr,pay,status,rep_id,items,total,invoice_no,note,customer_id,discount,problem,wh_received_at,delivery_slot,pay_method,pay_to,pay_proof,pay_confirmed,collected,delivery_fee,warehouse_id&order=created_at.desc&limit=1000').then(function(r){ST.orders=r||[];ST.ordersReady=true}));p.push(api('/rest/v1/products?select=*&order=cat,name').then(function(r){ST.prods=Array.isArray(r)?r:[]}));if(any53('customers')||any53('sales')||any53('receipts')||any53('statements')||any53('reports')||can53('home.view'))p.push(api('/rest/v1/customer_balances?select=*&order=name').then(function(r){ST.custs=r||[];ST.custsOpen=(r||[]).filter(function(c){return c.blocked!==true})}));if(any53('customers')||ST.role==='admin')p.push(api('/rest/v1/customer_profiles?select=*&order=created_at.desc').then(function(r){ST.cacc=r||[]}));if(ST.role==='admin'||any53('custody')||any53('orders')||can53('reports.rep'))p.push(rpc('reps_list').then(function(r){ST.reps=(r||[]).map(function(x){return{id:x.id,name:x.name,phone:x.phone,active:x.active,role:'rep'}})}).catch(function(){ST.reps=[]}));if(any53('banners'))p.push(api('/rest/v1/banners?select=*&order=sort,id').then(function(r){ST.banners=r||[]}));p.push(loadExt());return Promise.all(p).catch(function(e){ST.err=tr(e.message)})};
+loadAll=function(){var p=[];if(MODE==='rep'){p.push(api('/rest/v1/orders?select=id,created_at,updated_at,name,phone,addr,pay,status,rep_id,items,total,invoice_no,note,customer_id,discount,problem,wh_received_at,delivery_slot,pay_method,pay_to,pay_proof,pay_confirmed,collected,delivery_fee,warehouse_id&order=created_at.desc&limit=1000').then(function(r){ST.orders=r||[];ST.ordersReady=true}));return Promise.all(p)}if(any53('orders')||any53('reports')||can53('home.view'))p.push(api('/rest/v1/orders?select=id,created_at,updated_at,name,phone,addr,pay,status,rep_id,items,total,invoice_no,note,customer_id,discount,problem,wh_received_at,delivery_slot,pay_method,pay_to,pay_proof,pay_confirmed,collected,delivery_fee,warehouse_id&order=created_at.desc&limit=1000').then(function(r){ST.orders=r||[];ST.ordersReady=true}));p.push(api('/rest/v1/products?select=*&order=cat,name').then(function(r){ST.prods=Array.isArray(r)?r:[]}));if(any53('customers')||any53('sales')||any53('receipts')||any53('statements')||any53('reports')||can53('home.view'))p.push(api('/rest/v1/customer_balances?select=*&order=name').then(function(r){ST.custs=r||[];ST.custsOpen=(r||[]).filter(function(c){return c.blocked!==true})}));if(any53('customers')||ST.role==='admin')p.push(api('/rest/v1/customer_profiles?select=*&order=created_at.desc').then(function(r){ST.cacc=r||[]}));if(ST.role==='admin'||any53('custody')||any53('orders')||can53('reports.rep'))p.push(api('/rest/v1/profiles?select=id,name,phone,active,role,perms&role=in.(rep,manager,accountant,storekeeper,cashier,orderclerk)&order=created_at.desc').then(function(r){ST.reps=(r||[]).map(function(x){return{id:x.id,name:x.name,phone:x.phone,active:x.active,role:x.role,perms:x.perms}})}).catch(function(){ST.reps=[]}));if(any53('banners'))p.push(api('/rest/v1/banners?select=*&order=sort,id').then(function(r){ST.banners=r||[]}));p.push(loadExt());return Promise.all(p).catch(function(e){ST.err=tr(e.message)})};
 /* Live scan/name suggestions, normalization uses the existing Arabic matcher. */
 POS.scanQuery='';POS.scanIndex=0;
 function scanMatches53(){var q=String(POS.scanQuery||'').trim();if(!q)return [];return ST.prods.filter(function(p){return p.active!==false&&(srch(p.name,q)||String(p.barcode||'').startsWith(q))}).slice(0,12)}
@@ -13868,4 +13868,50 @@ function _mkRes13(x){
   },true);
 })();
 
+</script>
+<script>/* ==== v420: «عهدة الكاشير» في إعدادات الأدمن ==== */
+(function(){
+  if(window.__CFSET420)return; window.__CFSET420=1;
+  function api(path,o){return window.api?window.api(path,o):fetch('https://zoexikmlibhtibyngwcy.supabase.co'+path,{method:(o&&o.method)||'GET',headers:{apikey:'sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6','Content-Type':'application/json',Authorization:'Bearer '+((window.ST&&ST.sess&&ST.sess.access_token)||'')},body:o&&o.body?JSON.stringify(o.body):undefined}).then(function(r){return r.json()});}
+  function card(){
+    var box=document.createElement('div');
+    box.className='box'; box.id='cfbox420';
+    box.innerHTML='<b>عهدة الكاشير</b><div class="mut" style="margin:4px 0 8px">المبلغ اللي الكاشير بيبدأ بيه ورديته. الكاشير مش بيكتبه — بيدوس «فتح وردية» وبيظهر له الرقم ده.</div>'+
+      '<label class="lbl">المبلغ (ج)</label><input id="c_float420" type="number" min="0" step="0.01" inputmode="decimal" value="0">'+
+      '<div class="mut" id="cfmsg420" style="margin-top:6px"></div><button class="btn" id="cfsave420" style="margin-top:8px">حفظ العهدة</button>';
+    return box;
+  }
+  function load(){
+    api('/rest/v1/settings?select=cashier_float&id=eq.1').then(function(r){
+      var v=Number((r&&r[0]&&r[0].cashier_float)||0)||0;
+      var el=document.getElementById('c_float420'); if(el)el.value=String(v);
+    }).catch(function(){});
+  }
+  function save(){
+    var el=document.getElementById('c_float420'); if(!el)return;
+    var v=Number(String(el.value||'0').replace(/,/g,'.'));
+    if(!isFinite(v)||v<0){alert('اكتب مبلغ صحيح');return;}
+    v=Math.round(v*100)/100;
+    api('/rest/v1/settings?id=eq.1',{method:'PATCH',body:{cashier_float:v}}).then(function(){
+      var m=document.getElementById('cfmsg420'); if(m)m.textContent='اتحفظت: '+v+' ج — بتسري على الورديات اللي تفتح بعد كده.';
+      try{toast('اتحفظت عهدة الكاشير: '+v+' ج')}catch(e){}
+    }).catch(function(e){
+      var m=document.getElementById('cfmsg420'); if(m)m.textContent='تعذر الحفظ: '+(e&&e.message||e);
+    });
+  }
+  function paint(){
+    try{
+      var anchor=document.getElementById('c_mm')||document.querySelector('[id^="c_"]');
+      if(!anchor)return;                                    /* settings screen only */
+      if(document.getElementById('cfbox420'))return;
+      var holder=anchor.closest('.box')||anchor.parentNode;
+      var c=card();
+      holder.parentNode.insertBefore(c,holder.nextSibling);
+      load();
+      var b=document.getElementById('cfsave420'); if(b)b.onclick=save;
+    }catch(e){}
+  }
+  try{new MutationObserver(paint).observe(document.body,{childList:true,subtree:true});}catch(e){}
+  setInterval(paint,1000);
+})();
 </script>
