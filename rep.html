@@ -12004,15 +12004,14 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)stop(
     load:function(){
       try{
         if(!window.ST||!ST.sess)return Promise.resolve();
-        return api('/rest/v1/app_flags?select=k,v&k=like.inv_design*').then(function(rows){
-          (rows||[]).forEach(function(r){ try{ var s=r.k.replace('inv_design_',''); var o=JSON.parse(r.v||'{}'); if(o&&o.rows){CACHE[s]=o;} }catch(e){} });
+        return api('/rest/v1/invoice_designs?select=paper,design').then(function(rows){
+          (rows||[]).forEach(function(r){ try{ var d=r.design; if(typeof d==='string')d=JSON.parse(d); if(d&&d.rows){CACHE[r.paper]=d;} }catch(e){} });
         }).catch(function(){});
       }catch(e){return Promise.resolve();}
     },
     save:function(sz,d){
       CACHE[sz]=d;
-      var body={k:'inv_design_'+sz,v:JSON.stringify(d)};
-      return rpc('set_app_flag',{p_k:body.k,p_v:body.v});
+      return api('/rest/v1/invoice_designs?on_conflict=paper',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=representation'},body:{paper:sz,design:d,updated_at:new Date().toISOString()}}).then(function(r){ return r; });
     }
   };
 
