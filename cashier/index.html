@@ -13582,3 +13582,62 @@ function _mkRes13(x){
   setInterval(addBtn,4000);
 })();
 </script>
+<script>/* ==== v420: cashier shift float (from settings) + hide amounts for cashier ==== */
+(function(){
+  if(window.__CASHFLOAT420)return; window.__CASHFLOAT420=1;
+  var SB='https://zoexikmlibhtibyngwcy.supabase.co',KEY='sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6';
+  var F=null;
+  function isCash(){try{return !!(window.ST&&ST.role==='cashier')}catch(e){return false}}
+  function tok(){try{return ST.sess.access_token}catch(e){return KEY}}
+  function loadF(){
+    if(F!==null)return Promise.resolve(F);
+    return fetch(SB+'/rest/v1/rpc/shift54_float',{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+tok()},body:'{}'})
+      .then(function(r){return r.json()})
+      .then(function(v){F=Number(v||0)||0;return F})
+      .catch(function(){F=0;return 0});
+  }
+  function paint(){
+    if(!isCash())return;
+    var inp=document.getElementById('shopen54');
+    if(inp&&!inp.__cf){
+      inp.__cf=1;
+      loadF().then(function(v){
+        inp.value=String(v);
+        inp.style.display='none';
+        var lab=inp.previousElementSibling;
+        if(lab&&lab.className&&lab.className.indexOf('lbl')>=0)lab.style.display='none';
+        var box=inp.parentNode;
+        var line=document.createElement('div');
+        line.className='row'; line.setAttribute('data-cf','1');
+        line.innerHTML='<span class="sp">عهدة الكاشير (من الإدارة)</span><b>'+v+' ج</b>';
+        box.insertBefore(line,inp);
+        if(!v){
+          var p=document.createElement('p'); p.className='mut';
+          p.textContent='المالك لسه محددش عهدة — الوردية هتفتح بصفر.';
+          box.insertBefore(p,line.nextSibling);
+        }
+      });
+    }
+    var rep=document.querySelector('.box h2');
+    if(rep&&/وردية/.test(rep.textContent||'')&&!document.querySelector('[data-cfrep]')){
+      loadF().then(function(v){
+        if(document.querySelector('[data-cfrep]'))return;
+        var line=document.createElement('div');
+        line.className='row'; line.setAttribute('data-cfrep','1');
+        line.innerHTML='<span class="sp">عهدة الكاشير</span><b>'+v+' ج</b>';
+        var box=rep.parentNode;
+        var hr=box.querySelector('.hr');
+        if(hr)box.insertBefore(line,hr); else box.insertBefore(line,rep.nextSibling);
+      });
+    }
+  }
+  try{new MutationObserver(paint).observe(document.body,{childList:true,subtree:true});}catch(e){}
+  setInterval(paint,900);
+  document.addEventListener('click',function(ev){
+    var t=ev.target&&ev.target.closest?ev.target.closest('[data-a="shiftopen54"]'):null;
+    if(!t||!isCash())return;
+    var inp=document.getElementById('shopen54');
+    if(inp&&(!inp.value||inp.value===''))inp.value=String(F||0);
+  },true);
+})();
+</script>
