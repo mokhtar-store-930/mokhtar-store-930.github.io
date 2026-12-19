@@ -13641,3 +13641,34 @@ function _mkRes13(x){
   },true);
 })();
 </script>
+<script>/* ==== v421: cashier cannot edit line prices (qty stays editable) ==== */
+(function(){
+  if(window.__CASHLOCK421)return; window.__CASHLOCK421=1;
+  function isCash(){try{return !!(window.ST&&ST.role==='cashier')}catch(e){return false}}
+  function lock(){
+    if(!isCash())return;
+    var ins=document.querySelectorAll('input[data-ch$=":price"]');
+    for(var i=0;i<ins.length;i++){
+      var el=ins[i];
+      if(el.__lk421)continue;
+      el.__lk421=1;
+      el.readOnly=true;
+      el.setAttribute('inputmode','none');
+      el.setAttribute('aria-readonly','true');
+      el.style.background='#eef1f6';
+      el.style.color='#475569';
+      el.style.cursor='not-allowed';
+      el.title='السعر من المنتج — مش بيتعدل';
+      el.addEventListener('keydown',function(ev){ev.preventDefault()},true);
+      el.addEventListener('beforeinput',function(ev){ev.preventDefault()},true);
+      el.addEventListener('paste',function(ev){ev.preventDefault()},true);
+    }
+  }
+  try{new MutationObserver(lock).observe(document.body,{childList:true,subtree:true});}catch(e){}
+  setInterval(lock,700);
+  document.addEventListener('focusin',function(ev){
+    var t=ev.target;
+    if(t&&t.getAttribute&&/^nv:\d+:price$/.test(t.getAttribute('data-ch')||'')&&isCash()){t.blur();}
+  },true);
+})();
+</script>
