@@ -13171,8 +13171,7 @@ function _mkRes13(x){
     load:function(){
       try{
         if(!window.ST||!ST.sess)return Promise.resolve();
-        var ks=this.sizes.map(function(s){return 'inv_design_'+s;});
-        return api('/rest/v1/app_flags?select=k,v&k=in.('+ks.join(',')+')').then(function(rows){
+        return api('/rest/v1/app_flags?select=k,v&k=like.inv_design*').then(function(rows){
           (rows||[]).forEach(function(r){ try{ var s=r.k.replace('inv_design_',''); var o=JSON.parse(r.v||'{}'); if(o&&o.rows){CACHE[s]=o;} }catch(e){} });
         }).catch(function(){});
       }catch(e){return Promise.resolve();}
@@ -13380,6 +13379,7 @@ function _mkRes13(x){
       document.body.appendChild(b);
     }catch(e){}
   }
+  setTimeout(function(){try{window.__INVD.load()}catch(e){}},2500);
   setTimeout(addBtn,2500);
   setInterval(addBtn,4000);
 })();
