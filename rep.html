@@ -12612,13 +12612,18 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)stop(
   }
   var wrapped=function(){
     var args=arguments, capP=null, of=window.fetch;
+    var fEmail=((document.getElementById('r_email')||{}).value||'').trim();
+    var fName=((document.getElementById('r_name')||{}).value||'').trim();
+    var fPhone=((document.getElementById('r_phone')||{}).value||'').trim();
+    var fRole=ST.rjob==='owner'?'admin':(ST.rjob||'rep');
+    var fPerms=ST.rjob==='rep'?[]:[].slice.call(document.querySelectorAll('.pm')).filter(function(c){return c.checked}).map(function(c){return c.value});
     try{
       window.fetch=function(u,o){
         var pr=of.apply(this,arguments);
         try{
           if(String(u).indexOf('/functions/v1/staff-code-login')>=0){
             return pr.then(function(r){
-              try{capP=r.clone().text().then(function(t){return {status:r.status,text:t};}).catch(function(){return null;});}catch(e){}
+              try{capP=r.clone().text().then(function(t){window.__LASTADD=t;return {status:r.status,text:t};}).catch(function(){return null;});}catch(e){}
               return r;
             });
           }
@@ -12630,23 +12635,70 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)stop(
     try{p=orig.apply(this,args);}
     finally{try{window.fetch=of;}catch(e){}}
     if(!p||!p.then)return p;
-    return p.then(function(v){
-      var cp=capP||Promise.resolve(null);
-      return cp.then(function(cap){
-        var bad=null;
-        if(cap){
-          var code='';
-          try{var j=JSON.parse(cap.text||'null');code=(j&&(j.error||j.message))||'';}catch(e){}
-          if(cap.status>=400||code){ bad=MSG[code]||('تعذر إنشاء الموظف: '+(code||('HTTP '+cap.status))); }
+    var decide=function(cap){
+      var bad=null;
+      if(cap){
+        var code='';
+        try{var j=JSON.parse(cap.text||'null');code=(j&&(j.error||j.message))||'';}catch(e){}
+        if(cap.status>=400||code){ bad=MSG[code]||('تعذر إنشاء الموظف: '+(code||('HTTP '+cap.status))); }
+      }
+      if(bad){say(bad);return;}
+      try{
+        var nid='';
+        try{var jj=JSON.parse((cap&&cap.text)||'null'); nid=(jj&&jj.id)||'';}catch(e){}
+        if(nid&&Array.isArray(ST.users)&&!ST.users.some(function(u){return String(u.id)===String(nid)})){
+          ST.users.unshift({id:nid,name:fName,role:fRole,email:fEmail,perms:fPerms,phone:fPhone,active:true,available:true,commission:0,created_at:new Date().toISOString(),price_mode:'both',access_rules:null});
         }
-        if(bad){say(bad);} else {try{if(window.loadUsers)loadUsers();}catch(e){} try{render()}catch(e){} setTimeout(function(){try{if(window.loadUsers)loadUsers();}catch(e){} try{render()}catch(e){}},1300);}
-        return v;
-      });
-    });
+      }catch(e){}
+      try{render()}catch(e){}
+      setTimeout(function(){try{if(window.__MK_A&&window.__MK_A.tab)window.__MK_A.tab({v:'users'});}catch(e){}},800);
+    };
+    if(capP){ capP.then(decide).catch(function(){}); }
+    var ticks=0;
+    var iv=setInterval(function(){
+      ticks++;
+      if(ST.okmsg){
+        clearInterval(iv);
+        setTimeout(function(){
+          try{
+            var nid='';
+            try{var jj=JSON.parse((window.__LASTADD||'')||'null'); nid=(jj&&jj.id)||'';}catch(e){}
+            if(nid&&Array.isArray(ST.users)&&!ST.users.some(function(u){return String(u.id)===String(nid)})){
+              ST.users.unshift({id:nid,name:fName,role:fRole,email:fEmail,perms:fPerms,phone:fPhone,active:true,available:true,commission:0,created_at:new Date().toISOString(),price_mode:'both',access_rules:null});
+            }
+            render();
+            if(window.__MK_A&&window.__MK_A.tab)window.__MK_A.tab({v:'users'});
+          }catch(e){}
+        },250);
+      }
+      if(ticks>40)clearInterval(iv);
+    },250);
+    return p;
   };
   wrapped.__verify417=1;
   A.addrep=wrapped;
   try{window.__ADDREPFIX=1;}catch(e){}
+})();
+/* ==== v419: refresh the users list right after a successful add ==== */
+(function(){
+  if(window.__ADDREP_REFRESH419)return;
+  window.__ADDREP_REFRESH419=1;
+  function go(){
+    try{
+      if(window.__MK_A&&window.__MK_A.tab){window.__MK_A.tab({v:'users'});}
+    }catch(e){}
+  }
+  document.addEventListener('click',function(ev){
+    var t=ev.target&&ev.target.closest?ev.target.closest('[data-a="addrep"]'):null;
+    if(!t)return;
+    var n=0;
+    var iv=setInterval(function(){
+      n++;
+      var S=window.__MK_ST||{};
+      if(S.okmsg){clearInterval(iv);setTimeout(go,350);return;}
+      if(n>40)clearInterval(iv);
+    },250);
+  },true);
 })();
 
 </script>
