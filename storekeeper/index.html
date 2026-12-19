@@ -1455,7 +1455,7 @@ function pnDebt(k,d,cid){var sup=k==='b',id=cid;if(!id)return Promise.resolve(nu
   ev.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:(a.ts<b.ts?-1:a.ts>b.ts?1:a.o-b.o)});
   var run=0,before=null,after=null;ev.forEach(function(e){if(e.key===key&&before===null)before=run;run+=e.eff;if(e.key===key)after=run});
   return before===null?null:{before:before,after:after,now:run}}).catch(function(){return null})}
-function pnHtml(k,d,ctx){var items=d.items||[],sup=k==='b',isRet=d.t==='r',c=ctx.cust||{},s=ctx.set||{},db=ctx.debt;
+function pnHtml(k,d,ctx){try{if(window.__INVHTML)return window.__INVHTML(k,d,ctx,'a4');}catch(e){}var items=d.items||[],sup=k==='b',isRet=d.t==='r',c=ctx.cust||{},s=ctx.set||{},db=ctx.debt;
  var title=sup?'فاتورة شراء':isRet?'مرتجع مبيعات':'فاتورة بيع';var party=sup?sname(d.supplier_id):cname(d.customer_id||d.party_id);
  var sub=0;items.forEach(function(l){sub+=l.q*l.price});var tot=Number(d.total!==undefined?d.total:sub);
  var css='@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font-family:Tahoma,Arial,sans-serif;margin:0;padding:18px;color:#111;font-size:14px}.hd{display:flex;align-items:center;gap:14px;border-bottom:3px solid #1e2380;padding-bottom:12px}.hd .nm{flex:1}.hd h1{margin:0;color:#0a0c26;font-size:24px}.hd .ph{color:#555;margin-top:4px;font-size:13px}.ttl{background:#1e2380;color:#fff;border-radius:10px;padding:10px 14px;margin:14px 0;display:flex;justify-content:space-between;font-weight:bold}.cu{border:1px solid #d6d6d6;border-radius:10px;padding:8px 12px;line-height:1.6}.cu b{color:#0a0c26}.dbt{color:#b42318;font-weight:bold}table{width:100%;border-collapse:collapse;margin:14px 0}th{background:#e1e3f2;color:#0a0c26}td,th{border-bottom:1px solid #ddd;padding:8px;text-align:right}.tt{margin-right:auto;width:60%;margin-left:0}.tt div{display:flex;justify-content:space-between;padding:5px 0}.grand{font-size:20px;font-weight:bold;border-top:2px solid #1e2380;margin-top:4px;padding-top:8px!important}.after{background:#e1e4f4;border:1px solid #22d3ee;border-radius:8px;padding:8px 10px!important;margin-top:8px;font-weight:bold}.nt{margin-top:24px;display:flex;gap:12px;align-items:flex-start;background:#ebedf8;border:1px solid #ead9a8;border-right:6px solid #22d3ee;border-radius:10px;padding:12px 14px;page-break-inside:avoid}.nt b{color:#0a0c26;font-size:15px}.nt p{margin:4px 0 6px;line-height:1.9;font-size:13px;color:#333}.thx{font-size:12px;color:#1e2380;font-weight:bold}.sg{display:flex;justify-content:space-between;margin-top:26px;font-size:13px;color:#555}';
@@ -1889,7 +1889,7 @@ var PRINT_KEYS={sales:'فواتير المبيعات والمرتجعات',purch
 function paperDefault(k){return k==='sales'?'thermal58':'a4'}
 function paperFor(k){return PRINT.mine[k]||paperDefault(k)}
 function paperStamp216(h,k){try{if(!h||String(h).indexOf('mkpaper216')>=0)return h;return String(h).replace('</head>','<meta name="mkpaper216" content="'+k+'"></head>')}catch(e){return h}} function paperStyle(h,k){h=paperStamp216(h,k);var f=paperFor(k);if(f==='a4')return h;var mm=f==='thermal80'?80:58;return h.replace('</head>','<style>@page{size:'+mm+'mm auto;margin:2mm}html{width:'+mm+'mm}body{width:'+(mm-4)+'mm!important;max-width:none!important;margin:0!important;padding:1mm!important;font-size:10px!important;color:#000!important}*{box-sizing:border-box;overflow-wrap:anywhere}h1,h2{font-size:16px!important}.hd{display:block!important}.ttl,.cu{padding:4px!important}.tt{width:100%!important}.nt,.sg{font-size:9px!important}table{table-layout:fixed;width:100%!important;font-size:8px!important}td,th{padding:3px 1px!important;word-break:break-word}img,svg{max-width:100%;height:auto}.row{gap:3px!important;flex-wrap:wrap}.card{padding:5px!important}button{display:none!important}</style></head>')}
-function thermalInvoice(k,d,ctx,mm){var s=ctx.set||{};try{var __f216=paperFor(k==='b'?'purchases':'sales');if(__f216==='thermal80')mm=80;else if(__f216==='thermal58')mm=58}catch(e){}tot=Number(d.total),isRet=d.t==='r',party=k==='b'?sname(d.supplier_id):cname(d.customer_id||d.party_id);return '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="mkpaper216" content="'+(k==='b'?'purchases':'sales')+'"><title>'+esc(d.no)+'</title><style>@page{size:'+mm+'mm auto;margin:2mm}*{box-sizing:border-box}html{width:'+mm+'mm}body{width:'+(mm-4)+'mm;margin:0;padding:1mm;font-family:Tahoma,Arial,sans-serif;font-size:11px;color:#000;overflow-wrap:anywhere}h1{font-size:17px;margin:2px 0}header{text-align:center;border-bottom:1px dashed #000;padding-bottom:7px}.meta{line-height:1.8;margin:6px 0}.item{border-top:1px dashed #777;padding:7px 0;break-inside:avoid}.name{font-weight:bold;line-height:1.6;font-size:'+(mm<=58?'11':'13')+'px;margin-bottom:2px}.qty{font-size:'+(mm<=58?'10.5':'11.5')+'px}.tot{font-size:'+(mm<=58?'11.5':'13')+'px;font-weight:bold}.sub{font-size:'+(mm<=58?'8.5':'9.5')+'px;color:#555;line-height:1.6;margin-top:1px}.row{display:flex;justify-content:space-between;gap:4px;line-height:1.9}.grand{font-size:16px;font-weight:bold;border-top:2px solid #000;padding-top:5px;margin-top:7px}.note{border-top:1px dashed #000;margin-top:8px;padding-top:8px;font-size:10px;line-height:1.8}.num{direction:ltr;unicode-bidi:isolate}footer{text-align:center;font-size:10px;line-height:1.8;margin-top:12px}</style></head><body><header><h1>'+esc(s.name||'اورفكس Orvix')+'</h1>'+(s.phone?'<div>'+esc(s.phone)+'</div>':'')+(s.addr?'<div>'+esc(s.addr)+'</div>':'')+'</header><div class="meta"><b>'+(k==='b'?'فاتورة شراء':isRet?'مرتجع مبيعات':'فاتورة مبيعات')+' '+esc(d.no)+'</b><br>التاريخ: '+esc(window.__D202?window.__D202(d.d):d.d)+'<br>'+(k==='b'?'المورد':'العميل')+': '+esc(party)+(k!=='b'&&ctx.cust&&ctx.cust.phone?' • <span class="num" dir="ltr">'+esc(ctx.cust.phone)+'</span>':'')+'</div>'+d.items.map(function(l){return '<div class="item"><div class="name">'+esc(l.name)+'</div><div class="row"><span class="qty">'+n(l.q)+' '+(window.__RETU216?window.__RETU216.name(l.u):(window.__UL(l.u)))+' × '+n(l.price)+' ج</span><b class="num tot">'+n(l.q*l.price)+' ج</b></div><div class="sub">الكمية '+n(l.q)+' • سعر الوحدة '+n(l.price)+' ج</div></div>'}).join('')+(Number(d.disc)>0?'<div class="row"><span>الخصم</span><b>'+n(d.disc)+' ج</b></div>':'')+'<div class="row grand"><span>الإجمالي</span><span>'+n(tot)+' ج</span></div>'+(!isRet?'<div class="row"><span>المدفوع</span><span>'+n(d.paid||0)+' ج</span></div><div class="row"><span>المتبقي</span><span>'+n(tot-Number(d.paid||0))+' ج</span></div>':'')+(ctx.debt?'<div class="note">رصيد قبل: '+n(ctx.debt.before)+' ج<br>رصيد بعد: '+n(ctx.debt.after)+' ج</div>':'')+(d.note?'<div class="note">'+esc(d.note)+'</div>':'')+'<footer>يرجى مراجعة وعد البضاعة عند الاستلام.<br>شكراً لتعاملكم معنا</footer><script>setTimeout(function(){window.print()},500)<\/script></body></html>'}
+function thermalInvoice(k,d,ctx,mm){try{if(window.__INVHTML)return window.__INVHTML(k,d,ctx,mm<=58?'58':'80');}catch(e){}var s=ctx.set||{};try{var __f216=paperFor(k==='b'?'purchases':'sales');if(__f216==='thermal80')mm=80;else if(__f216==='thermal58')mm=58}catch(e){}tot=Number(d.total),isRet=d.t==='r',party=k==='b'?sname(d.supplier_id):cname(d.customer_id||d.party_id);return '<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><meta name="mkpaper216" content="'+(k==='b'?'purchases':'sales')+'"><title>'+esc(d.no)+'</title><style>@page{size:'+mm+'mm auto;margin:2mm}*{box-sizing:border-box}html{width:'+mm+'mm}body{width:'+(mm-4)+'mm;margin:0;padding:1mm;font-family:Tahoma,Arial,sans-serif;font-size:11px;color:#000;overflow-wrap:anywhere}h1{font-size:17px;margin:2px 0}header{text-align:center;border-bottom:1px dashed #000;padding-bottom:7px}.meta{line-height:1.8;margin:6px 0}.item{border-top:1px dashed #777;padding:7px 0;break-inside:avoid}.name{font-weight:bold;line-height:1.6;font-size:'+(mm<=58?'11':'13')+'px;margin-bottom:2px}.qty{font-size:'+(mm<=58?'10.5':'11.5')+'px}.tot{font-size:'+(mm<=58?'11.5':'13')+'px;font-weight:bold}.sub{font-size:'+(mm<=58?'8.5':'9.5')+'px;color:#555;line-height:1.6;margin-top:1px}.row{display:flex;justify-content:space-between;gap:4px;line-height:1.9}.grand{font-size:16px;font-weight:bold;border-top:2px solid #000;padding-top:5px;margin-top:7px}.note{border-top:1px dashed #000;margin-top:8px;padding-top:8px;font-size:10px;line-height:1.8}.num{direction:ltr;unicode-bidi:isolate}footer{text-align:center;font-size:10px;line-height:1.8;margin-top:12px}</style></head><body><header><h1>'+esc(s.name||'اورفكس Orvix')+'</h1>'+(s.phone?'<div>'+esc(s.phone)+'</div>':'')+(s.addr?'<div>'+esc(s.addr)+'</div>':'')+'</header><div class="meta"><b>'+(k==='b'?'فاتورة شراء':isRet?'مرتجع مبيعات':'فاتورة مبيعات')+' '+esc(d.no)+'</b><br>التاريخ: '+esc(window.__D202?window.__D202(d.d):d.d)+'<br>'+(k==='b'?'المورد':'العميل')+': '+esc(party)+(k!=='b'&&ctx.cust&&ctx.cust.phone?' • <span class="num" dir="ltr">'+esc(ctx.cust.phone)+'</span>':'')+'</div>'+d.items.map(function(l){return '<div class="item"><div class="name">'+esc(l.name)+'</div><div class="row"><span class="qty">'+n(l.q)+' '+(window.__RETU216?window.__RETU216.name(l.u):(window.__UL(l.u)))+' × '+n(l.price)+' ج</span><b class="num tot">'+n(l.q*l.price)+' ج</b></div><div class="sub">الكمية '+n(l.q)+' • سعر الوحدة '+n(l.price)+' ج</div></div>'}).join('')+(Number(d.disc)>0?'<div class="row"><span>الخصم</span><b>'+n(d.disc)+' ج</b></div>':'')+'<div class="row grand"><span>الإجمالي</span><span>'+n(tot)+' ج</span></div>'+(!isRet?'<div class="row"><span>المدفوع</span><span>'+n(d.paid||0)+' ج</span></div><div class="row"><span>المتبقي</span><span>'+n(tot-Number(d.paid||0))+' ج</span></div>':'')+(ctx.debt?'<div class="note">رصيد قبل: '+n(ctx.debt.before)+' ج<br>رصيد بعد: '+n(ctx.debt.after)+' ج</div>':'')+(d.note?'<div class="note">'+esc(d.note)+'</div>':'')+'<footer>يرجى مراجعة وعد البضاعة عند الاستلام.<br>شكراً لتعاملكم معنا</footer><script>setTimeout(function(){window.print()},500)<\/script></body></html>'}
 function posPrintInvoice(k,v,w){w=w||posOpenPrint();if(!w){POS.printFailed=v;toast('المتصفح منع نافذة الطباعة');return}var cid=k==='b'?null:(v.customer_id||v.party_id),cu=(ST.custs||[]).filter(function(x){return String(x.id)===String(cid)})[0]||{};var sp=(X.set&&X.set.name!==undefined&&X.set.phone)?Promise.resolve(X.set):api('/rest/v1/settings?select=*&id=eq.1').then(function(r){var st=(r&&r[0])||{};try{X.set=st}catch(e){}return st}).catch(function(){return X.set||{}});return Promise.all([sp,pnDebt(k,v,cid)]).then(function(r){var ctx={set:r[0],cust:cu,debt:r[1]},fmt=paperFor(k==='b'?'purchases':'sales'),h=fmt==='a4'?pnHtml(k,v,ctx):thermalInvoice(k,v,ctx,fmt==='thermal80'?80:58);if(w.closed)throw Error('print_window_closed');w.document.open();w.document.write(h);w.document.close()}).catch(function(){POS.printFailed=v;toast('الفاتورة محفوظة. افتحها وأعد الطباعة');render()})}
 A.xprint=function(d,doc){return posPrintInvoice(d.k,doc&&doc.items?doc:X.sv)};
 var paperSt=stPrintHtml;stPrintHtml=function(){return paperStyle(paperSt(),'statements')};var paperPg=pgPrintHtml;pgPrintHtml=function(t){return paperStyle(paperPg(t),'reports')};var paperCard=userCardHtml;userCardHtml=function(u,pw){return paperStyle(paperCard(u,pw),'cards')};var printRole=loadRole;loadRole=function(){return printRole().then(function(){if(ST.prof&&!POS.retry){try{var saved=JSON.parse(localStorage.getItem('mk_pos_pending_'+ST.prof.id)||'null');if(saved&&saved.id&&saved.payload){POS.retry=saved;ST.tab='sale';X.sub='new';X.nv={cust:(ST.custs||[]).filter(function(c){return String(c.id)===String(saved.payload.customer_id)})[0]||null,items:saved.doc.items,pay:saved.payload.pay,paid:saved.payload.paid,disc:saved.payload.disc,note:saved.payload.note,level:'r'};toast('فيه فاتورة نتيجتها غير مؤكدة. أعد التحقق بنفس الرقم')}}catch(e){}}PRINT.mine={};PRINT.loaded=false;if(!ST.role)return;return rpc('get_user_print_preferences',{}).then(function(r){PRINT.mine=r||{};PRINT.loaded=true}).catch(function(){PRINT.error=true;toast('تعذر تحميل تنسيقات الطباعة، سيستخدم التنسيق الافتراضي')})})};
@@ -13148,3 +13148,239 @@ function _mkRes13(x){
 }catch(e){}})();
 </script>
 <style id="mkwinfix79">@media (max-width:700px){html:has(.page.mkwin),body:has(.page.mkwin){overflow:hidden!important;height:100%;overscroll-behavior:none}.page.mkwin{overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;max-height:calc(100dvh - 16px)!important}.page.mkwin>.mkwinfoot{position:sticky!important;bottom:0;z-index:9;background:#fff}.page.mkwin>.mkwinhead{position:sticky!important;top:0;z-index:8;background:#fff}}</style><style id="mkwinfix81">html body .page.mkwin{overflow-y:auto!important;overflow-x:hidden!important;max-height:calc(100dvh - 16px)!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}html body .page.mkwin>.mkitems{flex:0 0 auto!important;overflow:visible!important;max-height:none!important;min-height:0!important}html body .page.mkwin>.mkitems>.mktblhead{position:sticky!important;top:0;z-index:2;background:#fff}html body .page.mkwin>.mkwinhead{position:sticky!important;top:0;z-index:8;background:#fff}html body .page.mkwin>.mkwinfoot{position:sticky!important;bottom:0;z-index:9;background:#fff}</style></body></html><script>(function(){try{var src=window.__RETU216||window._RETU216||{};var orig=(typeof src.name==='function')?src.name:null;function nm(u){try{var l=(window.__UN&&window.__UN.list)||[];for(var i=0;i<l.length;i++){if(l[i]&&l[i].code===u&&l[i].name)return l[i].name}}catch(e){}if(orig){var m=orig(u);if(m&&m!==u)return m}if(u==='c')return 'كرتونة';if(u==='h')return 'لفه';if(u==='p')return 'قطعة';return u}window.__UL=nm;window.__RETU216=window.__RETU216||{};window.__RETU216.name=nm;window._RETU216=window._RETU216||{};window._RETU216.name=nm;}catch(e){}})();</script>
+<script>/* ==== INV DESIGN (v411) — تصميم الفاتورة القابل للتخصيص ==== */
+(function(){
+  var ROWS=[['logo','اللوجو'],['store','اسم المتجر'],['addr','العنوان'],['phone','التليفون'],
+            ['title','عنوان الفاتورة'],['no','رقم الفاتورة'],['date','التاريخ'],['cust','العميل'],
+            ['items','جدول الأصناف'],['total','الإجمالي'],['paid','المدفوع'],['due','المتبقي'],
+            ['footer','العبارة السفلية'],['qr','QR']];
+  function def(){
+    return {
+      rows: ROWS.map(function(r){return {id:r[0],on:true,pos:(r[0]==='no'||r[0]==='date')?'left':(r[0]==='title'||r[0]==='cust'||r[0]==='total'||r[0]==='paid'||r[0]==='due')?'right':'center'};}),
+      texts:{store:'اورفكس Orvix',addr:'',phone:'',title:'فاتورة مبيعات',footer:'يرجى مراجعة وعد البضاعة عند الاستلام.'},
+      logo:{url:'',size:'md'}, bg:{url:'',opacity:18}, qr:{text:'',size:'md'}, copies:1
+    };
+  }
+  function clone(o){return JSON.parse(JSON.stringify(o));}
+  var CACHE={};
+  window.__INVD={
+    sizes:['80','58','a4'],
+    key:function(sz){return 'inv_design_'+sz;},
+    get:function(sz){ return CACHE[sz]||(CACHE[sz]=def()); },
+    def:def, clone:clone,
+    load:function(){
+      try{
+        if(!window.ST||!ST.sess)return Promise.resolve();
+        var ks=this.sizes.map(function(s){return 'inv_design_'+s;});
+        return api('/rest/v1/app_flags?select=k,v&k=in.('+ks.join(',')+')').then(function(rows){
+          (rows||[]).forEach(function(r){ try{ var s=r.k.replace('inv_design_',''); var o=JSON.parse(r.v||'{}'); if(o&&o.rows){CACHE[s]=o;} }catch(e){} });
+        }).catch(function(){});
+      }catch(e){return Promise.resolve();}
+    },
+    save:function(sz,d){
+      CACHE[sz]=d;
+      var body={k:'inv_design_'+sz,v:JSON.stringify(d)};
+      return rpc('set_app_flag',{p_k:body.k,p_v:body.v});
+    }
+  };
+
+  /* ---------- بناء HTML الفاتورة حسب التصميم ---------- */
+  function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+  function num(x){var v=Number(x||0);return (Math.round(v*100)/100).toLocaleString('en-US');}
+  function unitName(u){try{return (window.__RETU216?window.__RETU216.name(u):window.__UL(u));}catch(e){return u;}}
+  function align(p){return p==='left'?'left':p==='right'?'right':'center';}
+
+  window.__INVHTML=function(k,d,ctx,size){
+    var D=window.__INVD.get(size), s=(ctx&&ctx.set)||{}, isRet=(d.t==='r');
+    var party=(ctx&&ctx.cust&&ctx.cust.name)||'عميل نقدي';
+    var big=(size==='a4'), small=(size==='58');
+    var fs=big?13:(small?9.5:11), h1=big?24:(small?14:17);
+    var logoPx=D.logo.size==='lg'?(big?110:74):D.logo.size==='sm'?(big?56:38):(big?84:54);
+    var qrPx=D.qr.size==='lg'?(big?120:84):D.qr.size==='sm'?(big?64:48):(big?90:64);
+    var items=(d.items||[]);
+    function rowOf(id){
+      var r=(D.rows||[]).filter(function(x){return x.id===id;})[0];
+      return r&&r.on!==false?r:null;
+    }
+    function line(txt,pos,cls){ if(!txt)return ''; return '<div class="r '+cls+'" style="text-align:'+align(pos)+'">'+txt+'</div>'; }
+    var body='';
+    (D.rows||[]).forEach(function(r){
+      if(r.on===false)return;
+      var id=r.id,pos=r.pos||'center';
+      if(id==='logo'){ if(D.logo&&D.logo.url) body+='<div class="r" style="text-align:'+align(pos)+'"><img src="'+esc(D.logo.url)+'" style="width:'+logoPx+'px;height:auto;max-height:'+logoPx+'px;object-fit:contain"></div>'; return; }
+      if(id==='store'){ body+='<div class="r store" style="text-align:'+align(pos)+';font-size:'+h1+'px">'+esc(D.texts.store||s.name||'اورفكس Orvix')+'</div>'; return; }
+      if(id==='addr'){ body+=line(esc(D.texts.addr||s.addr||''),pos,'sm'); return; }
+      if(id==='phone'){ body+=line(esc(D.texts.phone||s.phone||''),pos,'sm'); return; }
+      if(id==='title'){ body+=line('<b>'+esc(D.texts.title||'فاتورة مبيعات')+'</b>',pos,'ttl'); return; }
+      if(id==='no'){ body+=line('<b>'+esc(d.no)+'</b>',pos,'sm'); return; }
+      if(id==='date'){ body+=line('التاريخ: '+esc(window.__D202?window.__D202(d.d):d.d),pos,'sm'); return; }
+      if(id==='cust'){ body+=line('العميل: '+esc(party),pos,'sm'); return; }
+      if(id==='items'){
+        body+='<div class="items">'+items.map(function(l){
+          return '<div class="it"><div class="nm">'+esc(l.name)+'</div>'+
+                 '<div class="ln"><span>'+num(l.q)+' '+unitName(l.u)+' × '+num(l.price)+' ج</span><b>'+num(Number(l.q)*Number(l.price))+' ج</b></div>'+
+                 '<div class="s2">الكمية '+num(l.q)+' • سعر الوحدة '+num(l.price)+' ج</div></div>';
+        }).join('')+'</div>';
+        return;
+      }
+      if(id==='total'){ body+=line('الإجمالي: <b>'+num(d.total)+' ج</b>',pos,'gr'); return; }
+      if(id==='paid'){ body+=line('المدفوع: '+num(d.paid||0)+' ج',pos,'sm'); return; }
+      if(id==='due'){ body+=line('المتبقي: '+num((Number(d.total)||0)-(Number(d.paid)||0))+' ج',pos,'sm'); return; }
+      if(id==='footer'){ body+=line(esc(D.texts.footer||''),pos,'ft'); return; }
+      if(id==='qr'){ if(D.qr&&D.qr.text){ body+='<div class="r" style="text-align:'+align(pos)+'"><img src="https://api.qrserver.com/v1/create-qr-code/?size='+qrPx+'x'+qrPx+'&data='+encodeURIComponent(D.qr.text)+'" width="'+qrPx+'" height="'+qrPx+'"></div>'; } return; }
+      if(String(id).indexOf('c')===0 && r.custom){ body+=line(esc(r.text||''),pos,'sm'); return; }
+    });
+    var bgImg=(D.bg&&D.bg.url)?'<div class="bg" style="opacity:'+((Number(D.bg.opacity)||18)/100)+';background-image:url('+esc(D.bg.url)+')"></div>':'';
+    var css='@page{size:'+(big?'A4':size+'mm')+' auto;margin:'+(big?'12mm':'2mm')+'}'+
+      '*{box-sizing:border-box}body{margin:0;padding:'+(big?'6px':'1mm')+';font-family:Tahoma,Arial,sans-serif;font-size:'+fs+'px;color:#000;'+(big?'':'width:'+(size-4)+'mm;')+'position:relative;overflow:hidden}'+
+      '.bg{position:absolute;inset:0;background-size:cover;background-position:center;z-index:0}'+
+      '.doc{position:relative;z-index:1}'+
+      '.r{line-height:1.6}.sm{font-size:'+(fs-0.5)+'px}.ttl{margin-top:3px}.gr{font-size:'+(big?16:15)+'px;font-weight:bold;border-top:2px solid #000;padding-top:4px;margin-top:5px}'+
+      '.store{font-weight:800;line-height:1.25;margin:2px 0}'+
+      '.items{margin-top:5px}'+
+      '.it{border-top:1px dashed #777;padding:'+(big?'6px':'6px')+' 0}'+
+      '.it .nm{font-weight:bold;font-size:'+(big?14:13)+'px;line-height:1.5}'+
+      '.it .ln{display:flex;justify-content:space-between;gap:6px}'+
+      '.it .s2{font-size:'+(fs-1.5)+'px;color:#555}'+
+      '.ft{border-top:1px dashed #000;margin-top:7px;padding-top:6px;font-size:'+(fs-1.5)+'px}';
+    var html='<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>'+esc(d.no)+'</title><style>'+css+'</style></head><body>'+bgImg+'<div class="doc">'+body+'</div></body></html>';
+    var copies=Math.max(1,Math.min(5,Number(D.copies)||1));
+    if(copies>1){ html=html.replace('</style>','.it{break-inside:avoid}.doc+.doc{page-break-before:always;padding-top:6px}</style>').replace('</body>',new Array(copies).join('<div class="doc" style="page-break-before:always">'+body+'</div>')+'</body>'); }
+    return html;
+  };
+
+  /* ---------- واجهة الإعدادات ---------- */
+  window.__INVUI=function(){
+    var sz=window.__INVSZ||'80', D=window.__INVD.get(sz);
+    function chips(arr,cur,cb){ return arr.map(function(a){return '<button class="chip'+(a[0]===cur?' on':'')+'" data-inv="'+cb+'" data-v="'+a[0]+'">'+a[1]+'</button>';}).join(''); }
+    var rows=(D.rows||[]).map(function(r,i){
+      var lbl=(ROWS.filter(function(x){return x[0]===r.id;})[0]||[r.id,r.id])[1];
+      if(r.custom)lbl='سطر: '+(r.text||'—');
+      return '<div class="ivrow"><span class="ix">'+(i+1)+'</span><span class="nm'+(r.on===false?' off':'')+'">'+esc(lbl)+'</span>'+
+        '<button class="mv" data-inv="up" data-i="'+i+'">▲</button><button class="mv" data-inv="down" data-i="'+i+'">▼</button>'+
+        '<span class="chs">'+['right|يمين','center|وسط','left|شمال'].map(function(p){var a=p.split('|');return '<button class="chip'+(r.pos===a[0]?' on':'')+'" data-inv="pos" data-i="'+i+'" data-v="'+a[0]+'">'+a[1]+'</button>';}).join('')+'</span>'+
+        '<button class="chip'+(r.on===false?'':' del')+'" data-inv="toggle" data-i="'+i+'">'+(r.on===false?'↺':'✕')+'</button>'+
+        (r.custom?'<button class="chip del" data-inv="delrow" data-i="'+i+'">🗑</button>':'')+'</div>';
+    }).join('');
+    return '<div class="page"><div class="box"><div class="row"><h2 class="sp" style="margin:0">تصميم الفاتورة</h2><button class="pill" data-a="invclose">رجوع</button></div>'+
+      '<div class="mut">التصميم بيتحفظ لكل مقاس لوحده.</div>'+
+      '<label class="lbl">المقاس</label><div class="opts">'+chips([['80','٨٠ مم'],['58','٥٨ مم'],['a4','A4']],sz,'size')+'</div>'+
+      '<label class="lbl">انسخ التصميم من مقاس</label><div class="opts">'+chips([['80','من ٨٠'],['58','من ٥٨'],['a4','من A4']],'','copysize')+'</div>'+
+      '</div>'+
+      '<div class="box"><label class="lbl" style="margin-top:0">نصوص</label>'+
+      ['store|اسم المتجر','addr|العنوان','phone|التليفون','title|عنوان الفاتورة','footer|العبارة السفلية'].map(function(f){var a=f.split('|');return '<label class="lbl">'+a[1]+'</label><input data-inv="text" data-k="'+a[0]+'" value="'+esc(D.texts[a[0]]||'')+'">';}).join('')+
+      '</div>'+
+      '<div class="box"><div class="row"><b class="sp">ترتيب الصفوف</b><button class="pill" data-inv="addrow">+ سطر مخصص</button></div>'+rows+'</div>'+
+      '<div class="box"><label class="lbl" style="margin-top:0">اللوجو</label><input type="file" accept="image/*" data-inv="logo">'+
+      '<div class="opts" style="margin-top:6px">'+chips([['sm','صغير'],['md','متوسط'],['lg','كبير']],D.logo.size,'logosize')+'</div>'+
+      (D.logo.url?'<div class="mut" style="margin-top:6px">تم رفع اللوجو ✓ <button class="pill" data-inv="clearlogo">إزالة</button></div>':'')+'</div>'+
+      '<div class="box"><label class="lbl" style="margin-top:0">خلفية الفاتورة</label><input type="file" accept="image/*" data-inv="bg">'+
+      '<label class="lbl">شفافية: '+D.bg.opacity+'%</label><input type="range" min="10" max="60" step="2" value="'+D.bg.opacity+'" data-inv="bgop">'+
+      (D.bg.url?'<div class="mut" style="margin-top:6px">تم رفع الخلفية ✓ <button class="pill" data-inv="clearbg">إزالة</button></div>':'')+'</div>'+
+      '<div class="box"><label class="lbl" style="margin-top:0">QR</label><input data-inv="qrtext" placeholder="رابط أو نص" value="'+esc(D.qr.text||'')+'">'+
+      '<div class="opts" style="margin-top:6px">'+chips([['sm','صغير'],['md','متوسط'],['lg','كبير']],D.qr.size,'qrsize')+'</div></div>'+
+      '<div class="box"><label class="lbl" style="margin-top:0">عدد النسخ</label><input inputmode="numeric" data-inv="copies" value="'+D.copies+'"></div>'+
+      '<div class="box"><button class="btn" data-inv="preview">👁️ معاينة</button><button class="btn am" style="margin-top:8px" data-inv="save">حفظ التصميم</button></div></div>';
+  };
+})();
+</script>
+<script>/* ==== INV DESIGN UI (v411) ==== */
+(function(){
+  var ST=window.ST;
+  function cur(){ return window.__INVD.get(window.__INVSZ||'80'); }
+  function rerender(){ var el=document.getElementById('invov'); if(!el)return; el.querySelector('.body').innerHTML=window.__INVUI(); }
+  function open(){
+    if(document.getElementById('invov'))return;
+    var d=document.createElement('div');
+    d.id='invov';
+    d.style.cssText='position:fixed;inset:0;background:#f4f6fb;z-index:99999;overflow:auto;padding:12px';
+    d.innerHTML='<div class="body"></div>';
+    document.body.appendChild(d);
+    if(!window.__INVSZ)window.__INVSZ='80';
+    window.__INVD.load().then(rerender).catch(rerender);
+    rerender();
+  }
+  function close(){ var e=document.getElementById('invov'); if(e)e.remove(); }
+
+  function fileToData(el,cb){
+    var f=el.files&&el.files[0]; if(!f)return;
+    if(f.size>900000){ try{toast('الصورة كبيرة — اختار أقل من 900 كيلو')}catch(e){} return; }
+    var r=new FileReader(); r.onload=function(){ cb(String(r.result)); }; r.readAsDataURL(f);
+  }
+
+  document.addEventListener('click',function(ev){
+    var b=ev.target.closest?ev.target.closest('[data-inv]'):null;
+    if(!b)return;
+    var act=b.getAttribute('data-inv'), v=b.getAttribute('data-v'), i=Number(b.getAttribute('data-i'));
+    var D=cur(), sz=window.__INVSZ||'80';
+    ev.preventDefault();
+    if(act==='size'){ window.__INVSZ=v; rerender(); return; }
+    if(act==='copysize'){
+      var src=window.__INVD.get(v); window.__INVD.sizes.forEach(function(s){});
+      window.__INVD.save(sz,window.__INVD.clone(src)).then(function(){ try{toast('اتنسخ التصميم')}catch(e){} rerender(); }).catch(function(e){ try{toast('تعذر النسخ: '+e.message)}catch(x){} });
+      return;
+    }
+    if(act==='up'||act==='down'){
+      var j=act==='up'?i-1:i+1; if(j<0||j>=D.rows.length)return;
+      var t=D.rows[i]; D.rows[i]=D.rows[j]; D.rows[j]=t; rerender(); return;
+    }
+    if(act==='pos'){ D.rows[i].pos=v; rerender(); return; }
+    if(act==='toggle'){ D.rows[i].on=(D.rows[i].on===false); rerender(); return; }
+    if(act==='delrow'){ D.rows.splice(i,1); rerender(); return; }
+    if(act==='addrow'){
+      var n=1; while(D.rows.some(function(r){return r.id==='c'+n;}))n++;
+      D.rows.push({id:'c'+n,custom:true,text:'',pos:'center',on:true}); rerender(); return;
+    }
+    if(act==='logosize'){ D.logo.size=v; rerender(); return; }
+    if(act==='clearlogo'){ D.logo.url=''; rerender(); return; }
+    if(act==='clearbg'){ D.bg.url=''; rerender(); return; }
+    if(act==='qrsize'){ D.qr.size=v; rerender(); return; }
+    if(act==='save'){
+      window.__INVD.save(sz,D).then(function(){ try{toast('اتحفظ تصميم '+sz)}catch(e){} }).catch(function(e){ try{toast('تعذر الحفظ: '+(e.message||e))}catch(x){} });
+      return;
+    }
+    if(act==='preview'){
+      var fake={no:'م-0000',d:new Date().toISOString().slice(0,10),items:[{name:'جهينه جديد',q:1,u:'h',price:100},{name:'عصير جهينة 200مم',q:2,u:'c',price:216}],total:532,paid:532};
+      var html=window.__INVHTML('s',fake,{set:{},cust:{name:'عميل نقدي'}},sz);
+      var w=window.open('','_blank'); if(!w){ try{toast('المتصفح منع المعاينة')}catch(e){} return; }
+      w.document.write(html); w.document.close(); return;
+    }
+  },true);
+
+  document.addEventListener('input',function(ev){
+    var el=ev.target; if(!el||!el.getAttribute)return;
+    var act=el.getAttribute('data-inv'); if(!act)return;
+    var D=cur();
+    if(act==='text'){ D.texts[el.getAttribute('data-k')]=el.value; return; }
+    if(act==='bgop'){ D.bg.opacity=Number(el.value)||18; var l=el.previousElementSibling; if(l&&/شفافية/.test(l.textContent||''))l.textContent='شفافية: '+D.bg.opacity+'%'; return; }
+    if(act==='qrtext'){ D.qr.text=el.value; return; }
+    if(act==='copies'){ D.copies=Math.max(1,Math.min(5,Number(el.value)||1)); return; }
+  },true);
+
+  document.addEventListener('change',function(ev){
+    var el=ev.target; if(!el||!el.getAttribute)return;
+    var act=el.getAttribute('data-inv'); if(!act)return;
+    var D=cur();
+    if(act==='logo'){ fileToData(el,function(u){ D.logo.url=u; rerender(); }); return; }
+    if(act==='bg'){ fileToData(el,function(u){ D.bg.url=u; rerender(); }); return; }
+  },true);
+
+  window.__INVOPEN=open;
+
+  /* زر الدخول للإعدادات */
+  function addBtn(){
+    try{
+      var r=ST&&ST.role;
+      if(!(r==='admin'||r==='manager'))return;
+      if(document.getElementById('invbtn'))return;
+      var b=document.createElement('button');
+      b.id='invbtn'; b.type='button'; b.textContent='🎨 تصميم الفاتورة';
+      b.style.cssText='position:fixed;left:10px;bottom:74px;z-index:9000;background:#1e2380;color:#fff;border:0;border-radius:999px;padding:10px 14px;font:bold 12px Tahoma;box-shadow:0 6px 16px rgba(30,35,128,.35)';
+      b.onclick=open;
+      document.body.appendChild(b);
+    }catch(e){}
+  }
+  setTimeout(addBtn,2500);
+  setInterval(addBtn,4000);
+})();
+</script>
