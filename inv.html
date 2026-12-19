@@ -25,6 +25,7 @@
   .credit{background:#fde2e1;color:#b91c1c}
   .void{background:#e5e7eb;color:#4b5563}
   .err{background:#fde2e1;color:#b91c1c;padding:14px;border-radius:12px;text-align:center;font-size:14px}
+  .note{background:#fff7e6;color:#7a4b00;border-radius:12px;padding:10px;font-size:12px;margin-top:10px;line-height:1.7}
   .btn{display:block;width:100%;margin-top:14px;border:0;border-radius:12px;padding:14px;font-size:15px;font-weight:bold;background:#1e2380;color:#fff}
   .ft{text-align:center;color:var(--mut);font-size:12px;margin-top:12px;line-height:1.8}
   @media print{body{background:#fff}.wrap{max-width:none;padding:0}.card{box-shadow:none;border-radius:0}.btn{display:none}}
@@ -41,34 +42,22 @@
   function num(x){var v=Number(x||0);return (Math.round(v*100)/100).toLocaleString('en-US')}
   function fmtDate(s){var m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return m?(m[3]+'-'+m[2]+'-'+m[1]):String(s||'')}
   function fmtTime(s){if(!s)return '';var d=new Date(s);if(isNaN(d.getTime()))return '';try{return d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Africa/Cairo'})}catch(e){return ''}}
+  function stampParts(t){
+    t=String(t||'');
+    if(t.length<6)return {d:'',h:''};
+    return {d:t.slice(4,6)+'-'+t.slice(2,4)+'-20'+t.slice(0,2),h:(t.length>=10?(t.slice(6,8)+':'+t.slice(8,10)):'')};
+  }
   var app=document.getElementById('app');
   function fail(msg){app.innerHTML='<div class="card"><div class="err">'+esc(msg)+'</div></div>'}
-  var h='';
-  try{ h=String(location.hash||'').replace(/^#/,''); }catch(e){ h=''; }
-  if(!h){ fail('مفيش بيانات فاتورة في اللينك'); return; }
-  var raw='';
-  try{ raw=ub64(h); }catch(e){ raw=''; }
-  if(raw.slice(0,2)!=='O2'){ fail('الكود غير صالح'); return; }
-  var f=raw.split('~');
-  var id=Number(f[1])||0, tok=String(f[2]||'');
-  if(!id||!tok){ fail('الكود غير صالح'); return; }
-  fetch(SUPA+'/rest/v1/rpc/inv_view',{method:'POST',headers:{'apikey':ANON,'Content-Type':'application/json'},body:JSON.stringify({p_id:id,p_token:tok})})
-    .then(function(r){return r.json()})
-    .then(function(o){
-      if(!o||o.ok!==true){ fail(o&&o.error==='forbidden'?'الفاتورة مش متاحة بالكود ده':'الفاتورة مش موجودة'); return; }
-      render(o);
-    })
-    .catch(function(){ fail('تعذر تحميل الفاتورة — تأكد من الاتصال بالإنترنت'); });
-
-  function render(o){
-    var items=o.items||[];
-    var total=Number(o.total)||0, paid=Number(o.paid)||0, due=total-paid;
-    var credit=due>0.009 && !o.cancelled;
+  function render(v){
+    var items=v.items||[];
+    var total=Number(v.total)||0, paid=Number(v.paid)||0, due=total-paid;
+    var credit=due>0.009 && !v.cancelled;
     var out='<div class="card">';
-    out+='<div class="shop">'+esc(o.shop||'اورفكس Orvix')+'</div>';
-    out+='<div class="no">فاتورة رقم '+esc(o.no||'')+'</div>';
-    out+='<div class="row"><span class="mut">التاريخ</span><b>'+esc(fmtDate(o.d))+(fmtTime(o.created_at)?(' • '+fmtTime(o.created_at)):'')+'</b></div>';
-    out+='<div class="row"><span class="mut">الحالة</span><span class="badge '+(o.cancelled?'void':(credit?'credit':'paid'))+'">'+(o.cancelled?'ملغية':(credit?'آجل':'مدفوع'))+'</span></div>';
+    out+='<div class="shop">'+esc(v.shop||'اورفكس Orvix')+'</div>';
+    out+='<div class="no">فاتورة رقم '+esc(v.no||'')+'</div>';
+    out+='<div class="row"><span class="mut">التاريخ</span><b>'+esc(v.date||'')+(v.time?(' • '+esc(v.time)):'')+'</b></div>';
+    out+='<div class="row"><span class="mut">الحالة</span><span class="badge '+(v.cancelled?'void':(credit?'credit':'paid'))+'">'+(v.cancelled?'ملغية':(credit?'آجل':'مدفوع'))+'</span></div>';
     out+='<div class="hr"></div>';
     if(items.length){
       items.forEach(function(it){
@@ -76,17 +65,56 @@
         out+='<div class="it"><div class="nm">'+esc(it.n)+'</div><div class="ln"><span>'+num(q)+' × '+num(p)+' ج</span><b>'+num(q*p)+' ج</b></div></div>';
       });
     } else { out+='<div class="it"><div class="nm">مفيش أصناف</div></div>'; }
+    if(v.more)out+='<div class="row"><span class="mut">و'+num(v.more)+' صنف كمان في الفاتورة الأصلية</span><span></span></div>';
     out+='<div class="row" style="padding-top:12px"><span>الإجمالي</span><b class="total">'+num(total)+' ج</b></div>';
     if(credit||paid>0){
       out+='<div class="row"><span class="mut">المدفوع</span><span>'+num(paid)+' ج</span></div>';
       if(due>0.009)out+='<div class="row"><span class="mut">المتبقي</span><span>'+num(due)+' ج</span></div>';
     }
+    if(v.legacy)out+='<div class="note">الكود ده مطبوع من نسخة أقدم، فبيعرض الأصناف المختصرة. أي فاتورة تطلع بعد تحديث البرنامج هتفتح بكامل أصنافها.</div>';
     out+='<div class="ft">شكراً لتعاملكم معنا<br>افتح نفس اللينك في أي وقت لعرض الفاتورة</div>';
     out+='<button class="btn" onclick="window.print()">طباعة / حفظ PDF</button>';
     out+='</div>';
     app.innerHTML=out;
-    document.title='فاتورة '+(o.no||'');
+    document.title='فاتورة '+(v.no||'');
   }
+
+  var h='';
+  try{ h=String(location.hash||'').replace(/^#/,''); }catch(e){ h=''; }
+  if(!h){ fail('مفيش بيانات فاتورة في اللينك'); return; }
+  var raw='';
+  try{ raw=ub64(h); }catch(e){ raw=''; }
+  if(!raw){ fail('الكود غير صالح'); return; }
+
+  if(raw.slice(0,2)==='O2'){
+    var f2=raw.split('~');
+    var id=Number(f2[1])||0, tok=String(f2[2]||'');
+    if(!id||!tok){ fail('الكود غير صالح'); return; }
+    fetch(SUPA+'/rest/v1/rpc/inv_view',{method:'POST',headers:{'apikey':ANON,'Content-Type':'application/json'},body:JSON.stringify({p_id:id,p_token:tok})})
+      .then(function(r){return r.json()})
+      .then(function(o){
+        if(!o||o.ok!==true){ fail(o&&o.error==='forbidden'?'الفاتورة مش متاحة بالكود ده':'الفاتورة مش موجودة'); return; }
+        render({shop:o.shop,no:o.no,date:fmtDate(o.d),time:fmtTime(o.created_at),total:o.total,paid:o.paid,cancelled:o.cancelled,items:(o.items||[]).map(function(x){return {n:x.n,q:x.q,p:x.p}})});
+      })
+      .catch(function(){ fail('تعذر تحميل الفاتورة — تأكد من الاتصال بالإنترنت'); });
+    return;
+  }
+
+  if(raw.slice(0,2)==='O1'){
+    var f=raw.split('~');
+    var st=stampParts(f[3]);
+    var items=[], more=0;
+    for(var k=6;k<f.length;k++){
+      var p=f[k];
+      if(p.charAt(0)==='+'){ more=Number(p.slice(1))||0; continue; }
+      var a=p.split('^');
+      items.push({n:a[0]||'',q:Number(a[1])||0,p:Number(a[2])||0});
+    }
+    render({no:f[2]||'',date:st.d,time:st.h,total:Number(f[4])||0,paid:Number(f[5])||0,items:items,more:more,legacy:true});
+    return;
+  }
+
+  fail('الكود غير صالح');
 })();
 </script>
 </body>
