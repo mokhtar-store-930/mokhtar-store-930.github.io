@@ -574,7 +574,7 @@ function vNewSaleB(){if(!X.nv)X.nv={cust:null,items:[],pay:'cash',paid:0,disc:0,
 function docOf(k,id){return (k==='b'?X.buys:X.sales).filter(function(x){return String(x.id)===String(id)})[0]}
 function vInvB(k){var d=X.sv;var isR=d.t==='r';var items=d.items||[];
  return '<div class="page"><button class="pill" style="background:#1e2380;border:0;margin-bottom:10px" data-a="xback">رجوع</button><div class="box"><div class="row"><h2 class="sp" style="margin:0">'+(isR?'مرتجع ':k==='b'?'فاتورة شراء ':'فاتورة بيع ')+esc(d.no)+'</h2>'+(d.cancelled?'<span class="st s-cancelled">ملغية</span>':'')+'</div><div class="mut">'+esc(d.d)+'</div><div class="hr"></div><div class="row"><span class="sp mut">'+(k==='b'?'المورد':'العميل')+'</span><b>'+esc(k==='b'?sname(d.supplier_id):cname(d.customer_id||d.party_id))+'</b></div>'+(isR?'<div class="row"><span class="sp mut">طريقة الاسترداد</span><b>'+(d.refund==='cash'?'كاش':'خصم من حساب '+(k==='b'?'المورد':'العميل'))+'</b></div>':'<div class="row"><span class="sp mut">الدفع</span><b>'+(d.pay==='credit'?'آجل':'كاش')+' • مدفوع '+n(d.paid)+'</b></div>')+'<div class="hr"></div>'+items.map(function(l){return '<div class="row"><span class="sp">'+esc(l.name)+'<div class="mut">'+n(l.q)+' '+(window.__RETU216?window.__RETU216.name(l.u):(window.__UL(l.u)))+' × '+n(l.price)+'</div></span><b>'+n(l.q*l.price)+'</b></div>'}).join('')+'<div class="hr"></div>'+(Number(d.disc)>0?'<div class="row mut"><span class="sp">خصم</span><span>'+n(d.disc)+'</span></div>':'')+'<div class="row"><span class="sp">الإجمالي</span><b class="total">'+n(d.total)+' ج</b></div></div>'+(ST.err?'<div class="err">'+esc(ST.err)+'</div>':'')+'<button class="btn" data-a="xprint" data-k="'+k+'">طباعة / حفظ PDF</button><br>'+(!d.cancelled&&!isR&&k==='s'?'<button class="btn am" data-a="xret">عمل مرتجع</button><br>':'')+(!d.cancelled&&!isR?'<button class="btn ghost" data-a="xcancel" data-k="'+k+'">إلغاء الفاتورة</button>':'')+'</div>'}
-function whName97(id){try{var L=(window.ST&&ST.whs)||[];for(var i=0;i<L.length;i++){if(String(L[i].id)===String(id))return String(L[i].name||'')}}catch(e){}return ''}
+function whName97(id){try{var L=(window.ST&&ST.whs)||[];for(var i=0;i<L.length;i++){if(String(L[i].id)===String(id))return String(L[i].name||'')}}catch(e){}try{var L2=(window.__WH&&__WH.list)||[];for(var j=0;j<L2.length;j++){if(L2[j]&&String(L2[j].id)===String(id))return String(L2[j].name||'')}}catch(e){}try{var m=window.__WH&&__WH.map;if(m&&m[id])return String(m[id].name||'')}catch(e){}return ''}
 function whOfSale97(d){try{var w=(d&&(d.warehouse_id||d.wh_id||d.default_warehouse_id||d.cust_warehouse_id))||'';return w}catch(e){return ''}}
 function vRet(){var r=X.rt,d=r.sale;return '<div class="page"><button class="pill" style="background:#1e2380;border:0;margin-bottom:10px" data-a="xview" data-t="s" data-id="'+d.id+'">رجوع</button><h2>مرتجع على فاتورة '+esc(d.no)+'</h2><div class="mut">اكتب الكمية المرتجعة لكل صنف</div>'+(function(){
   var _w=whOfSale97(d);
@@ -13958,7 +13958,7 @@ function _mkRes13(x){
 (function(){
   function b64(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
   function ub64(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))}
-  var BASE='https://mokhtar-store-930.github.io/inv.html?v=431#';
+  var BASE='https://mokhtar-store-930.github.io/inv.html?v=432#';
   window.__IQ={
     make:function(d){
       d=d||{};
