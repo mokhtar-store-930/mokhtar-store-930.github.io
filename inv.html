@@ -48,7 +48,7 @@
     return {d:t.slice(4,6)+'-'+t.slice(2,4)+'-20'+t.slice(0,2),h:(t.length>=10?(t.slice(6,8)+':'+t.slice(8,10)):'')};
   }
   var app=document.getElementById('app');
-  function fail(msg){app.innerHTML='<div class="card"><div class="err">'+esc(msg)+'</div></div>'}
+  function fail(msg,det){app.innerHTML='<div class="card"><div class="err">'+esc(msg)+'</div>'+(det?'<div class="ft" style="font-size:11px;margin-top:8px">تفاصيل: '+esc(det)+'</div>':'')+'</div>'}
   function render(v){
     var items=v.items||[];
     var total=Number(v.total)||0, paid=Number(v.paid)||0, due=total-paid;
@@ -79,6 +79,25 @@
     document.title='فاتورة '+(v.no||'');
   }
 
+  function rpc(id,tok){
+    var url=SUPA+'/rest/v1/rpc/inv_view';
+    var body=JSON.stringify({p_id:id,p_token:tok});
+    var tries=[
+      {'apikey':ANON,'Authorization':'Bearer '+ANON,'Content-Type':'application/json'},
+      {'apikey':ANON,'Content-Type':'application/json'}
+    ];
+    var i=0;
+    function go(){
+      if(i>=tries.length) return Promise.reject(new Error('net'));
+      var hd=tries[i++];
+      return fetch(url,{method:'POST',headers:hd,body:body}).then(function(r){
+        if(!r.ok && i<tries.length) return go();
+        return r.json();
+      }).catch(function(){ return go(); });
+    }
+    return go();
+  }
+
   var h='';
   try{ h=String(location.hash||'').replace(/^#/,''); }catch(e){ h=''; }
   if(!h){ fail('مفيش بيانات فاتورة في اللينك'); return; }
@@ -91,13 +110,12 @@
     var id=Number(f2[1])||0, tok=String(f2[2]||'');
     if(!tok){ fail('الكود ناقص في الفاتورة — اطبع الفاتورة تاني من السيستم'); return; }
     if(!id){ fail('الكود غير صالح'); return; }
-    fetch(SUPA+'/rest/v1/rpc/inv_view',{method:'POST',headers:{'apikey':ANON,'Content-Type':'application/json'},body:JSON.stringify({p_id:id,p_token:tok})})
-      .then(function(r){return r.json()})
+    rpc(id,tok)
       .then(function(o){
         if(!o||o.ok!==true){ fail(o&&o.error==='forbidden'?'الفاتورة مش متاحة بالكود ده':'الفاتورة مش موجودة'); return; }
         render({shop:o.shop,no:o.no,date:fmtDate(o.d),time:fmtTime(o.created_at),total:o.total,paid:o.paid,cancelled:o.cancelled,items:(o.items||[]).map(function(x){return {n:x.n,q:x.q,p:x.p}})});
       })
-      .catch(function(){ fail('تعذر تحميل الفاتورة — تأكد من الاتصال بالإنترنت'); });
+      .catch(function(e){ fail('تعذر تحميل الفاتورة — تأكد من الاتصال بالإنترنت', (e&&((e.name||'')+': '+(e.message||'')))||'net'); });
     return;
   }
 
