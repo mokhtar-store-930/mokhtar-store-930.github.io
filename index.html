@@ -336,6 +336,7 @@ function price(p,u){var uu=priceKind0(p,u);var o=ofrFor(p.id,p);if(o){var op2=(u
 
 function unitsOf(p){
   var L=(ST.units&&ST.units[String(p.id)])||null;
+  if(!(L&&L.length)&&p&&p.id!=null){try{window.__luQ=window.__luQ||{};if(!window.__luQ[p.id]&&!window.__luBusy){window.__luQ[p.id]=1;loadUnits([Number(p.id)])}}catch(e){}}
   if(L&&L.length)return L.map(function(u){var _nm=String(u.name||u.code||''),_pc=Number(u.pieces)||0;if(_pc>1&&_nm.indexOf('(')<0)_nm=_nm+' ('+_pc+')';return {code:u.code,name:_nm,price:(u.price!=null&&u.price!==''?Number(u.price):null)}})
   return [{code:'c',name:'كرتونة'+(p.per?' ('+p.per+')':''),price:Number(p.carton_price)||0},
           {code:'p',name:'قطعة',price:Number(p.piece_price)||0}];
@@ -361,10 +362,10 @@ function loadUnits(ids){
       var k=String(pid);(out[k]=out[k]||[]).push({code:String(code),name:String(r.unit_name||r.name||code),pieces:Number(r.pieces)||0,price:r.price==null?null:Number(r.price)});
     })});
     window.__luBusy=0;
-    if(got){ST.units=out;try{render()}catch(e){}}
+    if(got){ST.units=ST.units||{};try{Object.keys(out).forEach(function(k){ST.units[k]=out[k]})}catch(e){}try{render()}catch(e){}}
   }).catch(function(){window.__luBusy=0});
 }
-var _luN=0;function _luTick(){try{var _u=ST.units,_n=_u?Object.keys(_u).length:0;if(_n>0||_luN>=5)return;_luN++;if(ST.prods&&ST.prods.length)loadUnits();setTimeout(_luTick,2000*Math.pow(2,_luN-1))}catch(e){}}setTimeout(_luTick,2000);
+var _luN=0;function _luTick(){try{var _u=ST.units,_n=_u?Object.keys(_u).length:0;var _all=!!(ST.prods&&ST.prods.length)&&ST.prods.every(function(p){return _u&&_u[String(p.id)]&&_u[String(p.id)].length});if(_all||_luN>=8)return;_luN++;if(ST.prods&&ST.prods.length)loadUnits();setTimeout(_luTick,2000*Math.pow(2,_luN-1))}catch(e){}}setTimeout(_luTick,2000);
 try{setTimeout(function(){try{loadUnits()}catch(e){}},600)}catch(e){}
 function wasHtml(p,u){var uu=priceKind0(p,u);var o=ofrFor(p.id,p);if(o&&((uu==='c'?o.price_c:o.price)!=null||o.kind==='percent'||o.kind==='amount'))return ' <small style="text-decoration:line-through;color:#9ca3af;font-weight:400">'+n(basePrice(p,u))+'</small>';return ''}
 function cats(){var s={};ST.prods.forEach(function(p){s[p.cat||'أخرى']=1});return ['الكل'].concat(Object.keys(s))}
