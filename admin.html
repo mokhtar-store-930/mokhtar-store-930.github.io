@@ -13759,3 +13759,61 @@ function _mkRes13(x){
   setInterval(addBtn,4000);
 })();
 </script>
+<script>
+/* ==== v417: add-employee reports the REAL result (no false success) ==== */
+(function(){
+  var A=window.__MK_A, ST=window.__MK_ST;
+  if(!A||!ST||!A.addrep||A.addrep.__verify417)return;
+  var orig=A.addrep;
+  var MSG={email_exists:'الإيميل ده مسجل بالفعل. استخدم إيميل جديد أو عدّل الحساب الموجود من المستخدمين.',
+    admin_required:'إضافة الموظفين للمدير فقط. سجّل دخول بحساب المدير.',
+    weak_password:'كلمة السر ضعيفة. اختار كلمة أقوى.',
+    invalid_permissions:'الصلاحيات المختارة مرفوضة من السيرفر — جرّب صلاحيات الوظيفة الافتراضية.',
+    invalid_employee_fields:'راجع الإيميل والاسم وكلمة السر والوظيفة.',
+    employee_setup_incomplete:'الحساب اتعمل بس إضافة الموظف فشلت — راجع Authentication.',
+    employee_role_failed:'إضافة الوظيفة فشلت واتلغى الحساب الجديد — جرّب تاني.'};
+  function say(msg){
+    try{ST.okmsg='';ST.err=msg;}catch(e){}
+    try{toast(msg)}catch(e){}
+    try{render()}catch(e){}
+  }
+  var wrapped=function(){
+    var args=arguments, capP=null, of=window.fetch;
+    try{
+      window.fetch=function(u,o){
+        var pr=of.apply(this,arguments);
+        try{
+          if(String(u).indexOf('/functions/v1/staff-code-login')>=0){
+            return pr.then(function(r){
+              try{capP=r.clone().text().then(function(t){return {status:r.status,text:t};}).catch(function(){return null;});}catch(e){}
+              return r;
+            });
+          }
+        }catch(e){}
+        return pr;
+      };
+    }catch(e){}
+    var p;
+    try{p=orig.apply(this,args);}
+    finally{try{window.fetch=of;}catch(e){}}
+    if(!p||!p.then)return p;
+    return p.then(function(v){
+      var cp=capP||Promise.resolve(null);
+      return cp.then(function(cap){
+        var bad=null;
+        if(cap){
+          var code='';
+          try{var j=JSON.parse(cap.text||'null');code=(j&&(j.error||j.message))||'';}catch(e){}
+          if(cap.status>=400||code){ bad=MSG[code]||('تعذر إنشاء الموظف: '+(code||('HTTP '+cap.status))); }
+        }
+        if(bad){say(bad);} else {try{if(window.loadUsers)loadUsers();}catch(e){} try{render()}catch(e){} setTimeout(function(){try{if(window.loadUsers)loadUsers();}catch(e){} try{render()}catch(e){}},1300);}
+        return v;
+      });
+    });
+  };
+  wrapped.__verify417=1;
+  A.addrep=wrapped;
+  try{window.__ADDREPFIX=1;}catch(e){}
+})();
+
+</script>
