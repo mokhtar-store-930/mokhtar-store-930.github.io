@@ -13435,30 +13435,45 @@ function _mkRes13(x){
 </style>
 <script>/* ==== INV DESIGN (v411) — تصميم الفاتورة القابل للتخصيص ==== */
 (function(){
-  var ROWLBL={logo:'اللوجو',store:'اسم المتجر',addr:'العنوان',phone:'التليفون',title:'عنوان الفاتورة',no:'رقم الفاتورة',date:'التاريخ',cust:'العميل',items:'جدول الأصناف',total:'الإجمالي',paid:'المدفوع',due:'المتبقي',footer:'العبارة السفلية',qr:'QR'};
+  var ROWLBL={logo:'اللوجو',store:'اسم المتجر',addr:'العنوان',phone:'التليفون',title:'عنوان الفاتورة',no:'رقم الفاتورة',date:'التاريخ',time:'الوقت',cust:'العميل',items:'جدول الأصناف',total:'الإجمالي',paid:'المدفوع',due:'المتبقي',footer:'العبارة السفلية',qr:'QR'};
   var ROWS=[['logo','اللوجو'],['store','اسم المتجر'],['addr','العنوان'],['phone','التليفون'],
-            ['title','عنوان الفاتورة'],['no','رقم الفاتورة'],['date','التاريخ'],['cust','العميل'],
+            ['title','عنوان الفاتورة'],['no','رقم الفاتورة'],['date','التاريخ'],['time','الوقت'],['cust','العميل'],
             ['items','جدول الأصناف'],['total','الإجمالي'],['paid','المدفوع'],['due','المتبقي'],
             ['footer','العبارة السفلية'],['qr','QR']];
   function def(){
     return {
-      rows: ROWS.map(function(r){return {id:r[0],on:true,pos:(r[0]==='no'||r[0]==='date')?'left':(r[0]==='title'||r[0]==='cust'||r[0]==='total'||r[0]==='paid'||r[0]==='due')?'right':'center'};}),
+      rows: ROWS.map(function(r){return {id:r[0],on:true,pos:(r[0]==='no'||r[0]==='date'||r[0]==='time')?'left':(r[0]==='title'||r[0]==='cust'||r[0]==='total'||r[0]==='paid'||r[0]==='due')?'right':'center'};}),
       texts:{store:'اورفكس Orvix',addr:'',phone:'',title:'فاتورة مبيعات',footer:'يرجى مراجعة وعد البضاعة عند الاستلام.'},
       logo:{url:'',size:'md'}, bg:{url:'',opacity:18}, qr:{text:'',size:'md'}, copies:1
     };
   }
   function clone(o){return JSON.parse(JSON.stringify(o));}
   var CACHE={};
+  function defPos(id){ return (id==='no'||id==='date'||id==='time')?'left':(id==='title'||id==='cust'||id==='total'||id==='paid'||id==='due')?'right':'center'; }
+  function migrate(d){
+    try{
+      if(!d||!d.rows)return d;
+      var have={}; d.rows.forEach(function(r){ if(r&&r.id)have[r.id]=1; });
+      ROWS.forEach(function(pair,i){
+        if(have[pair[0]])return;
+        var row={id:pair[0],on:true,pos:defPos(pair[0])};
+        var at=i; if(at>d.rows.length)at=d.rows.length;
+        d.rows.splice(at,0,row);
+      });
+    }catch(e){}
+    return d;
+  }
   window.__INVD={
     sizes:['80','58','a4'],
     key:function(sz){return 'inv_design_'+sz;},
-    get:function(sz){ return CACHE[sz]||(CACHE[sz]=def()); },
+    migrate:migrate,
+    get:function(sz){ return migrate(CACHE[sz]||(CACHE[sz]=def())); },
     def:def, clone:clone,
     load:function(){
       try{
         if(!window.ST||!ST.sess)return Promise.resolve();
         return api('/rest/v1/invoice_designs?select=paper,design').then(function(rows){
-          (rows||[]).forEach(function(r){ try{ var d=r.design; if(typeof d==='string')d=JSON.parse(d); if(d&&d.rows){ if(!window.__INVDIRTY||!CACHE[r.paper])CACHE[r.paper]=d; } }catch(e){} });
+          (rows||[]).forEach(function(r){ try{ var d=r.design; if(typeof d==='string')d=JSON.parse(d); if(d&&d.rows){ if(!window.__INVDIRTY||!CACHE[r.paper])CACHE[r.paper]=migrate(d); } }catch(e){} });
         }).catch(function(){});
       }catch(e){return Promise.resolve();}
     },
@@ -13481,6 +13496,25 @@ function _mkRes13(x){
   function unitName(u){try{return (window.__RETU216?window.__RETU216.name(u):window.__UL(u));}catch(e){return u;}}
   function align(p){return p==='left'?'left':p==='right'?'right':'center';}
 
+  function pad2(x){x=String(x);return x.length<2?'0'+x:x;}
+  window.__T216=function(d){
+    d=d||{};
+    var raw=d.created_at||d.ts||d.time||d.at||d.saved_at||'';
+    var s=String(raw==null?'':raw).trim();
+    if(s){
+      var isTZ=/[zZ]$|[+-]\d{2}:?\d{2}$/.test(s);
+      var m=s.match(/[T ](\d{1,2}):(\d{2})/);
+      if(!isTZ && m) return pad2(m[1])+':'+m[2];
+      var dt=new Date(s);
+      if(!isNaN(dt.getTime())){
+        try{ return dt.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Africa/Cairo'}); }
+        catch(e){ return pad2(dt.getHours())+':'+pad2(dt.getMinutes()); }
+      }
+    }
+    var n=new Date();
+    try{ return n.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Africa/Cairo'}); }
+    catch(e){ return pad2(n.getHours())+':'+pad2(n.getMinutes()); }
+  };
   window.__INVHTML=function(k,d,ctx,size){
     var D=window.__INVD.get(size), s=(ctx&&ctx.set)||{}, isRet=(d.t==='r');
     var party=(ctx&&ctx.cust&&ctx.cust.name)||'عميل نقدي';
@@ -13511,6 +13545,7 @@ function _mkRes13(x){
       if(id==='title'){ body+=line('<b>'+esc(D.texts.title||'فاتورة مبيعات')+'</b>',pos,'ttl','title'); return; }
       if(id==='no'){ body+=line('<b>'+esc(d.no)+'</b>',pos,'sm','no'); return; }
       if(id==='date'){ body+=line('التاريخ: '+esc(window.__D202?window.__D202(d.d):d.d),pos,'sm','date'); return; }
+      if(id==='time'){ body+=line('الوقت: '+esc(window.__T216?window.__T216(d):''),pos,'sm','time'); return; }
       if(id==='cust'){ body+=line('العميل: '+esc(party),pos,'sm','cust'); return; }
       if(id==='items'){
         body+=emit('items','<div class="items">'+items.map(function(l){
@@ -13624,10 +13659,10 @@ function _mkRes13(x){
   var ST=window.ST;
   function cur(){ return window.__INVD.get(window.__INVSZ||'80'); }
   function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
-  var ROWLBL={logo:'اللوجو',store:'اسم المتجر',addr:'العنوان',phone:'التليفون',title:'عنوان الفاتورة',no:'رقم الفاتورة',date:'التاريخ',cust:'العميل',items:'جدول الأصناف',total:'الإجمالي',paid:'المدفوع',due:'المتبقي',footer:'العبارة السفلية',qr:'QR'};
+  var ROWLBL={logo:'اللوجو',store:'اسم المتجر',addr:'العنوان',phone:'التليفون',title:'عنوان الفاتورة',no:'رقم الفاتورة',date:'التاريخ',time:'الوقت',cust:'العميل',items:'جدول الأصناف',total:'الإجمالي',paid:'المدفوع',due:'المتبقي',footer:'العبارة السفلية',qr:'QR'};
 
   function fakeInv(){
-    return {no:'م-0001',d:new Date().toISOString().slice(0,10),
+    return {no:'م-0001',d:new Date().toISOString().slice(0,10),created_at:new Date().toISOString(),
       items:[{name:'جهينه جديد',q:1,u:'h',price:100},{name:'عصير جهينة 200مم',q:2,u:'c',price:216}],
       total:532,paid:532};
   }
@@ -13909,5 +13944,6 @@ function _mkRes13(x){
   setInterval(addBtn,4000);
 })();
 </script>
+
 
 
