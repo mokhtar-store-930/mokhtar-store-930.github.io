@@ -50,6 +50,7 @@
   var app=document.getElementById('app');
   function fail(msg,det){app.innerHTML='<div class="card"><div class="err">'+esc(msg)+'</div>'+(det?'<div class="ft" style="font-size:11px;margin-top:8px">تفاصيل: '+esc(det)+'</div>':'')+'</div>'}
   function render(v){
+    finish();
     var items=v.items||[];
     var total=Number(v.total)||0, paid=Number(v.paid)||0, due=total-paid;
     var credit=due>0.009 && !v.cancelled;
@@ -90,12 +91,39 @@
     function go(){
       if(i>=tries.length) return Promise.reject(new Error('net'));
       var hd=tries[i++];
-      return fetch(url,{method:'POST',headers:hd,body:body}).then(function(r){
+      var c=null;
+      try{ c=new AbortController(); }catch(e){ c=null; }
+      var tm=setTimeout(function(){ try{ if(c)c.abort(); }catch(e){} },5000);
+      var opt={method:'POST',headers:hd,body:body};
+      if(c)opt.signal=c.signal;
+      return fetch(url,opt).then(function(r){
+        clearTimeout(tm);
         if(!r.ok && i<tries.length) return go();
         return r.json();
-      }).catch(function(){ return go(); });
+      }).catch(function(){ clearTimeout(tm); return go(); });
     }
     return go();
+  }
+
+  var finished=false;
+  function finish(){ finished=true; try{ clearTimeout(guard); }catch(e){} }
+  var guard=setTimeout(function(){ if(!finished){ finished=true; fail('تعذر تحميل الفاتورة — السيرفر واخد وقت، جرّب تاني'); } },6500);
+
+  function refreshFull(id){
+    if(!id)return;
+    var done=false, c=null;
+    try{ c=new AbortController(); }catch(e){ c=null; }
+    var t=setTimeout(function(){ if(done)return; done=true; try{ if(c)c.abort(); }catch(e){} },5000);
+    var url=SUPA+'/rest/v1/sales?select=id,no,d,created_at,total,paid,pay,cancelled,items&id=eq.'+encodeURIComponent(id)+'&apikey='+encodeURIComponent(ANON);
+    var opt={method:'GET'};
+    if(c)opt.signal=c.signal;
+    fetch(url,opt).then(function(r){ if(!r.ok)throw new Error('http'); return r.json(); }).then(function(rows){
+      if(done)return; done=true; clearTimeout(t);
+      var x=rows&&rows[0];
+      if(!x||!x.no)return;
+      render({no:x.no,date:fmtDate(x.d),time:fmtTime(x.created_at),total:x.total,paid:x.paid,cancelled:x.cancelled,
+              items:(x.items||[]).map(function(y){return {n:y.name,q:y.q,p:y.price}})});
+    }).catch(function(){ if(done)return; done=true; clearTimeout(t); });
   }
 
   var h='';
@@ -104,6 +132,23 @@
   var raw='';
   try{ raw=ub64(h); }catch(e){ raw=''; }
   if(!raw){ fail('الكود غير صالح'); return; }
+
+  if(raw.slice(0,2)==='O3'){
+    var f3=raw.split('~');
+    var st3=stampParts(f3[3]);
+    var items3=[];
+    String(f3[7]||'').split('|').forEach(function(p){
+      if(!p)return;
+      var a=p.split('^');
+      if(!a[0])return;
+      items3.push({n:a[0],q:Number(a[1])||0,p:Number(a[2])||0});
+    });
+    var more3=0;
+    if(f3[8]&&f3[8].charAt(0)==='+')more3=Number(f3[8].slice(1))||0;
+    render({no:f3[2]||'',date:st3.d,time:st3.h,total:Number(f3[4])||0,paid:Number(f3[5])||0,items:items3,more:more3,cancelled:f3[6]==='v'});
+    refreshFull(Number(f3[1])||0);
+    return;
+  }
 
   if(raw.slice(0,2)==='O2'){
     var f2=raw.split('~');
