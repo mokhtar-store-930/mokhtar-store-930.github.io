@@ -12396,7 +12396,7 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)stop(
       if(id==='paid'){ body+=line('المدفوع: '+num(d.paid||0)+' ج',pos,'sm','paid'); return; }
       if(id==='due'){ body+=line('المتبقي: '+num((Number(d.total)||0)-(Number(d.paid)||0))+' ج',pos,'sm','due'); return; }
       if(id==='footer'){ body+=line(esc(D.texts.footer||''),pos,'ft','footer'); return; }
-      if(id==='qr'){ if(D.qr&&D.qr.text){ var qq=null; try{ qq=window.__QRSvg?window.__QRSvg(D.qr.text,qrPx):null; }catch(e){ qq=null; } body+=emit('qr',(qq?qq.svg:'<div style="font-size:9px;color:#b91c1c">QR غير صالح</div>'),pos,'',''); } return; }
+      if(id==='qr'){ var _pl=''; try{ _pl=window.__IQ?window.__IQ.url({id:d.id,no:d.no,d:d.d,created_at:d.created_at,cust_name:(typeof party!=='undefined'?party:''),shop:(s.name||''),total:d.total,paid:d.paid,pay:d.pay,items:items}):''; }catch(e){ _pl=''; } if(!_pl)return; var _px=big?118:(small?92:113); try{ if(D.qr&&D.qr.size==='sm')_px=Math.round(_px*0.8); else if(D.qr&&D.qr.size==='lg')_px=Math.round(_px*1.2); }catch(e){} var qq=null; try{ qq=window.__QRSvg?window.__QRSvg(_pl,_px):null; }catch(e){ qq=null; } body+=emit('qr',(qq?qq.svg:'<div style="font-size:9px;color:#b91c1c">QR غير صالح</div>'),pos,'',''); return; }
       if(r.custom){ body+=line(esc(r.text||''),pos,'sm',id); return; }
     });
     var bgImg=(D.bg&&D.bg.url)?'<div class="bg" style="opacity:'+((Number(D.bg.opacity)||18)/100)+';background-image:url('+esc(D.bg.url)+')"></div>':'';
@@ -12781,6 +12781,68 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)stop(
   setInterval(addBtn,4000);
 })();
 </script>
-
-
+<script>/* ==== v425: invoice QR (per invoice) + scan-to-return ==== */
+(function(){
+  function b64(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+  function ub64(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))}
+  function ymdm(s){
+    var str=String(s||''),m;
+    m=str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    var out=m?(m[1].slice(2)+m[2]+m[3]):'';
+    var t=str.match(/[T ](\d{2}):(\d{2})/);
+    out+=t?(t[1]+t[2]):'';
+    return out;
+  }
+  var BASE='https://mokhtar-store-930.github.io/inv.html#';
+  window.__IQ={
+    make:function(d){
+      d=d||{};
+      var items=(d.items||[]);
+      var keep=items.slice(0,3).map(function(l){
+        var nm=String(l.name||'').replace(/[~^]/g,' ').slice(0,10);
+        return nm+'^'+(Number(l.q)||0)+'^'+(Math.round((Number(l.price)||0)*100)/100);
+      });
+      var parts=['O1',String(d.id||0),String(d.no||'').replace(/[~^]/g,' '),ymdm(d.created_at||d.d),String(Math.round((Number(d.total)||0)*100)/100),String(Math.round((Number(d.paid)||0)*100)/100)];
+      var body=parts.join('~');
+      if(keep.length)body+='~'+keep.join('~');
+      if(items.length>keep.length)body+='~+'+items.length;
+      return b64(body);
+    },
+    url:function(d){ try{ return BASE+window.__IQ.make(d); }catch(e){ return ''; } },
+    parse:function(txt){
+      try{
+        var s=String(txt==null?'':txt).trim();
+        var i=s.indexOf('#');
+        if(i>=0)s=s.slice(i+1);
+        if(!s)return null;
+        var raw=ub64(s);
+        if(raw.slice(0,2)!=='O1')return null;
+        var f=raw.split('~');
+        var o={v:1,i:Number(f[1])||0,n:f[2]||'',d:f[3]||'',t:Number(f[4])||0,p:Number(f[5])||0,it:[],more:0};
+        for(var k=6;k<f.length;k++){
+          var p=f[k];
+          if(p.charAt(0)==='+'){o.more=Number(p.slice(1))||0;continue}
+          var a=p.split('^');
+          o.it.push([a[0]||'',Number(a[1])||0,Number(a[2])||0]);
+        }
+        return o;
+      }catch(e){ return null; }
+    }
+  };
+  window.__INVQR=function(code){
+    var o=window.__IQ.parse(code);
+    if(!o){ try{toast('الكود ده مش فاتورة')}catch(e){} return; }
+    if(!o.i){ try{toast('الفاتورة مش موجودة')}catch(e){} return; }
+    var go=function(doc){
+      if(!doc){ try{toast('الفاتورة مش موجودة')}catch(e){} return; }
+      try{ X.sv=doc; window.__MK_A.xret(); }catch(e){ try{toast('تعذر فتح الفاتورة')}catch(x){} }
+    };
+    var local=((window.X&&X.sales)||[]).filter(function(x){return String(x.id)===String(o.i)})[0];
+    if(local&&local.items&&local.items.length){ go(local); return; }
+    api('/rest/v1/sales?select=*&id=eq.'+encodeURIComponent(o.i)).then(function(r){ go(r&&r[0]); }).catch(function(){ try{toast('تعذر جلب الفاتورة')}catch(e){} });
+  };
+  var A=window.__MK_A||(window.__MK_A={});
+  A.qrscan=function(){ try{ A.scan({t:'invqr'}); }catch(e){ try{toast('الكاميرا مش متاحة')}catch(x){} } };
+})();
+</script>
 
