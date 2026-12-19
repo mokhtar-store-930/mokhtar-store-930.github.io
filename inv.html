@@ -1,0 +1,87 @@
+<!doctype html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>فاتورة</title>
+<style>
+  :root{--ink:#0f172a;--mut:#64748b;--line:#e2e8f0}
+  *{box-sizing:border-box}
+  body{margin:0;background:#eef1f6;font-family:Tahoma,Arial,sans-serif;color:var(--ink)}
+  .wrap{max-width:420px;margin:0 auto;padding:14px}
+  .card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 4px 18px rgba(15,23,42,.08)}
+  .shop{font-weight:800;font-size:20px;text-align:center;margin-bottom:2px}
+  .no{text-align:center;color:var(--mut);font-size:13px;margin-bottom:12px}
+  .row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14px}
+  .mut{color:var(--mut)}
+  .hr{height:1px;background:var(--line);margin:8px 0}
+  .it{padding:8px 0;border-bottom:1px dashed var(--line)}
+  .it .nm{font-weight:bold;font-size:14px}
+  .it .ln{display:flex;justify-content:space-between;font-size:13px;color:#334155;margin-top:2px}
+  .total{font-size:18px;font-weight:800}
+  .badge{display:inline-block;border-radius:999px;padding:2px 10px;font-size:12px;font-weight:bold}
+  .paid{background:#dcfce7;color:#166534}
+  .credit{background:#fde2e1;color:#b91c1c}
+  .err{background:#fde2e1;color:#b91c1c;padding:14px;border-radius:12px;text-align:center;font-size:14px}
+  .btn{display:block;width:100%;margin-top:14px;border:0;border-radius:12px;padding:14px;font-size:15px;font-weight:bold;background:#1e2380;color:#fff}
+  .ft{text-align:center;color:var(--mut);font-size:12px;margin-top:12px;line-height:1.8}
+  @media print{body{background:#fff}.wrap{max-width:none;padding:0}.card{box-shadow:none;border-radius:0}.btn{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap"><div id="app"><div class="card"><div class="err">جاري فتح الفاتورة…</div></div></div></div>
+<script>
+(function(){
+  function ub64(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))}
+  function esc(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+  function num(x){var v=Number(x||0);return (Math.round(v*100)/100).toLocaleString('en-US')}
+  function fmtStamp(s){
+    var t=String(s||'');
+    if(t.length<6)return {d:'',h:''};
+    var yy=t.slice(0,2),mm=t.slice(2,4),dd=t.slice(4,6),hh=t.slice(6,8)||'',mi=t.slice(8,10)||'';
+    return {d:dd+'-'+mm+'-20'+yy,h:(hh?hh+':'+mi:'')};
+  }
+  var app=document.getElementById('app');
+  function fail(msg){app.innerHTML='<div class="card"><div class="err">'+esc(msg)+'</div></div>'}
+  var h='';
+  try{ h=String(location.hash||'').replace(/^#/,''); }catch(e){ h=''; }
+  if(!h){ fail('مفيش بيانات فاتورة في اللينك'); return; }
+  var raw='';
+  try{ raw=ub64(h); }catch(e){ raw=''; }
+  if(raw.slice(0,2)!=='O1'){ fail('الكود غير صالح'); return; }
+  var f=raw.split('~');
+  var inv={id:f[1]||'',no:f[2]||'',st:fmtStamp(f[3]),total:Number(f[4])||0,paid:Number(f[5])||0,items:[],more:0};
+  for(var k=6;k<f.length;k++){
+    var p=f[k];
+    if(p.charAt(0)==='+'){inv.more=Number(p.slice(1))||0;continue}
+    var a=p.split('^');
+    inv.items.push({name:a[0]||'',q:Number(a[1])||0,price:Number(a[2])||0});
+  }
+  var due=inv.total-inv.paid;
+  var credit=due>0.009;
+  var out='<div class="card">';
+  out+='<div class="shop">اورفكس Orvix</div>';
+  out+='<div class="no">فاتورة رقم '+esc(inv.no)+'</div>';
+  out+='<div class="row"><span class="mut">التاريخ</span><b>'+esc(inv.st.d)+(inv.st.h?(' • '+esc(inv.st.h)):'')+'</b></div>';
+  out+='<div class="row"><span class="mut">الحالة</span><span class="badge '+(credit?'credit':'paid')+'">'+(credit?'آجل':'مدفوع')+'</span></div>';
+  out+='<div class="hr"></div>';
+  if(inv.items.length){
+    inv.items.forEach(function(it){
+      out+='<div class="it"><div class="nm">'+esc(it.name)+'</div><div class="ln"><span>'+num(it.q)+' × '+num(it.price)+' ج</span><b>'+num(it.q*it.price)+' ج</b></div></div>';
+    });
+  } else { out+='<div class="it"><div class="nm">مفيش أصناف معروضة</div></div>'; }
+  if(inv.more)out+='<div class="row"><span class="mut">و'+num(inv.more)+' صنف كمان في الفاتورة الأصلية</span><span></span></div>';
+  out+='<div class="row" style="padding-top:12px"><span>الإجمالي</span><b class="total">'+num(inv.total)+' ج</b></div>';
+  if(credit){
+    out+='<div class="row"><span class="mut">المدفوع</span><span>'+num(inv.paid)+' ج</span></div>';
+    out+='<div class="row"><span class="mut">المتبقي</span><span>'+num(due)+' ج</span></div>';
+  }
+  out+='<div class="ft">شكراً لتعاملكم معنا<br>افتح نفس اللينك في أي وقت لعرض الفاتورة</div>';
+  out+='<button class="btn" onclick="window.print()">طباعة / حفظ PDF</button>';
+  out+='</div>';
+  app.innerHTML=out;
+  document.title='فاتورة '+inv.no;
+})();
+</script>
+</body>
+</html>
