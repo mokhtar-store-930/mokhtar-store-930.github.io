@@ -761,10 +761,10 @@ function netBadge78(){var e=document.getElementById('netstatus78');var busy=net7
    try{location.reload()}catch(x){}});
   document.body.appendChild(e)}
  if(busy){if(net78.timer){clearTimeout(net78.timer);net78.timer=0}e.textContent='جاري الاتصال…';e.style.pointerEvents='none';e.style.cursor='default';e.style.background='#0a0c26'}
- else{e.textContent='تعذر الاتصال — اضغط للمحاولة';e.style.pointerEvents='auto';e.style.cursor='pointer';e.style.background='#b91c1c'}}
+ else{e.textContent='تعذر حفظ '+(net78.op||'البيانات')+' — اضغط للمحاولة';e.style.pointerEvents='auto';e.style.cursor='pointer';e.style.background='#b91c1c'}}
 function netStatus78(){if(net78.count>0){if(!document.getElementById('netstatus78')&&!net78.timer){net78.timer=setTimeout(function(){net78.timer=0;netBadge78()},350)}return}netBadge78()}
 var netWatch78=setInterval(function(){if(!net78.count)return;var now=Date.now();
- net78.pending.forEach(function(p){if(p&&p.__t78&&!p.__dead78&&now-p.__t78>25000){p.__dead78=1;net78.count=Math.max(0,net78.count-1);net78.fail++}});
+ net78.pending.forEach(function(p){if(p&&p.__t78&&!p.__dead78&&now-p.__t78>25000){p.__dead78=1;net78.count=Math.max(0,net78.count-1)}});
  netStatus78()},5000);
 var apiBase78=api;api=function(path,o){
  o=o||{};var method=(o.method||'GET').toUpperCase(),get=method==='GET',key=net78.epoch+'|'+(o.anon?'anon':ST.sess&&ST.sess.access_token||'anon')+'|'+path+'|'+(o.prefer||'');
@@ -772,7 +772,8 @@ var apiBase78=api;api=function(path,o){
  if(!get){net78.epoch++;net78.pending.clear()}
  net78.count++;netStatus78();
  var task;try{task=Promise.resolve(apiBase78(path,o))}catch(e){task=Promise.reject(e)}
- var result=task.then(function(v){net78.fail=0;return v},function(e){net78.fail++;throw e}).finally(function(){net78.count=Math.max(0,net78.count-1);netStatus78();if(net78.pending.get(key)===result)net78.pending.delete(key)});
+ function opLabel78(p){var x=String(p||'');if(/orders|place_order/.test(x))return 'الطلب';if(/auth\/v1/.test(x))return 'تسجيل الدخول';if(/customer_profiles|customer_addresses/.test(x))return 'بيانات الحساب';if(/rpc\//.test(x))return 'البيانات';return 'البيانات'}
+var result=task.then(function(v){net78.fail=0;net78.op='';return v},function(e){if(!get){net78.fail++;net78.op=opLabel78(path)}throw e}).finally(function(){net78.count=Math.max(0,net78.count-1);netStatus78();if(net78.pending.get(key)===result)net78.pending.delete(key)});
  result.__t78=Date.now();
  if(get)net78.pending.set(key,result);return result};
 /* Local press feedback does not wait for the network or change financial state. */
