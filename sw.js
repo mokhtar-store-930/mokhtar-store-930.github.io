@@ -19,14 +19,14 @@ self.addEventListener('fetch',function(e){var r=e.request;
  if(/\/icons\/|manifest-|brand\.js|logo(_sm)?\.png|zxing\.min\.js|qrcode\.min\.js|leaflet\.(js|css)/.test(u.pathname)){            /* static assets: cache first, refresh in background */
   e.respondWith(caches.match(r).then(function(m){var f=fetch(r).then(function(res){if(res&&res.ok){var cp=res.clone();caches.open(CACHE).then(function(c){c.put(r,cp)})}return res}).catch(function(){return m});return m||f}))}
 });
-/* v459: إشعارات Web Push حقيقية — أيقونات مطلقة + badge أبيض */
+/* v461: إشعارات Web Push — أيقونة 192 نظيفة برابط مطلق */
 var OVBASE='https://mokhtar-store-930.github.io/';
 self.addEventListener('push',function(e){
   var d={};
   try{d=(e.data&&e.data.json)?e.data.json():{}}catch(x){try{d={body:e.data?e.data.text():''}}catch(y){d={}}}
   var title=d.title||'اورفكس';
   var opts={body:d.body||'',
-    icon:d.icon||(OVBASE+'icons/cust-512.png'),
+    icon:OVBASE+'icons/push-192.png',
     badge:OVBASE+'icons/badge-96.png',
     dir:'rtl',lang:'ar',silent:false,vibrate:[150,70,150],
     data:{url:d.url||(OVBASE+'index.html')}};
