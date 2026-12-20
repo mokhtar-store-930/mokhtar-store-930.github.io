@@ -1576,19 +1576,27 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   style();
   var app=document.querySelector('.app');if(!app)return;
   var anchor=document.getElementById('al443row');
-  if(!anchor){var bs=app.querySelectorAll('button');for(var i=0;i<bs.length;i++){if((bs[i].textContent||'').indexOf('المساعدة والدعم')>=0){anchor=bs[i];break}}}
+  if(!anchor){
+   var els=[].slice.call(app.querySelectorAll('div,button,a'));
+   for(var i=0;i<els.length;i++){
+    var t=(els[i].textContent||'').trim();
+    if(t==='المساعدة والدعم'&&els[i].children.length===0){anchor=els[i];break}
+   }
+  }
   if(!anchor)return;
+  var rowEl=anchor;
+  try{var guard=0;while(rowEl.parentNode&&rowEl.parentNode!==app&&guard<6){if(rowEl.parentNode.classList&&rowEl.parentNode.classList.contains('page'))break;rowEl=rowEl.parentNode;guard++}}catch(e){}
   var old=document.getElementById('ovp451row');
-  if(old&&old.previousSibling===anchor){try{old.textContent=label();old.className=(state()==='on'?'':'off');}catch(e){};return}
+  if(old&&old.previousSibling===rowEl){try{old.textContent=label();old.className=(rowEl.className||'')+(state()==='on'?'':' off')}catch(e){};return}
   if(old)old.remove();
   var b=document.createElement('button');b.id='ovp451row';b.type='button';
-  b.className=anchor.className+(state()==='on'?'':' off');
+  b.className=(rowEl.className||'')+(state()==='on'?'':' off');
   b.style.marginTop='8px';b.textContent=label();
   b.onclick=function(e){e.preventDefault();e.stopPropagation();
    if(state()==='on'){if(confirm('تقفل الإشعارات على الجهاز ده؟'))disable();return}
    if(state()==='denied'){toast('الإشعارات مقفولة من إعدادات المتصفح — افتحها من هناك');return}
    enable();};
-  anchor.parentNode.insertBefore(b,anchor.nextSibling);
+  rowEl.parentNode.insertBefore(b,rowEl.nextSibling);
  }
  function showAnn(id){
   style();
