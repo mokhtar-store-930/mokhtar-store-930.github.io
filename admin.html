@@ -14356,7 +14356,7 @@ function _mkRes13(x){
 })();
 </script>
 <script id="moneyrefresh446">
-/* v447: أرقام الخزنة والرئيسية تتحدّث لوحدها بعد أي حركة فلوس (كانت بتفضل قديمة لحد «تحديث») */
+/* v447+: أرقام الخزنة والرئيسية تتحدّث لوحدها بعد أي حركة فلوس (الخطاف على fetch عشان يمسك كل نداءات السيرفر) */
 (function(){try{
  if(window.__MR446)return; window.__MR446=1;
  var t1=null,t2=null;
@@ -14377,21 +14377,20 @@ function _mkRes13(x){
    try{if(t1)clearTimeout(t1);if(t2)clearTimeout(t2)}catch(e){}
    t1=setTimeout(fire,1500); t2=setTimeout(fire,5500);
  }
- var RXN=/(add_expense|add_receipt|add_supplier_payment|admin_collect|admin_confirm_pay|admin_decide_payment|admin_set_order|rep_set_status|post_|edit_receipt|delete_receipt|cancel_|stock_adjust|shift54_|del_expense|voucher|treasury)/;
- var TB=/^(orders|payments|expenses|vouchers|invoices|sales|purchases|returns|shifts|customers|suppliers|products|payment_requests)$/;
- var _api=window.api;
- if(typeof _api==='function'){window.api=function(p,o){
-   var r=_api.apply(this,arguments);
-   try{var m=String((o&&o.method)||'GET').toUpperCase();var path=String(p||'');
-     if(m!=='GET'&&m!=='HEAD'){
-       var t=(path.match(/\/rest\/v1\/([a-z_]+)/i)||[])[1]||'';
-       if(TB.test(t)||(/\/rpc\//.test(path)&&RXN.test(path)))sched();
-     }}catch(e){}
-   return r;};}
- var _rpc=window.rpc;
- if(typeof _rpc==='function'){window.rpc=function(f,b){
-   var r=_rpc.apply(this,arguments);
-   try{if(RXN.test(String(f||'')))sched()}catch(e){}
+ var RXN=/(add_expense|add_receipt|add_supplier_payment|admin_collect|admin_confirm_pay|admin_decide_payment|admin_set_order|rep_set_status|post_|edit_receipt|delete_receipt|cancel_|stock_adjust|shift54_|del_expense|voucher|treasury)/i;
+ var TB=/^(orders|payments|expenses|vouchers|invoices|sales|purchases|returns|shifts|customers|suppliers|products|payment_requests|product_stock)$/i;
+ var _f=window.fetch;
+ if(typeof _f==='function'){window.fetch=function(input,init){
+   var r=_f.apply(this,arguments);
+   try{
+     var url=typeof input==='string'?input:((input&&input.url)||'');
+     var m=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
+     if(m!=='GET'&&m!=='HEAD'&&url.indexOf('/rest/v1/')>=0){
+       var rn=(url.match(/\/rpc\/([a-z0-9_]+)/i)||[])[1]||'';
+       var tb=(url.match(/\/rest\/v1\/([a-z_]+)/i)||[])[1]||'';
+       if(rn?RXN.test(rn):TB.test(tb))sched();
+     }
+   }catch(e){}
    return r;};}
 }catch(e){}})();
 </script>
