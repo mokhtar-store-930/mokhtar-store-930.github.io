@@ -14804,6 +14804,15 @@ window.__PSADM_API={render:renderPS,load:psLoad,state:PS};
  try{new MutationObserver(later).observe(document.body,{childList:true,subtree:true})}catch(e){}
  document.addEventListener('click',function(){later()},true);
  setInterval(addOfferBtns,4000);setTimeout(addOfferBtns,1500);
-})();
+ /* v462: لو الإذن مفتوح والاشتراك ضاع، نسجله تاني لوحده */
+ try{
+  if(subState()==='ok'){navigator.serviceWorker.ready.then(function(reg){
+   return reg.pushManager.getSubscription().then(function(s){
+    if(s)return null;
+    return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)}).then(save);
+   });
+  }).catch(function(){})}
+ }catch(e){}
+)();
 
 </script>
