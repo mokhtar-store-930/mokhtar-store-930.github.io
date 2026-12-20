@@ -13958,7 +13958,7 @@ function _mkRes13(x){
 (function(){
   function b64(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
   function ub64(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))}
-  var BASE='https://mokhtar-store-930.github.io/inv.html?v=440#';
+  var BASE='https://mokhtar-store-930.github.io/inv.html?v=441#';
   window.__IQ={
     make:function(d){
       d=d||{};
@@ -14068,8 +14068,12 @@ function _mkRes13(x){
    rpc('admin_decide_payment',{p_id:id,p_ok:!!ok,p_note:note}).then(function(r){
      try{window.__MK.toast(r&&r.already?'الطلب ده اتحسم قبل كده — مفيش سداد جديد':(ok?'تم تسجيل السداد':'تم رفض الطلب'))}catch(e){}
    }).catch(function(e){try{window.__MK.toast('تعذر التنفيذ: '+((e&&e.message)||e))}catch(x){}}).then(function(){busy=false;loadReqs();tmLoad();
-   try{var rb=document.querySelector('.app [data-a="reload"]');
-     if(rb){rb.click();setTimeout(function(){try{rb.click()}catch(e){}},1500)}}catch(e){}});
+   try{
+     if(typeof window.__MKTRLOAD==='function'){
+       var q=window.__MKTRLOAD();
+       if(q&&q.then){q.then(function(){setTimeout(function(){try{window.__MK.render()}catch(e){}},200)})}
+     }else{var rb=document.querySelector('.app [data-a="reload"]');if(rb)rb.click()}
+   }catch(e){}});
  }
  function card(r){
    var nm=r.name||r.phone||'عميل';
