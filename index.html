@@ -914,7 +914,7 @@ var vOrdersP2=vOrders;vOrders=function(){var h=vOrdersP2();if(!h||!ST.orders)ret
 window.__MKREADY=1;
 })();
 </script><script>(function(){var APP='customer';var APP_VER=76;
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?app='+APP+'&v=76',{scope:'./'}).then(function(reg){var force=true;function ask(w){if(!w||!navigator.serviceWorker.controller)return;if(force){w.postMessage('skip');return}bar('فيه نسخة جديدة من التطبيق','تحديث',function(){w.postMessage('skip')})}ask(reg.waiting);reg.addEventListener('updatefound',function(){var w=reg.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed')ask(w)})});setInterval(function(){reg.update().catch(function(){})},3600000);function vc(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){fetch('https://zoexikmlibhtibyngwcy.supabase.co/rest/v1/settings_public?select=allow_old',{headers:{apikey:'sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6'},cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(s){force=true/*auto-update*/;if(j&&j.v>APP_VER){reg.update().catch(function(){});if(force&&reg.waiting)reg.waiting.postMessage('skip')}})})};vc();setInterval(vc,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)vc()})}).catch(function(){});var rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(rl)return;rl=true;if(window.mkSafeReload80)window.mkSafeReload80();else location.reload()})})}
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?app='+APP+'&v=451',{scope:'./'}).then(function(reg){var force=true;function ask(w){if(!w||!navigator.serviceWorker.controller)return;if(force){w.postMessage('skip');return}bar('فيه نسخة جديدة من التطبيق','تحديث',function(){w.postMessage('skip')})}ask(reg.waiting);reg.addEventListener('updatefound',function(){var w=reg.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed')ask(w)})});setInterval(function(){reg.update().catch(function(){})},3600000);function vc(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){fetch('https://zoexikmlibhtibyngwcy.supabase.co/rest/v1/settings_public?select=allow_old',{headers:{apikey:'sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6'},cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(s){force=true/*auto-update*/;if(j&&j.v>APP_VER){reg.update().catch(function(){});if(force&&reg.waiting)reg.waiting.postMessage('skip')}})})};vc();setInterval(vc,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)vc()})}).catch(function(){});var rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(rl)return;rl=true;if(window.mkSafeReload80)window.mkSafeReload80();else location.reload()})})}
 })();
 </script><script>
 ;(function(){
@@ -1360,6 +1360,139 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   return Math.round(n*1000)/1000;
  };
 }catch(e){}})();
+</script>
+<script id="push451">
+/* v451: إشعارات حقيقية على الموبايل (Web Push) */
+(function(){
+ if(window.__OVP451)return; window.__OVP451=1;
+ var KEY='sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6';
+ var SB='https://zoexikmlibhtibyngwcy.supabase.co';
+ var VAPID='BBS9d-JkG_xkeDmRqJWgyaUJwGhCn9jYFGdW13OYUX7Bnir6eQ83Cyi2DRiPa06qDmY_iSTw_dM_P0_2VTjTPGo';
+ var ICON='icons/cust-192.png';
+ var HIDEK='mk_pushhide';
+ function sess(){try{var s=JSON.parse(localStorage.getItem('mk_sess')||'null');return s&&s.access_token?s:null}catch(e){return null}}
+ function rpc(fn,body){var s=sess();var h={apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+((s&&s.access_token)||KEY)};
+  return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(body||{})}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){};if(!r.ok)throw new Error((j&&(j.message||j.error))||('HTTP '+r.status));return j})})}
+ function toast(m){try{var d=document.createElement('div');d.className='toast';d.textContent=m;var w=document.querySelector('.app')||document.body;w.appendChild(d);setTimeout(function(){try{d.remove()}catch(e){}},2600)}catch(e){}}
+ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function b64(u){u=String(u).replace(/-/g,'+').replace(/_/g,'/');var p=u+'='.repeat((4-u.length%4)%4);var raw=atob(p);var a=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)a[i]=raw.charCodeAt(i);return a}
+ function supported(){try{return ('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window)&&!!navigator.serviceWorker.ready}catch(e){return false}}
+ function perm(){try{return Notification.permission}catch(e){return 'denied'}}
+ var SUB=null;
+ function saveSub(sub){try{var j=sub.toJSON?sub.toJSON():{};var k=j.keys||{};}catch(e){var j={},k={}}
+  return rpc('push_sub_save',{p_endpoint:sub.endpoint,p_p256dh:(k&&k.p256dh)||'',p_auth:(k&&k.auth)||'',p_ua:String(navigator.userAgent||'').slice(0,180),p_aud:'customer'})
+   .then(function(){SUB=sub;try{paint()}catch(e){};return sub})}
+ function enable(){
+  if(!supported()){toast('المتصفح ده مش بيدعم الإشعارات');return Promise.resolve(null)}
+  if(perm()==='denied'){toast('الإشعارات مقفولة — افتح إعدادات المتصفح للتطبيق وفعّلها');return Promise.resolve(null)}
+  return navigator.serviceWorker.ready.then(function(reg){
+   return reg.pushManager.getSubscription().then(function(ex){
+    if(ex)return saveSub(ex);
+    var ask=(perm()==='granted')?Promise.resolve('granted'):Notification.requestPermission();
+    return ask.then(function(p){
+     if(p!=='granted'){toast('من غير السماح مش هنقدر نبعتلك إشعار');paint();return null}
+     return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)}).then(saveSub);
+    });
+   });
+  }).then(function(s){if(s)toast('تم ✅ هتوصلك إشعارات المتجر على الموبايل');return s})
+   .catch(function(e){toast('تعذر تشغيل الإشعارات: '+((e&&e.message)||e));return null});
+ }
+ function disable(){try{return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(s){if(!s)return null;return rpc('push_sub_del',{p_endpoint:s.endpoint}).then(function(){return s.unsubscribe()}).then(function(){SUB=null;paint();toast('اتقفلت الإشعارات على الجهاز ده')})})}catch(e){return Promise.resolve(null)}}
+ function state(){if(!supported())return 'no';if(perm()==='denied')return 'denied';if(SUB)return 'on';if(perm()==='granted')return 'ready';return 'ask'}
+ function label(){var s=state();return s==='on'?'🔔 الإشعارات شغالة (مسجل)':s==='denied'?'🔔 الإشعارات مقفولة من المتصفح':s==='no'?'🔔 الجهاز مش بيدعم الإشعارات':'🔔 شغّل إشعارات الموبايل'}
+ function style(){if(document.getElementById('ovp451css'))return;var s=document.createElement('style');s.id='ovp451css';
+  s.textContent='#ovp451card{background:linear-gradient(135deg,#1e2380,#3b2ea8);color:#fff;margin:10px;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 2px 8px #0002}'
+  +'#ovp451card .tx{flex:1;font-size:13px;line-height:1.5}#ovp451card b{display:block;font-size:14px;margin-bottom:2px}'
+  +'#ovp451card button{border:0;border-radius:10px;padding:9px 12px;font-family:inherit;font-weight:800;font-size:13px}'
+  +'#ovp451card .go{background:#fff;color:#1e2380}#ovp451card .x{background:#ffffff22;color:#fff}'
+  +'#ovp451row{width:100%;margin-top:8px;border:0;border-radius:12px;padding:13px;font-family:inherit;font-weight:800;font-size:14px;background:#0b5a3f;color:#fff}'
+  +'#ovp451row.off{background:#334155}'
+  +'#ovpann{position:fixed;inset:0;background:#f5f7fc;z-index:9998;overflow:auto;direction:rtl;font-family:inherit}'
+  +'#ovpann .hd{position:sticky;top:0;background:#0a0c26;color:#fff;padding:14px;display:flex;align-items:center;gap:10px;font-weight:800}'
+  +'#ovpann .hd button{background:#ffffff22;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-family:inherit;font-weight:800}'
+  +'#ovpann .bd{padding:14px}#ovpann h2{margin:4px 0 10px;font-size:19px}#ovpann .tx{font-size:15px;line-height:1.7;color:#243}#ovpann .mut{color:#667;font-size:12px;margin-top:12px}';
+  document.head.appendChild(s);
+ }
+ function homeCard(){
+  style();
+  if(perm()==='granted'){var o=document.getElementById('ovp451card');if(o)o.remove();return}
+  try{if(localStorage.getItem(HIDEK)&&(Date.now()-Number(localStorage.getItem(HIDEK))<259200000))return}catch(e){}
+  var app=document.querySelector('.app');if(!app)return;
+  if(document.getElementById('ovp451card'))return;
+  if((window.ST||{}).tab&&ST.tab!=='home')return;
+  var d=document.createElement('div');d.id='ovp451card';
+  d.innerHTML='<div class="tx"><b>فعّل إشعارات المتجر</b>خليك عارف أول ما صنف يرجع أو يوصلك عرض جديد.</div>';
+  var go=document.createElement('button');go.className='go';go.type='button';go.textContent='تشغيل';
+  go.onclick=function(e){e.preventDefault();e.stopPropagation();enable().then(function(s){if(s){try{d.remove()}catch(e){}}})};
+  var x=document.createElement('button');x.className='x';x.type='button';x.textContent='✕';
+  x.onclick=function(e){e.preventDefault();e.stopPropagation();try{localStorage.setItem(HIDEK,String(Date.now()))}catch(z){};d.remove()};
+  d.appendChild(go);d.appendChild(x);
+  app.insertBefore(d,app.firstChild);
+ }
+ function moreRow(){
+  style();
+  var app=document.querySelector('.app');if(!app)return;
+  var anchor=document.getElementById('al443row');
+  if(!anchor){var bs=app.querySelectorAll('button');for(var i=0;i<bs.length;i++){if((bs[i].textContent||'').indexOf('المساعدة والدعم')>=0){anchor=bs[i];break}}}
+  if(!anchor)return;
+  var old=document.getElementById('ovp451row');
+  if(old&&old.previousSibling===anchor){try{old.textContent=label();old.className=(state()==='on'?'':'off');}catch(e){};return}
+  if(old)old.remove();
+  var b=document.createElement('button');b.id='ovp451row';b.type='button';
+  b.className=anchor.className+(state()==='on'?'':' off');
+  b.style.marginTop='8px';b.textContent=label();
+  b.onclick=function(e){e.preventDefault();e.stopPropagation();
+   if(state()==='on'){if(confirm('تقفل الإشعارات على الجهاز ده؟'))disable();return}
+   if(state()==='denied'){toast('الإشعارات مقفولة من إعدادات المتصفح — افتحها من هناك');return}
+   enable();};
+  anchor.parentNode.insertBefore(b,anchor.nextSibling);
+ }
+ function showAnn(id){
+  style();
+  var old=document.getElementById('ovpann');if(old)old.remove();
+  rpc('ann_get',{p_id:Number(id)}).then(function(a){
+   if(!a||!a.id){toast('التنبيه مش موجود');return}
+   var ov=document.createElement('div');ov.id='ovpann';
+   var media='';
+   if(a.media_url){
+    if(a.media_type==='video')media='<video src="'+esc(a.media_url)+'" controls playsinline preload="metadata" '+(a.thumb_url?'poster="'+esc(a.thumb_url)+'"':'')+' style="width:100%;border-radius:12px;margin-top:12px;background:#000"></video>';
+    else media='<img src="'+esc(a.media_url)+'" style="width:100%;border-radius:12px;margin-top:12px">';
+   }
+   ov.innerHTML='<div class="hd"><button data-annclose="1">‹ رجوع</button><span>🔔 تنبيه من المتجر</span></div>'
+    +'<div class="bd"><h2>'+esc(a.title||'')+'</h2><div class="tx">'+esc(a.body||'').replace(/\n/g,'<br>')+'</div>'+media
+    +'<div class="mut">'+esc((a.created_at||'').slice(0,10))+'</div></div>';
+   document.body.appendChild(ov);
+   ov.addEventListener('click',function(e){if(e.target.getAttribute&&e.target.getAttribute('data-annclose')!=null){ov.remove()}});
+  }).catch(function(e){toast('تعذر تحميل التنبيه: '+((e&&e.message)||e))});
+ }
+ function nav(url){
+  try{
+   var u=new URL(url,location.href);
+   var ann=u.searchParams.get('ann'),p=u.searchParams.get('p'),tab=u.searchParams.get('tab');
+   if(ann){showAnn(ann);return true}
+   if(p){var A=window.A||{};if(typeof A.popen==='function'){A.popen({p:Number(p)});return true}ST.pv=Number(p);render();return true}
+   if(tab){ST.pv=null;ST.tab=tab;render();return true}
+  }catch(e){}
+  return false;
+ }
+ var tm=null;function later(){if(tm)clearTimeout(tm);tm=setTimeout(tick,280)}
+ function tick(){try{var app=document.querySelector('.app');if(!app)return;
+   var tab=(window.ST||{}).tab||'home';
+   if(tab==='home')homeCard();else{var c=document.getElementById('ovp451card');if(c&&perm()==='granted')c.remove()}
+   if(tab==='more')moreRow();
+ }catch(e){}}
+ try{new MutationObserver(later).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ document.addEventListener('click',function(){later()},true);
+ setInterval(tick,6000);setTimeout(tick,1200);setTimeout(tick,3000);
+ try{
+  navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(s){if(s){SUB=s;try{paint()}catch(e){}}}).catch(function(){});
+ }catch(e){}
+ function paint(){var r=document.getElementById('ovp451row');if(r){r.textContent=label();r.className=(r.className.replace(' off',''))+(state()==='on'?'':' off')}}
+ try{navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.ovnav){nav(e.data.ovnav)}})}catch(e){}
+ window.addEventListener('load',function(){setTimeout(function(){try{var q=location.search;if(q&&q.length>1)nav(location.href)}catch(e){}},1000)});
+ window.__OVP={enable:enable,disable:disable,show:showAnn,nav:nav,state:state};
+})();
+
 </script>
 </body></html><script>(function(){try{var src=window.__RETU216||window._RETU216||{};var orig=(typeof src.name==='function')?src.name:null;function nm(u){try{var l=(window.__UN&&window.__UN.list)||[];for(var i=0;i<l.length;i++){if(l[i]&&l[i].code===u&&l[i].name)return l[i].name}}catch(e){}if(orig){var m=orig(u);if(m&&m!==u)return m}if(u==='c')return 'كرتونة';if(u==='h')return 'لفه';if(u==='p')return 'قطعة';return u}window.__UL=nm;window.__RETU216=window.__RETU216||{};window.__RETU216.name=nm;window._RETU216=window._RETU216||{};window._RETU216.name=nm;}catch(e){}})();</script>
 <script id="alerts443script">
