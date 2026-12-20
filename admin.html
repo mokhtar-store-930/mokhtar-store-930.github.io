@@ -13958,7 +13958,7 @@ function _mkRes13(x){
 (function(){
   function b64(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
   function ub64(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))}
-  var BASE='https://mokhtar-store-930.github.io/inv.html?v=443#';
+  var BASE='https://mokhtar-store-930.github.io/inv.html?v=444#';
   window.__IQ={
     make:function(d){
       d=d||{};
@@ -14300,5 +14300,58 @@ function _mkRes13(x){
    document.body.appendChild(b);
  }
  setInterval(fab,1500);setTimeout(fab,800);
+})();
+</script>
+<script id="alertsAdmin443">
+/* v443: «عملاء مستنيين أصناف» — admin list of back-in-stock requests */
+(function(){
+ if(window.__ALADM443)return; window.__ALADM443=1;
+ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function fmt(n){try{return Number(n||0).toLocaleString('ar-EG-u-nu-latn',{maximumFractionDigits:2})}catch(e){return String(n)}}
+ function dt(s){try{return new Date(s).toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'medium'})}catch(e){return ''}}
+ function style(){
+   if(document.getElementById('alAdmCss'))return;
+   var s=document.createElement('style');s.id='alAdmCss';
+   s.textContent='#alAdmFab{position:fixed;left:14px;bottom:118px;z-index:9000;background:#7c2d12;color:#fff;border:0;border-radius:14px;padding:12px 16px;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.25);font-family:inherit}'
+   +'#alAdmOv{position:fixed;inset:0;background:#0008;z-index:9998;display:flex;align-items:flex-end}'
+   +'#alAdmSh{background:#fff;width:100%;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px;direction:rtl;font-family:inherit}'
+   +'#alAdmSh h3{margin:0 0 8px;font-size:17px}'
+   +'#alAdmSh .r{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eef1f7;font-size:13px}'
+   +'#alAdmSh .r .sp{flex:1}#alAdmSh .r b{font-weight:800}'
+   +'#alAdmSh .pill2{background:#0a5a3f;color:#fff;border:0;border-radius:999px;padding:5px 10px;font-weight:800;font-size:12px;font-family:inherit}'
+   +'#alAdmSh .pill3{background:#b45309;color:#fff;border:0;border-radius:999px;padding:5px 10px;font-weight:800;font-size:12px;font-family:inherit}'
+   +'#alAdmSh .cls{width:100%;padding:11px;border-radius:11px;border:1px solid #d5d9e8;background:#fff;font-weight:800;font-family:inherit;margin-top:10px}';
+   document.head.appendChild(s);
+ }
+ function open(){
+   style();
+   var ov=document.getElementById('alAdmOv'); if(ov){ov.remove();return}
+   ov=document.createElement('div');ov.id='alAdmOv';
+   ov.innerHTML='<div id="alAdmSh"><h3>🔔 عملاء مستنيين أصناف</h3><div id="alAdmList" style="color:#667;padding:14px">جاري التحميل…</div><button class="cls" data-admclose="1">إغلاق</button></div>';
+   document.body.appendChild(ov);
+   ov.addEventListener('click',function(e){
+     if(e.target.id==='alAdmOv'||(e.target.getAttribute&&e.target.getAttribute('data-admclose')!=null)){ov.remove();return}
+   });
+   rpc('admin_stock_alerts',{p_limit:200}).then(function(rows){
+     var host=document.getElementById('alAdmList'); if(!host)return;
+     rows=rows||[];
+     if(!rows.length){host.innerHTML='<div style="padding:16px">مفيش عملاء مستنيين أصناف دلوقتي.</div>';return}
+     host.innerHTML=rows.map(function(r){
+       return '<div class="r"><span class="sp"><b>'+esc(r.name)+'</b><div style="color:#667;font-size:11px">المخزون: '+fmt(r.stock)+' • من '+dt(r.since)+'</div></span>'+
+         (r.back?'<span class="pill2">رجع ✅</span>':'<span class="pill3">'+fmt(r.waiting)+' مستني</span>')+'</div>';
+     }).join('');
+   }).catch(function(e){
+     var host=document.getElementById('alAdmList');
+     if(host)host.innerHTML='<div style="padding:16px;color:#b91c1c">تعذر التحميل: '+esc((e&&e.message)||e)+'</div>';
+   });
+ }
+ function fab(){
+   if(document.getElementById('alAdmFab'))return;
+   if(!document.querySelector('.app'))return;
+   var b=document.createElement('button');b.id='alAdmFab';b.type='button';b.textContent='🔔 مستنيين أصناف';
+   b.onclick=function(e){e.preventDefault();e.stopPropagation();open()};
+   document.body.appendChild(b);
+ }
+ setInterval(fab,1500);setTimeout(fab,900);
 })();
 </script>
