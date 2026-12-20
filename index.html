@@ -992,15 +992,29 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 ;(function(){
  var KEY='sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6';
  var SB='https://zoexikmlibhtibyngwcy.supabase.co';
- var OFF=false,checked=false,bal=0,sheet=false,busy=false,msg='';
+ var OFF=false,bal=0,seenPage=null,sheet=false,busy=false,msg='';
  function sess(){try{var s=JSON.parse(localStorage.getItem('mk_sess')||'null');return s&&s.access_token?s:null}catch(e){return null}}
  function H(tok){return {apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+(tok||KEY)}}
  function post(fn,body,tok){return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:H(tok),body:JSON.stringify(body||{})}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((j&&(j.message||j.error))||('HTTP '+r.status));return j})})}
  function fmt(n){return Number(n||0).toLocaleString('ar-EG-u-nu-latn',{maximumFractionDigits:2})}
- function check(){
-  if(checked)return;var s=sess();if(!s)return;checked=true;
-  post('my_payment_requests',{},s.access_token).then(function(){OFF=false}).catch(function(){OFF=true;var b=document.getElementById('payNowBtn');if(b)b.remove()});
-  post('my_statement',{},s.access_token).then(function(j){bal=Number(j&&j.balance)||0;try{addBtn()}catch(e){}}).catch(function(){});
+ function check(page){
+  var s=sess();if(!s)return;
+  if(page&&page===seenPage)return;
+  seenPage=page;
+  post('my_payment_requests',{},s.access_token).then(function(){OFF=false;try{paint(page)}catch(e){}}).catch(function(){OFF=true;try{paint(page)}catch(e){}});
+  post('my_statement',{},s.access_token).then(function(j){bal=Number(j&&j.balance)||0;try{paint(page)}catch(e){}}).catch(function(){});
+ }
+ function paint(page){
+  page=page||document.querySelector('.app .page');
+  var cur=document.getElementById('payNowBtn');
+  if(!page){if(cur)cur.remove();return}
+  if(OFF||!(Number(bal)>0)){if(cur)cur.remove();return}
+  if(cur)return;
+  var b=document.createElement('button');
+  b.id='payNowBtn';b.type='button';b.textContent='💳 ادفع من التطبيق';
+  b.style.cssText='width:100%;padding:13px;border:0;border-radius:12px;background:#0b5a3f;color:#fff;font-weight:800;font-size:15px;margin:0 0 12px';
+  b.onclick=function(){ensureSet().then(function(){openSheet()})};
+  page.insertBefore(b,page.firstChild);
  }
  function css(){if(document.getElementById('payCss'))return;var st=document.createElement('style');st.id='payCss';
   st.textContent='#payOv{position:fixed;inset:0;background:#0008;z-index:9999;display:flex;align-items:flex-end}#paySh,#paySh *{box-sizing:border-box}#paySh{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:16px;font-family:inherit;max-height:88vh;overflow:auto;direction:rtl}#paySh h3{margin:0 0 10px;font-size:17px}#paySh label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px;color:#334}#paySh input,#paySh select{width:100%;padding:11px;border:1px solid #d5d9e8;border-radius:10px;font-size:15px;font-family:inherit}#paySh .pb{width:100%;padding:13px;border:0;border-radius:12px;background:#1e2380;color:#fff;font-weight:800;font-size:15px;margin-top:14px}#paySh .pc{width:100%;padding:11px;border:0;background:transparent;color:#667;font-weight:700;margin-top:6px}';document.head.appendChild(st)}
@@ -1102,19 +1116,12 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
      else say('تعذر الإرسال: '+m)});
  }
  function addBtn(){
-  check();
-  if(OFF)return;
   var s=sess();if(!s)return;
   var t=document.body.innerText||'';
-  if(t.indexOf('كشف الحساب')<0)return;
-  if(!(Number(bal)>0))return;
-  if(document.getElementById('payNowBtn'))return;
+  if(t.indexOf('كشف الحساب')<0){var b0=document.getElementById('payNowBtn');if(b0)b0.remove();seenPage=null;return}
   var page=document.querySelector('.app .page');if(!page)return;
-  var b=document.createElement('button');
-  b.id='payNowBtn';b.type='button';b.textContent='💳 ادفع من التطبيق';
-  b.style.cssText='width:100%;padding:13px;border:0;border-radius:12px;background:#0b5a3f;color:#fff;font-weight:800;font-size:15px;margin:0 0 12px';
-  b.onclick=function(){ensureSet().then(function(){openSheet()})};
-  page.insertBefore(b,page.firstChild);
+  check(page);
+  paint(page);
  }
  window.__payAdd=addBtn;
  var tm=null;function later(){if(tm)clearTimeout(tm);tm=setTimeout(addBtn,250)}
