@@ -14411,14 +14411,20 @@ function _mkRes13(x){
  function tst(m){try{(window.toast||function(){}) (m)}catch(e){}}
  function subState(){try{if(!('Notification' in window)||!('PushManager' in window))return 'no';if(Notification.permission==='denied')return 'denied';if(Notification.permission==='granted')return 'ok';return 'ask'}catch(e){return 'no'}}
  function b64(u){u=String(u).replace(/-/g,'+').replace(/_/g,'/');var p=u+'='.repeat((4-u.length%4)%4);var raw=atob(p);var a=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)a[i]=raw.charCodeAt(i);return a}
- function enable(){ if(subState()==='no'){tst('المتصفح مش بيدعم الإشعارات');return Promise.resolve()}
+ function askPerm(){return new Promise(function(ok){var done=false;function fin(v){if(done)return;done=true;ok(v)}
+  try{var r=Notification.requestPermission(fin);if(r&&r.then)r.then(fin).catch(function(){fin('denied')})}catch(e){fin('denied')}})}
+ function enable(){
+  if(subState()==='no'){tst('المتصفح مش بيدعم الإشعارات');return Promise.resolve()}
   if(subState()==='denied'){tst('الإشعارات مقفولة من إعدادات المتصفح');return Promise.resolve()}
+  if(subState()==='ask'){return askPerm().then(afterPerm)}
+  return afterPerm();
+ }
+ function afterPerm(){
+  if(subState()!=='ok'){tst('لازم تسمح بالإشعارات');return Promise.resolve()}
   return navigator.serviceWorker.ready.then(function(reg){
    return reg.pushManager.getSubscription().then(function(ex){ if(ex)return save(ex);
-    var ask=(Notification.permission==='granted')?Promise.resolve('granted'):Notification.requestPermission();
-    return ask.then(function(p){ if(p!=='granted'){tst('لازم تسمح بالإشعارات');return null}
-     return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)}).then(save)});
-   })}).then(function(){render()}).catch(function(e){tst('تعذر التشغيل: '+((e&&e.message)||e))});
+    return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)}).then(save);
+   })}).then(function(){tst('تم — الإشعارات شغالة على الجهاز ده');render()}).catch(function(e){tst('تعذر التشغيل: '+((e&&e.message)||e))});
  }
  function save(sub){var k={};try{k=(sub.toJSON().keys)||{}}catch(e){}
   return api2('/rest/v1/rpc/push_sub_save',{method:'POST',body:{p_endpoint:sub.endpoint,p_p256dh:k.p256dh||'',p_auth:k.auth||'',p_ua:String(navigator.userAgent||'').slice(0,180),p_aud:'admin'}});
