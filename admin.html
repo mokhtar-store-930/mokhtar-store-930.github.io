@@ -463,7 +463,7 @@ function render(){try{window.T253&&window.T253('render:top')}catch(e){}try{if(wi
   else h='<div class="hero" style="padding-bottom:18px"><div class="top"><button class="pill" data-a="xmenu" style="font-size:18px;padding:6px 12px">☰</button><div class="brand"><b>'+ttl+'</b><small>اورفكس Orvix</small></div><span class="sp"></span><button class="pill" data-a="xhelp">؟ مساعدة</button> <button class="pill" data-a="reload">تحديث</button></div></div>'+body+drawer+hpSheet()}
  root.style.paddingBottom='20px';root.innerHTML=h;if(fid){var e=$('#'+fid);if(e){e.focus();try{e.setSelectionRange(pos,pos)}catch(x){}}}}
 function val(id){var e=$('#'+id);return e?e.value.trim():''}
-function done(msg){ST.err='';render();if(msg)toast(msg);return loadAll().then(function(){render()}).catch(function(){toast('اتحفظ، لكن تحديث الشاشة فشل — متكررش الحفظ');render()})}
+function done(msg){ST.err='';render();if(msg)toast(msg);window.__LIGHT=1;setTimeout(function(){window.__LIGHT=0},15000);return loadAll().then(function(){window.__LIGHT=0;render()}).catch(function(){window.__LIGHT=0;toast('اتحفظ، لكن تحديث الشاشة فشل — متكررش الحفظ');render()})}
 function fail(x){ST.err=tr(x.message);ST.busy=false;render()}
 function has(p){return ST.role==='admin'||(['manager','accountant','storekeeper','cashier','orderclerk'].indexOf(ST.role)>=0&&ST.prof&&(ST.prof.perms||[]).indexOf(p)>=0)}
 var A=window.__MK_A={tab:function(d){if(d.v==='users')loadUsers();if(d.v==='coup')loadCoup();if(d.v==='ofr')loadOfr();if(d.v==='rep')loadInv();ST.tab=d.v;ST.err='';ST.edit=null;render()},filt:function(d){ST.filt=d.v;render()},reload:function(){loadAll().then(function(){render();toast('تم التحديث')})},
@@ -536,7 +536,7 @@ function loadBuysPage(reset){if(reset){X.buys=[];X.boff=0;X.bdone=false}
  api('/rest/v1/'+buysUrl(X.boff||0)).then(function(r){r=r||[];X.buys=reset?r:X.buys.concat(r);X.boff=X.buys.length;X.bdone=r.length<500;X.bloading=false;render();if(reset)mergeItems('buys')}).catch(function(e){X.bloading=false;ST.err=tr(e.message);render();toast('خطأ في تحميل الفواتير: '+tr(e.message))})}
 function lazyItems(k,id){var t=k==='b'?'buys':'sales';var row=docOf(k,id);if(row&&row.items===undefined)api('/rest/v1/'+t+'?select=id,items&id=eq.'+id).then(function(r){if(r&&r[0]){row.items=r[0].items;if(X.sv&&String(X.sv.id)===String(id)&&X.sv.t===k){X.sv.items=r[0].items;render()}}}).catch(function(){})}
 function loadExt(){var g=function(q,k){return api('/rest/v1/'+q).then(function(r){X[k]=r||[]}).catch(function(e){X[k]=[];window.__LOADERR='تعذّر تحميل '+k+' ('+String((e&&e.message)||e||'')+')';return []})};
- var p=Promise.all(window.__LIGHT?[g(salesUrl(0),'sales'),api('/rest/v1/customer_balances?select=*&order=name').then(function(r){ST.custs=r||[];ST.custsOpen=(r||[]).filter(function(c){return c.blocked!==true})})]:[g(salesUrl(0),'sales'),g(buysUrl(0),'buys'),g('returns?select=*&order=created_at.desc&limit=300','rets'),g('payments?select=*&order=created_at.desc&limit=300','pays'),g('expenses?select=*&order=created_at.desc&limit=300','exps'),g('suppliers?select=*&order=name','sups'),g('supplier_balances?select=*&order=name','sbal'),api('/rest/v1/customer_balances?select=*&order=name').then(function(r){ST.custs=r||[];ST.custsOpen=(r||[]).filter(function(c){return c.blocked!==true})})]);
+ var p=Promise.all(window.__LIGHT?[g(salesUrl(0),'sales'),g(buysUrl(0),'buys'),g('returns?select=*&order=created_at.desc&limit=300','rets'),g('payments?select=*&order=created_at.desc&limit=300','pays'),g('supplier_balances?select=*&order=name','sbal'),api('/rest/v1/customer_balances?select=*&order=name').then(function(r){ST.custs=r||[];ST.custsOpen=(r||[]).filter(function(c){return c.blocked!==true})})]:[g(salesUrl(0),'sales'),g(buysUrl(0),'buys'),g('returns?select=*&order=created_at.desc&limit=300','rets'),g('payments?select=*&order=created_at.desc&limit=300','pays'),g('expenses?select=*&order=created_at.desc&limit=300','exps'),g('suppliers?select=*&order=name','sups'),g('supplier_balances?select=*&order=name','sbal'),api('/rest/v1/customer_balances?select=*&order=name').then(function(r){ST.custs=r||[];ST.custsOpen=(r||[]).filter(function(c){return c.blocked!==true})})]);
  p.then(function(){X.soff=X.sales.length;X.sdone=X.sales.length<500;X.boff=X.buys.length;X.bdone=X.buys.length<500;mergeItems('sales');mergeItems('buys')});
  return p}
 function mergeItems(k){try{window.T253&&window.T253('mergeItems:'+k)}catch(e){}
@@ -8343,7 +8343,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   function dt3(x){var v=x&&(x.d||x.created_at);if(!v)return '';try{return x.d?String(x.d).slice(0,10):window.__MKDATE(new Date(v))}catch(e){return String(v).slice(0,10)}}
   function nm(list,id){if(id==null)return '';var f=(list||[]).filter(function(c){return String(c.id)===String(id)||String(c.ledger_id)===String(id)})[0];return f?(f.name||''):''}
   function pageAll3(path){
-   var PS=200,out=[],MAX=80000,W=5;
+   var PS=1000,out=[],MAX=80000,W=4;
    function one(off){return api('/rest/v1/'+path+'&limit='+PS+'&offset='+off).then(function(r){return r||[]})}
    function wave(start){
     var q=[];for(var i=0;i<W;i++)q.push(one(start+i*PS));
