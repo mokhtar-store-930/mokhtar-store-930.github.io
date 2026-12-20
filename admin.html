@@ -14823,10 +14823,10 @@ window.__PSADM_API={render:renderPS,load:psLoad,state:PS};
 
 </script>
 
-<script id="v469">
-/* v469: unit barcodes in invoices + scan→unit→qty flow + invoice maximize + smooth unit switch */
+<script id="v470">
+/* v470: unit barcodes in invoices + scan→unit→qty flow + invoice maximize + smooth unit switch */
 (function(){
- if(window.__V469)return; window.__V469=1;
+ if(window.__V470)return; window.__V470=1;
  var UB={}, UBrev={}, UBL=null;
  function K(pid,u){return String(pid)+':'+String(u)}
  function loadUB(){
@@ -14864,6 +14864,7 @@ window.__PSADM_API={render:renderPS,load:psLoad,state:PS};
      setTimeout(function(){
        var chip=document.querySelector('#pos_unit [data-mkunit="'+unit+'"]')||document.querySelector('#pos_unit [data-a="posunit"][data-u="'+unit+'"]');
        if(chip)chip.click();
+       setPend('pos',pid,unit);
        setTimeout(function(){focusQty('pos',pid,unit)},90);
      },90);
    }else{
@@ -14872,6 +14873,7 @@ window.__PSADM_API={render:renderPS,load:psLoad,state:PS};
      setTimeout(function(){
        var chip=document.querySelector('#bp_unit62 [data-a="bpunit62"][data-u="'+unit+'"]');
        if(chip)chip.click();
+       setPend('bp',pid,unit);
        setTimeout(function(){focusQty('bp',pid,unit)},90);
      },90);
    }
@@ -14895,9 +14897,22 @@ window.__PSADM_API={render:renderPS,load:psLoad,state:PS};
    if(d.indexOf('bp:')!==0)return;
    var btn=document.querySelector('[data-a="bpadd62"]');
    if(!btn)return;
+   PEND=null;
    e.preventDefault();e.stopPropagation();if(e.stopImmediatePropagation)e.stopImmediatePropagation();
    btn.click();
  },true);
+ var PEND=null;
+ function setPend(k,pid,u){PEND={k:k,pid:pid,u:u,until:Date.now()+5000}}
+ function keepFocus(){
+   if(!PEND||Date.now()>PEND.until){PEND=null;return}
+   var el=qtyEl(PEND.k,PEND.pid,PEND.u);
+   if(!el)return;
+   var a=document.activeElement;
+   if(a===el)return;
+   var tag=a?a.tagName:'';
+   if(a&&(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||a.isContentEditable))return; /* operator is typing somewhere else */
+   try{el.focus();try{el.select()}catch(x){}}catch(e){}
+ }
  function wrapUnit(kind,action){
    if(!(window.A&&typeof A[action]==='function'))return;
    var o=A[action];
@@ -14907,7 +14922,7 @@ window.__PSADM_API={render:renderPS,load:psLoad,state:PS};
      try{window.scrollTo(0,y)}catch(e){}
      var w2=document.querySelector('.mkwin');if(w2)w2.scrollTop=wt;
      var u=d&&d.u;
-     if(u){var any=document.querySelector('[data-puq^="'+kind+':"]');if(any){var pid=any.getAttribute('data-puq').split(':')[1];focusQty(kind,pid,u)}}
+     if(u){var any=document.querySelector('[data-puq^="'+kind+':"]');if(any){var pid=any.getAttribute('data-puq').split(':')[1];setPend(kind,pid,u);focusQty(kind,pid,u);setTimeout(function(){focusQty(kind,pid,u)},320)}}
      return r;
    };
  }
@@ -14933,11 +14948,11 @@ window.__PSADM_API={render:renderPS,load:psLoad,state:PS};
    });
  }
  var pend=false;
- function schedule(){if(pend)return;pend=true;setTimeout(function(){pend=false;try{decorate()}catch(e){}},40)}
+ function schedule(){if(pend)return;pend=true;setTimeout(function(){pend=false;try{decorate()}catch(e){}try{keepFocus()}catch(e){}},40)}
  try{new MutationObserver(schedule).observe(document.body,{childList:true,subtree:true})}catch(e){}
  document.addEventListener('focusin',function(e){var id=String((e.target&&e.target.id)||'');if(id==='pos_scan'||id==='bp_scan62')loadUB()},true);
  setTimeout(loadUB,1200);
- var st=document.createElement('style');st.id='v469css';
+ var st=document.createElement('style');st.id='v470css';
  st.textContent=[
   '.mkwin.mkwinmax{inset:0!important;top:0!important;left:0!important;right:0!important;bottom:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:100dvh!important;margin:0!important;border-radius:0!important}',
   '.mkwin.mkwinmax>.mkwinhead{border-radius:0!important}',
