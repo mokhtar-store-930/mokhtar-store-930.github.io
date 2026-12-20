@@ -14356,24 +14356,20 @@ function _mkRes13(x){
 })();
 </script>
 <script id="moneyrefresh446">
-/* v446: أرقام الخزنة والرئيسية تتحدّث لوحدها بعد أي حركة فلوس (كانت بتتأخر حركة) */
+/* v447: أرقام الخزنة والرئيسية تتحدّث لوحدها بعد أي حركة فلوس (كانت بتفضل قديمة لحد «تحديث») */
 (function(){try{
  if(window.__MR446)return; window.__MR446=1;
  var t1=null,t2=null;
  function typing(){try{var a=document.activeElement;if(!a)return false;var t=a.tagName;return t==='INPUT'||t==='SELECT'||t==='TEXTAREA'}catch(e){return false}}
- function onTreasury(){try{return document.body&&document.body.innerText.indexOf('رصيد الخزنة الحالي')>=0}catch(e){return false}}
  function fire(){
    try{
      if(typing()){t1=setTimeout(fire,3000);return}
-     if(onTreasury()&&typeof window.__TRLED==='function'){
-       window.__TRLED(X.tr.from,X.tr.to,500).then(function(d){X.tr.d=d;try{render()}catch(e){}}).catch(function(){});
-       return;
-     }
+     try{if(window.__BGTRE){window.__BGTRE.k='#';window.__BGTRE.d=null;window.__BGTRE.err=''}}catch(e){}
+     try{if(typeof window.__MKTRLOAD==='function')window.__MKTRLOAD()}catch(e){}
      var onTot=false;try{onTot=!!(document.body&&(document.body.innerText.indexOf('صافي مبيعات اليوم')>=0||document.body.innerText.indexOf('ملخص التطبيق')>=0))}catch(e){}
-     if(typeof window.loadAll==='function'){
+     if(onTot&&typeof window.loadAll==='function'){
        var p=window.loadAll();
-       if(onTot&&p&&p.then){p.then(function(){try{render()}catch(e){}}).catch(function(){try{render()}catch(e){}})}
-       else if(p&&p.catch){p.catch(function(){})}
+       if(p&&p.then){p.then(function(){try{render()}catch(e){}}).catch(function(){try{render()}catch(e){}})}
      }
    }catch(e){}
  }
