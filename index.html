@@ -1017,6 +1017,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   return 'سلّم المبلغ للمحل واستلم إيصال، أو حوّل وارفع صورة التحويل.';
  }
  function stLbl(s){return s==='approved'?'✅ تم التأكيد':(s==='rejected'?'❌ مرفوض':'⏳ قيد المراجعة')}
+ function esc433(x){return String(x==null?'':x).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
  function reqList(ov){
   var s=sess();if(!s)return;
   post('my_payment_requests',{},s.access_token).then(function(j){
@@ -1025,7 +1026,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
    if(!L.length){box.innerHTML='';return}
    box.innerHTML='<div style="font-size:12px;color:#667;margin-top:14px;font-weight:700">طلباتك السابقة</div>'+L.slice(0,5).map(function(r){
     var mt=r.method==='ip'?'إنستاباي':(r.method==='cash'?'كاش':'فودافون كاش');
-    return '<div style="border:1px solid #e6e9f2;border-radius:10px;padding:8px;margin-top:6px;font-size:13px"><div style="display:flex;justify-content:space-between"><b>'+fmt(r.amount)+' ج</b><span>'+stLbl(r.status)+'</span></div><div style="color:#667;font-size:12px">'+mt+(r.note?' • '+esc(r.note):'')+'</div></div>';
+    return '<div style="border:1px solid #e6e9f2;border-radius:10px;padding:8px;margin-top:6px;font-size:13px"><div style="display:flex;justify-content:space-between"><b>'+fmt(r.amount)+' ج</b><span>'+stLbl(r.status)+'</span></div><div style="color:#667;font-size:12px">'+mt+(r.note?' • '+esc433(r.note):'')+'</div></div>';
    }).join('');
   }).catch(function(){});
  }
