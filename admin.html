@@ -4209,7 +4209,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  function rowsHTML(){
   var h='';
   (reqs||[]).forEach(function(r){
-   var m=r.method==='ip'?'إنستاباي':'فودافون كاش';
+   var m=r.method==='ip'?'إنستاباي':(r.method==='cash'?'كاش':'فودافون كاش');
    h+='<div class="box" style="margin-top:8px"><div class="row"><b class="sp">'+esc(r.name||r.phone||'عميل')+'</b><b style="color:#b91c1c">'+fmt(r.amount)+' ج</b></div>'+
       '<div class="mut">'+m+(r.ref?' • مرجع: '+esc(r.ref):'')+' • '+dt(r.created_at)+'</div>'+
       (r.proof?'<div style="margin-top:6px"><a class="btn ghost" style="display:inline-block;padding:8px 14px;font-size:12px;text-decoration:none" target="_blank" rel="noopener" href="'+(window.SB||'')+'/storage/v1/object/public/media/'+esc(r.proof)+'">🖼️ صورة التحويل</a></div>':'')+
@@ -14048,7 +14048,21 @@ function _mkRes13(x){
    h3.parentNode.insertBefore(d,h3.nextSibling);
    load();
  }
- var tm=null;function later(){if(tm)clearTimeout(tm);tm=setTimeout(function(){try{box()}catch(e){}},400)}
+ function homeBox(){
+   try{
+     if(!window.__PRBOXHTML)return;
+     if(document.getElementById('payReqBox'))return;
+     var t=document.body.innerText||'';
+     if(t.indexOf('صافي مبيعات اليوم')<0)return;
+     var h=window.__PRBOXHTML();
+     if(!h||h.indexOf('display:none')>=0)return;
+     var page=document.querySelector('.app .page');if(!page)return;
+     var w=document.createElement('div');w.innerHTML=h;
+     var el=w.firstChild;if(!el)return;
+     page.insertBefore(el,page.firstChild);
+   }catch(e){}
+ }
+ var tm=null;function later(){if(tm)clearTimeout(tm);tm=setTimeout(function(){try{box()}catch(e){}try{homeBox()}catch(e){}},400)}
  try{new MutationObserver(later).observe(document.body,{childList:true,subtree:true})}catch(e){}
  document.addEventListener('click',function(){later()},true);
 })();</script>
