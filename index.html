@@ -1562,7 +1562,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   try{if(localStorage.getItem(HIDEK)&&(Date.now()-Number(localStorage.getItem(HIDEK))<259200000))return}catch(e){}
   var app=document.querySelector('.app');if(!app)return;
   if(document.getElementById('ovp451card'))return;
-  if((window.ST||{}).tab&&ST.tab!=='home')return;
+  if(!document.querySelector('input[placeholder*="ابحث"]'))return;
   var d=document.createElement('div');d.id='ovp451card';
   d.innerHTML='<div class="tx"><b>فعّل إشعارات المتجر</b>خليك عارف أول ما صنف يرجع أو يوصلك عرض جديد.</div>';
   var go=document.createElement('button');go.className='go';go.type='button';go.textContent='تشغيل';
@@ -1632,9 +1632,8 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
  }
  var tm=null;function later(){if(tm)clearTimeout(tm);tm=setTimeout(tick,280)}
  function tick(){try{var app=document.querySelector('.app');if(!app)return;
-   var tab=(window.ST||{}).tab||'home';
-   if(tab==='home')homeCard();else{var c=document.getElementById('ovp451card');if(c&&perm()==='granted')c.remove()}
-   if(tab==='more')moreRow();
+   homeCard();
+   moreRow();
  }catch(e){}}
  try{new MutationObserver(later).observe(document.body,{childList:true,subtree:true})}catch(e){}
  document.addEventListener('click',function(){later()},true);
