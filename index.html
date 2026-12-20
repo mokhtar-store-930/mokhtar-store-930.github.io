@@ -913,8 +913,8 @@ var vOrdersP2=vOrders;vOrders=function(){var h=vOrdersP2();if(!h||!ST.orders)ret
 }catch(e){}})();
 window.__MKREADY=1;
 })();
-</script><script>(function(){var APP='customer';var APP_VER=72;
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?app='+APP+'&v=72',{scope:'./'}).then(function(reg){var force=true;function ask(w){if(!w||!navigator.serviceWorker.controller)return;if(force){w.postMessage('skip');return}bar('فيه نسخة جديدة من التطبيق','تحديث',function(){w.postMessage('skip')})}ask(reg.waiting);reg.addEventListener('updatefound',function(){var w=reg.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed')ask(w)})});setInterval(function(){reg.update().catch(function(){})},3600000);function vc(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){fetch('https://zoexikmlibhtibyngwcy.supabase.co/rest/v1/settings_public?select=allow_old',{headers:{apikey:'sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6'},cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(s){force=true/*auto-update*/;if(j&&j.v>APP_VER){reg.update().catch(function(){});if(force&&reg.waiting)reg.waiting.postMessage('skip')}})})};vc();setInterval(vc,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)vc()})}).catch(function(){});var rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(rl)return;rl=true;if(window.mkSafeReload80)window.mkSafeReload80();else location.reload()})})}
+</script><script>(function(){var APP='customer';var APP_VER=73;
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?app='+APP+'&v=73',{scope:'./'}).then(function(reg){var force=true;function ask(w){if(!w||!navigator.serviceWorker.controller)return;if(force){w.postMessage('skip');return}bar('فيه نسخة جديدة من التطبيق','تحديث',function(){w.postMessage('skip')})}ask(reg.waiting);reg.addEventListener('updatefound',function(){var w=reg.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed')ask(w)})});setInterval(function(){reg.update().catch(function(){})},3600000);function vc(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){fetch('https://zoexikmlibhtibyngwcy.supabase.co/rest/v1/settings_public?select=allow_old',{headers:{apikey:'sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6'},cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(s){force=true/*auto-update*/;if(j&&j.v>APP_VER){reg.update().catch(function(){});if(force&&reg.waiting)reg.waiting.postMessage('skip')}})})};vc();setInterval(vc,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)vc()})}).catch(function(){});var rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(rl)return;rl=true;if(window.mkSafeReload80)window.mkSafeReload80();else location.reload()})})}
 })();
 </script><script>
 ;(function(){
@@ -1004,15 +1004,18 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
  }
  function css(){if(document.getElementById('payCss'))return;var st=document.createElement('style');st.id='payCss';
   st.textContent='#payOv{position:fixed;inset:0;background:#0008;z-index:9999;display:flex;align-items:flex-end}#paySh{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:16px;font-family:inherit;max-height:88vh;overflow:auto;direction:rtl}#paySh h3{margin:0 0 10px;font-size:17px}#paySh label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px;color:#334}#paySh input,#paySh select{width:100%;padding:11px;border:1px solid #d5d9e8;border-radius:10px;font-size:15px;font-family:inherit}#paySh .pb{width:100%;padding:13px;border:0;border-radius:12px;background:#1e2380;color:#fff;font-weight:800;font-size:15px;margin-top:14px}#paySh .pc{width:100%;padding:11px;border:0;background:transparent;color:#667;font-weight:700;margin-top:6px}';document.head.appendChild(st)}
+ var PSET=null;
+ function ensureSet(){if(PSET)return Promise.resolve(PSET);
+  return fetch(SB+'/rest/v1/settings_public?select=*',{headers:{apikey:KEY}}).then(function(r){return r.json()}).then(function(j){PSET=(Array.isArray(j)?j[0]:j)||{};return PSET}).catch(function(){PSET={};return PSET})}
  function payMethods(){
-  var st=(window.ST&&ST.set)||{},o=[];
+  var st=PSET||(window.ST&&ST.set)||{},o=[];
   if(st.pay_cash!==false)o.push({v:'cash',t:'💵 كاش'});
   if(st.pay_vf)o.push({v:'vf',t:'📱 فودافون كاش'});
   if(st.pay_ip)o.push({v:'ip',t:'🏦 إنستاباي'});
   return o;
  }
  function destFor(m){
-  var st=(window.ST&&ST.set)||{};
+  var st=PSET||(window.ST&&ST.set)||{};
   if(m==='vf'){var a=st.pay_vf_numbers||[];return a.length?('حوّل على فودافون كاش: '+a.join(' — ')):'حوّل على رقم فودافون كاش المعلن في صفحة الدفع.'}
   if(m==='ip'){var b=(st.pay_ip_numbers||[]).concat(st.pay_ip_accounts||[]);return b.length?('حوّل على إنستاباي: '+b.join(' — ')):'حوّل على حساب إنستاباي المعلن في صفحة الدفع.'}
   return 'سلّم المبلغ للمحل واستلم إيصال، أو حوّل وارفع صورة التحويل.';
@@ -1110,7 +1113,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   var b=document.createElement('button');
   b.id='payNowBtn';b.type='button';b.textContent='💳 ادفع من التطبيق';
   b.style.cssText='width:100%;padding:13px;border:0;border-radius:12px;background:#0b5a3f;color:#fff;font-weight:800;font-size:15px;margin:0 0 12px';
-  b.onclick=openSheet;
+  b.onclick=function(){ensureSet().then(function(){openSheet()})};
   page.insertBefore(b,page.firstChild);
  }
  window.__payAdd=addBtn;
