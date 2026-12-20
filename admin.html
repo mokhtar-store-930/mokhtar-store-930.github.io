@@ -15175,3 +15175,39 @@ window.__PSADM_API={render:renderPS,load:psLoad,state:PS};
  },500);
  try{setTimeout(function(){clearInterval(iv)},600000)}catch(e){}
 }catch(e){}})();</script>
+
+<script id="fix481-bootguard">
+(function(){
+ if(window.__BG481)return; window.__BG481=1;
+ var ST=window.__MK_ST; if(!ST)return;
+ var t0=0,tries=0,shown=false;
+ function log(m){try{console.warn('[boot481] '+m)}catch(e){}}
+ function fail(msg){
+   if(shown)return; shown=true;
+   try{
+     var root=document.querySelector('.app'); if(!root)return;
+     root.innerHTML='<div class="page"><div class="box"><b>تعذر تحميل صلاحيات الحساب</b><div class="mut" style="margin:6px 0 10px">'+msg+'</div><button class="btn" id="bg481retry">إعادة المحاولة</button> <button class="btn ghost" id="bg481out">تسجيل الخروج</button></div></div>';
+     var r=document.getElementById('bg481retry');
+     if(r)r.onclick=function(){t0=0;tries=0;shown=false;retry()};
+     var o=document.getElementById('bg481out');
+     if(o)o.onclick=function(){try{saveSess(null)}catch(e){};location.reload()};
+   }catch(e){}
+ }
+ function retry(){
+   var s=ST.sess; if(!s||!s.user)return;
+   api('/rest/v1/profiles?select=*&id=eq.'+s.user.id).then(function(r){
+     var p=r&&r[0]||null;
+     if(p){ST.prof=p;ST.role=p.role;ST.needProf=false;shown=false;t0=0;tries=0;log('recovered via retry');try{render()}catch(e){}}
+     else{fail('الحساب ده مفيش له ملف صلاحيات في القاعدة.')}
+   }).catch(function(e){fail('الطلب فشل: '+((e&&e.message)||e))});
+ }
+ function tick(){
+   if(!ST||ST.role||!ST.sess){t0=0;return}
+   if(!t0){t0=Date.now();return}
+   var el=Date.now()-t0;
+   if(el>8000&&tries<1){tries++;log('profile fetch >8s - retrying once');retry()}
+   else if(el>16000){fail('الصلاحيات مارجعتش خلال 16 ثانية. اتأكد من النت وجرب تاني.')}
+ }
+ setInterval(tick,700);
+})();
+</script>
