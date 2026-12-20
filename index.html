@@ -1003,23 +1003,58 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
  }
  function css(){if(document.getElementById('payCss'))return;var st=document.createElement('style');st.id='payCss';
   st.textContent='#payOv{position:fixed;inset:0;background:#0008;z-index:9999;display:flex;align-items:flex-end}#paySh{background:#fff;width:100%;border-radius:18px 18px 0 0;padding:16px;font-family:inherit;max-height:88vh;overflow:auto;direction:rtl}#paySh h3{margin:0 0 10px;font-size:17px}#paySh label{display:block;font-size:13px;font-weight:700;margin:10px 0 4px;color:#334}#paySh input,#paySh select{width:100%;padding:11px;border:1px solid #d5d9e8;border-radius:10px;font-size:15px;font-family:inherit}#paySh .pb{width:100%;padding:13px;border:0;border-radius:12px;background:#1e2380;color:#fff;font-weight:800;font-size:15px;margin-top:14px}#paySh .pc{width:100%;padding:11px;border:0;background:transparent;color:#667;font-weight:700;margin-top:6px}';document.head.appendChild(st)}
+ function payMethods(){
+  var st=(window.ST&&ST.set)||{},o=[];
+  if(st.pay_cash!==false)o.push({v:'cash',t:'💵 كاش'});
+  if(st.pay_vf)o.push({v:'vf',t:'📱 فودافون كاش'});
+  if(st.pay_ip)o.push({v:'ip',t:'🏦 إنستاباي'});
+  return o;
+ }
+ function destFor(m){
+  var st=(window.ST&&ST.set)||{};
+  if(m==='vf'){var a=st.pay_vf_numbers||[];return a.length?('حوّل على فودافون كاش: '+a.join(' — ')):'حوّل على رقم فودافون كاش المعلن في صفحة الدفع.'}
+  if(m==='ip'){var b=(st.pay_ip_numbers||[]).concat(st.pay_ip_accounts||[]);return b.length?('حوّل على إنستاباي: '+b.join(' — ')):'حوّل على حساب إنستاباي المعلن في صفحة الدفع.'}
+  return 'سلّم المبلغ للمحل واستلم إيصال، أو حوّل وارفع صورة التحويل.';
+ }
+ function stLbl(s){return s==='approved'?'✅ تم التأكيد':(s==='rejected'?'❌ مرفوض':'⏳ قيد المراجعة')}
+ function reqList(ov){
+  var s=sess();if(!s)return;
+  post('my_payment_requests',{},s.access_token).then(function(j){
+   var box=ov.querySelector('#payReqs');if(!box)return;
+   var L=Array.isArray(j)?j:[];
+   if(!L.length){box.innerHTML='';return}
+   box.innerHTML='<div style="font-size:12px;color:#667;margin-top:14px;font-weight:700">طلباتك السابقة</div>'+L.slice(0,5).map(function(r){
+    var mt=r.method==='ip'?'إنستاباي':(r.method==='cash'?'كاش':'فودافون كاش');
+    return '<div style="border:1px solid #e6e9f2;border-radius:10px;padding:8px;margin-top:6px;font-size:13px"><div style="display:flex;justify-content:space-between"><b>'+fmt(r.amount)+' ج</b><span>'+stLbl(r.status)+'</span></div><div style="color:#667;font-size:12px">'+mt+(r.note?' • '+esc(r.note):'')+'</div></div>';
+   }).join('');
+  }).catch(function(){});
+ }
  function openSheet(){
   css();sheet=true;
+  var ms=payMethods();
   var ov=document.createElement('div');ov.id='payOv';
+  var opts=ms.map(function(m){return '<option value="'+m.v+'">'+m.t+'</option>'}).join('');
   ov.innerHTML='<div id="paySh"><h3>سداد رصيد من التطبيق</h3>'+
-   '<div style="font-size:13px;color:#667;margin-bottom:6px">حوّل المبلغ على '+methodTxt()+' ثم ارفع صورة التحويل، والمدير هيأكد الاستلام.</div>'+
-   '<label>المبلغ (جنيه)</label><input id="payAmt" inputmode="decimal" value="'+(bal>0?bal:'')+'">'+
-   '<label>طريقة الدفع</label><select id="payM"><option value="vf">فودافون كاش</option><option value="ip">إنستاباي</option></select>'+
+   (ms.length?('<div style="font-size:13px;color:#667;margin-bottom:6px">دينك الحالي <b>'+fmt(bal)+' ج</b>. اختار طريقة الدفع، حوّل المبلغ، وارفع صورة التحويل — والمدير هيأكد الاستلام.</div>'+
+   '<label>طريقة الدفع</label><select id="payM">'+opts+'</select>'+
+   '<div id="payDest" style="font-size:13px;color:#1e2380;font-weight:700;margin-top:6px"></div>'+
+   '<label>المبلغ (جنيه) — الحد الأقصى '+fmt(bal)+'</label><input id="payAmt" inputmode="decimal" max="'+bal+'" value="'+(bal>0?bal:'')+'">'+
    '<label>رقم/مرجع التحويل</label><input id="payRef" placeholder="آخر أرقام العملية أو رقم المُحوِّل">'+
    '<label>صورة التحويل</label><input id="payImg" type="file" accept="image/*">'+
    '<div id="payMsg" style="font-size:13px;color:#b45309;font-weight:700;margin-top:8px"></div>'+
    '<button class="pb" id="payGo" type="button">إرسال طلب السداد</button>'+
-   '<button class="pc" id="payCancel" type="button">إلغاء</button></div>';
+   '<button class="pc" id="payCancel" type="button">إلغاء</button><div id="payReqs"></div>')
+   :('<div style="font-size:14px;color:#b45309;font-weight:700">مفيش طرق دفع مفعّلة حاليًا — كلم الإدارة.</div><button class="pc" id="payCancel" type="button">إغلاق</button>'));
   document.body.appendChild(ov);
   document.getElementById('payCancel').onclick=function(){ov.remove();sheet=false};
-  document.getElementById('payGo').onclick=function(){submit(ov)};
+  var go=document.getElementById('payGo');if(go)go.onclick=function(){submit(ov)};
+  var sel=document.getElementById('payM');
+  if(sel){
+   var upd=function(){var d=document.getElementById('payDest');if(d)d.textContent=destFor(sel.value)};
+   sel.onchange=upd;upd();
+   reqList(ov);
+  }
  }
- function methodTxt(){return 'رقم فودافون كاش أو حساب إنستاباي المعلن في صفحة الدفع'}
  function say(t){var m=document.getElementById('payMsg');if(m)m.textContent=t}
  function upload(file,s){
   var uid=(s.user&&s.user.id)||'anon', ts=Date.now();
@@ -1043,16 +1078,23 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   var s=sess();if(!s){say('سجّل دخول الأول');return}
   var _pv=(document.getElementById('payAmt')||{}).value;var amt=(window.__NUMP?window.__NUMP(_pv):(Number(_pv)||0));
   if(!(amt>0)){say('اكتب مبلغ صحيح');return}
+  if(amt>Number(bal)+0.004){say('المبلغ أكبر من دينك ('+fmt(bal)+' ج)');return}
   var method=(document.getElementById('payM')||{}).value||'vf';
   var ref=((document.getElementById('payRef')||{}).value||'').trim();
   var f=(document.getElementById('payImg')||{}).files&&document.getElementById('payImg').files[0];
-  if(!f){say('ارفع صورة التحويل');return}
+  if(!f&&method!=='cash'){say('ارفع صورة التحويل');return}
   busy=true;say('جاري الإرسال…');
   var b=document.getElementById('payGo');if(b){b.disabled=true;b.textContent='جاري الإرسال…'}
-  upload(f,s).then(function(path){return post('request_payment',{p_amount:amt,p_method:method,p_ref:ref,p_proof:path},s.access_token)})
+  var _upP=(f?upload(f,s):Promise.resolve(''));
+  _upP.then(function(path){return post('request_payment',{p_amount:amt,p_method:method,p_ref:ref,p_proof:path},s.access_token)})
    .then(function(){busy=false;ov.remove();sheet=false;
      var d=document.createElement('div');d.style.cssText='position:fixed;bottom:80px;left:50%;transform:translateX(-50%);background:#0b5a3f;color:#fff;padding:12px 18px;border-radius:12px;font-weight:800;z-index:10000';d.textContent='تم إرسال طلب السداد — في انتظار موافقة المدير';document.body.appendChild(d);setTimeout(function(){d.remove()},3500);
-   }).catch(function(e){busy=false;if(b){b.disabled=false;b.textContent='إرسال طلب السداد'}say('تعذر الإرسال: '+(e&&e.message||e))});
+   }).catch(function(e){busy=false;if(b){b.disabled=false;b.textContent='إرسال طلب السداد'}
+     var m=String((e&&e.message)||e||'');
+     if(/amount_exceeds_debt/.test(m))say('المبلغ أكبر من دينك — اكتب مبلغ لحد '+fmt(bal)+' ج');
+     else if(/method_disabled/.test(m))say('طريقة الدفع دي مش مفعّلة — اختار طريقة تانية');
+     else if(/no_debt/.test(m))say('مفيش عليك أي مديونية حاليًا');
+     else say('تعذر الإرسال: '+m)});
  }
  function addBtn(){
   check();
