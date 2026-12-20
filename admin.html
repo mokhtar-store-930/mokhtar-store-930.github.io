@@ -15142,4 +15142,36 @@ window.__PSADM_API={render:renderPS,load:psLoad,state:PS};
  document.head.appendChild(st);
 })();
 </script>
-
+<script id="pu95bulkstart">
+(function(){try{
+ var tries=0, done=0, lastN=-1;
+ var iv=setInterval(function(){
+  try{
+   if(tries++>900){clearInterval(iv);return}
+   var P=(window.ST&&ST.prods)||[];
+   if(!P.length)return;
+   if(done&&P.length===lastN)return;
+   var C=window.__PU95||(window.__PU95={map:{},busy:{},cur:'p'});
+   C.map=C.map||{};C.busy=C.busy||{};
+   var ids=P.map(function(p){return Number(p.id)}).filter(function(x){return x>0&&C.map[String(x)]===undefined});
+   if(!ids.length){done=1;lastN=P.length;return}
+   var f=window.api||window.rawApi; if(typeof f!=='function')return;
+   done=1;lastN=P.length;
+   var parts=[],i;
+   for(i=0;i<ids.length;i+=120)parts.push(ids.slice(i,i+120));
+   parts.forEach(function(part){
+    f('/rest/v1/product_units?select=product_id,unit,pieces,price,active&product_id=in.('+part.join(',')+')').then(function(r){
+     part.forEach(function(x){ if(C.map[String(x)]===undefined)C.map[String(x)]=[] });
+     (r||[]).forEach(function(x){
+      if(x.active===false)return;
+      var k=String(x.product_id), a=C.map[k]||(C.map[k]=[]);
+      var dup=0; for(var j=0;j<a.length;j++){if(a[j].unit===x.unit){dup=1;break}}
+      if(!dup)a.push(x);
+     });
+     try{render()}catch(e){}
+    }).catch(function(){});
+   });
+  }catch(e){}
+ },500);
+ try{setTimeout(function(){clearInterval(iv)},600000)}catch(e){}
+}catch(e){}})();</script>
