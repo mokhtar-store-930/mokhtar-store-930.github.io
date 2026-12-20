@@ -1577,15 +1577,19 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   var app=document.querySelector('.app');if(!app)return;
   var anchor=document.getElementById('al443row');
   if(!anchor){
-   var els=[].slice.call(app.querySelectorAll('div,button,a'));
+   var els=[].slice.call(app.querySelectorAll('b,span,strong,div,button,a'));
    for(var i=0;i<els.length;i++){
     var t=(els[i].textContent||'').trim();
     if(t==='المساعدة والدعم'&&els[i].children.length===0){anchor=els[i];break}
    }
   }
-  if(!anchor)return;
   var rowEl=anchor;
-  try{var guard=0;while(rowEl.parentNode&&rowEl.parentNode!==app&&guard<6){if(rowEl.parentNode.classList&&rowEl.parentNode.classList.contains('page'))break;rowEl=rowEl.parentNode;guard++}}catch(e){}
+  if(rowEl){
+   try{var guard=0;while(rowEl.parentNode&&rowEl.parentNode!==app&&guard<6){if(rowEl.parentNode.classList&&rowEl.parentNode.classList.contains('page'))break;rowEl=rowEl.parentNode;guard++}}catch(e){}
+  }else{
+   var pg=app.querySelector('.page'); if(!pg)return; rowEl=pg.lastElementChild||pg;
+  }
+  if(!rowEl)return;
   var old=document.getElementById('ovp451row');
   if(old&&old.previousSibling===rowEl){try{old.textContent=label();old.className=(rowEl.className||'')+(state()==='on'?'':' off')}catch(e){};return}
   if(old)old.remove();
