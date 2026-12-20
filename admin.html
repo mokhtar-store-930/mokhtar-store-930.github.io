@@ -14278,7 +14278,123 @@ function _mkRes13(x){
      var pages=[];
      for(var i=0;i<cells.length;i+=33)pages.push(cells.slice(i,i+33));
      var html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ملصقات باركود</title><style>'+CSS+'</style></head><body>'+
-       pages.map(function(pg){return '<div class="sheet">'+pg.join('')+'</div>'}).join('')+'<script id="push451">
+       pages.map(function(pg){return '<div class="sheet">'+pg.join('')+'</div>'}).join('')+'</body></html>';
+     var w=null;try{w=window.open('','_blank')}catch(e){}
+     if(w){w.document.write(html);w.document.close();setTimeout(function(){try{w.print()}catch(e){}},400)}
+     else{try{window.__MK.toast('المتصفح منع نافذة الطباعة')}catch(e){}}
+     try{window.__MK.toast('تم تجهيز '+cells.length+' ملصق')}catch(e){}
+   });
+ }
+ function labelCell(p){
+   var code=String(p.barcode||genCode(p));
+   var bc='';
+   try{bc=svgFor(code,13)}catch(e){bc='<div style="font-size:8pt">'+esc(code)+'</div>'}
+   return '<div class="lab"><div class="nm">'+esc(p.name)+'</div><div class="bcw">'+bc+'</div>'+
+     '<div class="code">'+esc(code)+'</div><div class="pr">'+money(p.piece_price)+' <span class="cur">ج</span></div></div>';
+ }
+ function fab(){
+   if(document.getElementById('lbl443fab'))return;
+   if(!document.querySelector('.app'))return;
+   var b=document.createElement('button');b.id='lbl443fab';b.type='button';b.textContent='🏷️ ملصقات باركود';
+   b.onclick=function(e){e.preventDefault();e.stopPropagation();open()};
+   document.body.appendChild(b);
+ }
+ setInterval(fab,1500);setTimeout(fab,800);
+})();
+</script>
+<script id="alertsAdmin443">
+/* v443: «عملاء مستنيين أصناف» — admin list of back-in-stock requests */
+(function(){
+ if(window.__ALADM443)return; window.__ALADM443=1;
+ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function fmt(n){try{return Number(n||0).toLocaleString('ar-EG-u-nu-latn',{maximumFractionDigits:2})}catch(e){return String(n)}}
+ function dt(s){try{return new Date(s).toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'medium'})}catch(e){return ''}}
+ function style(){
+   if(document.getElementById('alAdmCss'))return;
+   var s=document.createElement('style');s.id='alAdmCss';
+   s.textContent='#alAdmFab{position:fixed;left:14px;bottom:118px;z-index:9000;background:#7c2d12;color:#fff;border:0;border-radius:14px;padding:12px 16px;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.25);font-family:inherit}'
+   +'#alAdmOv{position:fixed;inset:0;background:#0008;z-index:9998;display:flex;align-items:flex-end}'
+   +'#alAdmSh{background:#fff;width:100%;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px;direction:rtl;font-family:inherit}'
+   +'#alAdmSh h3{margin:0 0 8px;font-size:17px}'
+   +'#alAdmSh .r{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eef1f7;font-size:13px}'
+   +'#alAdmSh .r .sp{flex:1}#alAdmSh .r b{font-weight:800}'
+   +'#alAdmSh .pill2{background:#0a5a3f;color:#fff;border:0;border-radius:999px;padding:5px 10px;font-weight:800;font-size:12px;font-family:inherit}'
+   +'#alAdmSh .pill3{background:#b45309;color:#fff;border:0;border-radius:999px;padding:5px 10px;font-weight:800;font-size:12px;font-family:inherit}'
+   +'#alAdmSh .cls{width:100%;padding:11px;border-radius:11px;border:1px solid #d5d9e8;background:#fff;font-weight:800;font-family:inherit;margin-top:10px}';
+   document.head.appendChild(s);
+ }
+ function open(){
+   style();
+   var ov=document.getElementById('alAdmOv'); if(ov){ov.remove();return}
+   ov=document.createElement('div');ov.id='alAdmOv';
+   ov.innerHTML='<div id="alAdmSh"><h3>🔔 عملاء مستنيين أصناف</h3><div id="alAdmList" style="color:#667;padding:14px">جاري التحميل…</div><button class="cls" data-admclose="1">إغلاق</button></div>';
+   document.body.appendChild(ov);
+   ov.addEventListener('click',function(e){
+     if(e.target.id==='alAdmOv'||(e.target.getAttribute&&e.target.getAttribute('data-admclose')!=null)){ov.remove();return}
+   });
+   rpc('admin_stock_alerts',{p_limit:200}).then(function(rows){
+     var host=document.getElementById('alAdmList'); if(!host)return;
+     rows=rows||[];
+     if(!rows.length){host.innerHTML='<div style="padding:16px">مفيش عملاء مستنيين أصناف دلوقتي.</div>';return}
+     host.innerHTML=rows.map(function(r){
+       return '<div class="r"><span class="sp"><b>'+esc(r.name)+'</b><div style="color:#667;font-size:11px">المخزون: '+fmt(r.stock)+' • من '+dt(r.since)+'</div></span>'+
+         (r.back?'<span class="pill2">رجع ✅</span>':'<span class="pill3">'+fmt(r.waiting)+' مستني</span>')+'</div>';
+     }).join('');
+   }).catch(function(e){
+     var host=document.getElementById('alAdmList');
+     if(host)host.innerHTML='<div style="padding:16px;color:#b91c1c">تعذر التحميل: '+esc((e&&e.message)||e)+'</div>';
+   });
+ }
+ function fab(){
+   if(document.getElementById('alAdmFab'))return;
+   if(!document.querySelector('.app'))return;
+   var b=document.createElement('button');b.id='alAdmFab';b.type='button';b.textContent='🔔 مستنيين أصناف';
+   b.onclick=function(e){e.preventDefault();e.stopPropagation();open()};
+   document.body.appendChild(b);
+ }
+ setInterval(fab,1500);setTimeout(fab,900);
+})();
+</script>
+<script id="moneyrefresh446">
+/* v447+: أرقام الخزنة والرئيسية تتحدّث لوحدها بعد أي حركة فلوس (الخطاف على fetch عشان يمسك كل نداءات السيرفر) */
+(function(){try{
+ if(window.__MR446)return; window.__MR446=1;
+ var t1=null,t2=null;
+ function typing(){try{var a=document.activeElement;if(!a)return false;var t=a.tagName;return t==='INPUT'||t==='SELECT'||t==='TEXTAREA'}catch(e){return false}}
+ function fire(){
+   try{
+     if(typing()){t1=setTimeout(fire,3000);return}
+     try{if(window.__BGTRE){window.__BGTRE.k='#';window.__BGTRE.d=null;window.__BGTRE.err=''}}catch(e){}
+     try{if(typeof window.__MKTRLOAD==='function')window.__MKTRLOAD()}catch(e){}
+     var onTot=false;try{onTot=!!(document.body&&(document.body.innerText.indexOf('صافي مبيعات اليوم')>=0||document.body.innerText.indexOf('ملخص التطبيق')>=0))}catch(e){}
+     if(onTot&&typeof window.loadAll==='function'){
+       var p=window.loadAll();
+       if(p&&p.then){p.then(function(){try{render()}catch(e){}}).catch(function(){try{render()}catch(e){}})}
+     }
+   }catch(e){}
+ }
+ function sched(){
+   try{if(t1)clearTimeout(t1);if(t2)clearTimeout(t2)}catch(e){}
+   t1=setTimeout(fire,1500); t2=setTimeout(fire,5500);
+ }
+ var RXN=/(add_expense|add_receipt|add_supplier_payment|admin_collect|admin_confirm_pay|admin_decide_payment|admin_set_order|rep_set_status|post_|edit_receipt|delete_receipt|cancel_|stock_adjust|shift54_|del_expense|voucher|treasury)/i;
+ var TB=/^(orders|payments|expenses|vouchers|invoices|sales|purchases|returns|shifts|customers|suppliers|products|payment_requests|product_stock)$/i;
+ var _f=window.fetch;
+ if(typeof _f==='function'){window.fetch=function(input,init){
+   var r=_f.apply(this,arguments);
+   try{
+     var url=typeof input==='string'?input:((input&&input.url)||'');
+     var m=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
+     if(m!=='GET'&&m!=='HEAD'&&url.indexOf('/rest/v1/')>=0){
+       var rn=(url.match(/\/rpc\/([a-z0-9_]+)/i)||[])[1]||'';
+       var tb=(url.match(/\/rest\/v1\/([a-z_]+)/i)||[])[1]||'';
+       if(rn?RXN.test(rn):TB.test(tb))sched();
+     }
+   }catch(e){}
+   return r;};}
+}catch(e){}})();
+</script>
+<script id="push451">
 /* v451: شاشة «إرسال تنبيهات» + زر تنبيه على العروض (Web Push) */
 (function(){
  if(window.__OVPA451)return; window.__OVPA451=1;
@@ -14441,120 +14557,4 @@ function _mkRes13(x){
  setInterval(addOfferBtns,4000);setTimeout(addOfferBtns,1500);
 })();
 
-</script>
-</body></html>';
-     var w=null;try{w=window.open('','_blank')}catch(e){}
-     if(w){w.document.write(html);w.document.close();setTimeout(function(){try{w.print()}catch(e){}},400)}
-     else{try{window.__MK.toast('المتصفح منع نافذة الطباعة')}catch(e){}}
-     try{window.__MK.toast('تم تجهيز '+cells.length+' ملصق')}catch(e){}
-   });
- }
- function labelCell(p){
-   var code=String(p.barcode||genCode(p));
-   var bc='';
-   try{bc=svgFor(code,13)}catch(e){bc='<div style="font-size:8pt">'+esc(code)+'</div>'}
-   return '<div class="lab"><div class="nm">'+esc(p.name)+'</div><div class="bcw">'+bc+'</div>'+
-     '<div class="code">'+esc(code)+'</div><div class="pr">'+money(p.piece_price)+' <span class="cur">ج</span></div></div>';
- }
- function fab(){
-   if(document.getElementById('lbl443fab'))return;
-   if(!document.querySelector('.app'))return;
-   var b=document.createElement('button');b.id='lbl443fab';b.type='button';b.textContent='🏷️ ملصقات باركود';
-   b.onclick=function(e){e.preventDefault();e.stopPropagation();open()};
-   document.body.appendChild(b);
- }
- setInterval(fab,1500);setTimeout(fab,800);
-})();
-</script>
-<script id="alertsAdmin443">
-/* v443: «عملاء مستنيين أصناف» — admin list of back-in-stock requests */
-(function(){
- if(window.__ALADM443)return; window.__ALADM443=1;
- function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
- function fmt(n){try{return Number(n||0).toLocaleString('ar-EG-u-nu-latn',{maximumFractionDigits:2})}catch(e){return String(n)}}
- function dt(s){try{return new Date(s).toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',dateStyle:'medium'})}catch(e){return ''}}
- function style(){
-   if(document.getElementById('alAdmCss'))return;
-   var s=document.createElement('style');s.id='alAdmCss';
-   s.textContent='#alAdmFab{position:fixed;left:14px;bottom:118px;z-index:9000;background:#7c2d12;color:#fff;border:0;border-radius:14px;padding:12px 16px;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.25);font-family:inherit}'
-   +'#alAdmOv{position:fixed;inset:0;background:#0008;z-index:9998;display:flex;align-items:flex-end}'
-   +'#alAdmSh{background:#fff;width:100%;max-height:90vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px;direction:rtl;font-family:inherit}'
-   +'#alAdmSh h3{margin:0 0 8px;font-size:17px}'
-   +'#alAdmSh .r{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eef1f7;font-size:13px}'
-   +'#alAdmSh .r .sp{flex:1}#alAdmSh .r b{font-weight:800}'
-   +'#alAdmSh .pill2{background:#0a5a3f;color:#fff;border:0;border-radius:999px;padding:5px 10px;font-weight:800;font-size:12px;font-family:inherit}'
-   +'#alAdmSh .pill3{background:#b45309;color:#fff;border:0;border-radius:999px;padding:5px 10px;font-weight:800;font-size:12px;font-family:inherit}'
-   +'#alAdmSh .cls{width:100%;padding:11px;border-radius:11px;border:1px solid #d5d9e8;background:#fff;font-weight:800;font-family:inherit;margin-top:10px}';
-   document.head.appendChild(s);
- }
- function open(){
-   style();
-   var ov=document.getElementById('alAdmOv'); if(ov){ov.remove();return}
-   ov=document.createElement('div');ov.id='alAdmOv';
-   ov.innerHTML='<div id="alAdmSh"><h3>🔔 عملاء مستنيين أصناف</h3><div id="alAdmList" style="color:#667;padding:14px">جاري التحميل…</div><button class="cls" data-admclose="1">إغلاق</button></div>';
-   document.body.appendChild(ov);
-   ov.addEventListener('click',function(e){
-     if(e.target.id==='alAdmOv'||(e.target.getAttribute&&e.target.getAttribute('data-admclose')!=null)){ov.remove();return}
-   });
-   rpc('admin_stock_alerts',{p_limit:200}).then(function(rows){
-     var host=document.getElementById('alAdmList'); if(!host)return;
-     rows=rows||[];
-     if(!rows.length){host.innerHTML='<div style="padding:16px">مفيش عملاء مستنيين أصناف دلوقتي.</div>';return}
-     host.innerHTML=rows.map(function(r){
-       return '<div class="r"><span class="sp"><b>'+esc(r.name)+'</b><div style="color:#667;font-size:11px">المخزون: '+fmt(r.stock)+' • من '+dt(r.since)+'</div></span>'+
-         (r.back?'<span class="pill2">رجع ✅</span>':'<span class="pill3">'+fmt(r.waiting)+' مستني</span>')+'</div>';
-     }).join('');
-   }).catch(function(e){
-     var host=document.getElementById('alAdmList');
-     if(host)host.innerHTML='<div style="padding:16px;color:#b91c1c">تعذر التحميل: '+esc((e&&e.message)||e)+'</div>';
-   });
- }
- function fab(){
-   if(document.getElementById('alAdmFab'))return;
-   if(!document.querySelector('.app'))return;
-   var b=document.createElement('button');b.id='alAdmFab';b.type='button';b.textContent='🔔 مستنيين أصناف';
-   b.onclick=function(e){e.preventDefault();e.stopPropagation();open()};
-   document.body.appendChild(b);
- }
- setInterval(fab,1500);setTimeout(fab,900);
-})();
-</script>
-<script id="moneyrefresh446">
-/* v447+: أرقام الخزنة والرئيسية تتحدّث لوحدها بعد أي حركة فلوس (الخطاف على fetch عشان يمسك كل نداءات السيرفر) */
-(function(){try{
- if(window.__MR446)return; window.__MR446=1;
- var t1=null,t2=null;
- function typing(){try{var a=document.activeElement;if(!a)return false;var t=a.tagName;return t==='INPUT'||t==='SELECT'||t==='TEXTAREA'}catch(e){return false}}
- function fire(){
-   try{
-     if(typing()){t1=setTimeout(fire,3000);return}
-     try{if(window.__BGTRE){window.__BGTRE.k='#';window.__BGTRE.d=null;window.__BGTRE.err=''}}catch(e){}
-     try{if(typeof window.__MKTRLOAD==='function')window.__MKTRLOAD()}catch(e){}
-     var onTot=false;try{onTot=!!(document.body&&(document.body.innerText.indexOf('صافي مبيعات اليوم')>=0||document.body.innerText.indexOf('ملخص التطبيق')>=0))}catch(e){}
-     if(onTot&&typeof window.loadAll==='function'){
-       var p=window.loadAll();
-       if(p&&p.then){p.then(function(){try{render()}catch(e){}}).catch(function(){try{render()}catch(e){}})}
-     }
-   }catch(e){}
- }
- function sched(){
-   try{if(t1)clearTimeout(t1);if(t2)clearTimeout(t2)}catch(e){}
-   t1=setTimeout(fire,1500); t2=setTimeout(fire,5500);
- }
- var RXN=/(add_expense|add_receipt|add_supplier_payment|admin_collect|admin_confirm_pay|admin_decide_payment|admin_set_order|rep_set_status|post_|edit_receipt|delete_receipt|cancel_|stock_adjust|shift54_|del_expense|voucher|treasury)/i;
- var TB=/^(orders|payments|expenses|vouchers|invoices|sales|purchases|returns|shifts|customers|suppliers|products|payment_requests|product_stock)$/i;
- var _f=window.fetch;
- if(typeof _f==='function'){window.fetch=function(input,init){
-   var r=_f.apply(this,arguments);
-   try{
-     var url=typeof input==='string'?input:((input&&input.url)||'');
-     var m=String((init&&init.method)||(input&&input.method)||'GET').toUpperCase();
-     if(m!=='GET'&&m!=='HEAD'&&url.indexOf('/rest/v1/')>=0){
-       var rn=(url.match(/\/rpc\/([a-z0-9_]+)/i)||[])[1]||'';
-       var tb=(url.match(/\/rest\/v1\/([a-z_]+)/i)||[])[1]||'';
-       if(rn?RXN.test(rn):TB.test(tb))sched();
-     }
-   }catch(e){}
-   return r;};}
-}catch(e){}})();
 </script>
