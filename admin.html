@@ -14278,7 +14278,248 @@ function _mkRes13(x){
      var pages=[];
      for(var i=0;i<cells.length;i+=33)pages.push(cells.slice(i,i+33));
      var html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ملصقات باركود</title><style>'+CSS+'</style></head><body>'+
-       pages.map(function(pg){return '<div class="sheet">'+pg.join('')+'</div>'}).join('')+'</body></html>';
+       pages.map(function(pg){return '<div class="sheet">'+pg.join('')+'</div>'}).join('')+'
+<script>
+/* v451 price reader admin patch */
+/* v451 — قارئ الأسعار: بند في القائمة + شاشة الإعدادات + باركود لكل وحدة + ليبلز
+   يُضاف في آخر admin.html جوه <script> ... </script> */
+(function(){
+if(window.__PSADM)return; window.__PSADM=1;
+
+function rpcPS(f,b){
+  try{ if(typeof window.rpc==='function') return window.rpc(f,b||{}); }catch(e){}
+  return Promise.reject(new Error('no rpc'));
+}
+function apiPS(p,o){
+  try{ if(typeof window.api==='function') return window.api(p,o||{}); }catch(e){}
+  return Promise.reject(new Error('no api'));
+}
+function toastPS(t){ try{ if(typeof window.toast==='function') return window.toast(t); }catch(e){} }
+function escPS(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]}) }
+function appPS(){ return document.querySelector('.app') }
+function headPS(t){
+  return '<div class="hero" style="padding-bottom:14px"><div class="top">'+
+    '<button class="pill" data-a="xmenu" style="font-size:18px;padding:6px 12px">☰</button>'+
+    '<div class="brand"><b>'+escPS(t)+'</b><small>اورفكس Orvix</small></div>'+
+    '<span class="sp"></span><button class="pill" data-a="ps_reload">تحديث</button></div></div>';
+}
+function A_(){ return (window.A=window.A||{}) }
+
+/* ===== 1) الشاشة ===== */
+var PS={info:null,whs:[],busy:false,err:'',on:false};
+function psLink(){ return location.origin+location.pathname.replace(/admin\.html.*$/,'')+'price.html' }
+function psLoad(){
+  PS.busy=true; PS.err='';
+  return Promise.all([
+    rpcPS('price_screen_get'),
+    apiPS('/rest/v1/warehouses?select=id,name&order=name')
+  ]).then(function(r){
+    PS.info=r[0]||{enabled:false,warehouse_id:null,warehouse:null};
+    PS.whs=(r[1]||[]).filter(function(w){return w&&w.id});
+  }).catch(function(e){ PS.err=String((e&&e.message)||e); })
+   .then(function(){ PS.busy=false; try{ if(PS.on) renderPS(); }catch(e){} });
+}
+function renderPS(){
+  var host=appPS(); if(!host)return;
+  if(!PS.info && !PS.busy && !PS.err) psLoad();
+  var i=PS.info||{enabled:false,warehouse_id:null,warehouse:null};
+  var link=psLink();
+  var whOpts='<option value="">المخزن الافتراضي للمتجر</option>'+PS.whs.map(function(w){
+    return '<option value="'+escPS(w.id)+'"'+(String(i.warehouse_id)===String(w.id)?' selected':'')+'>'+escPS(w.name)+'</option>';
+  }).join('');
+  host.innerHTML='<div id="ps_root">'+headPS('قارئ الأسعار')+'<div class="page">'+
+    '<div class="box">'+
+      '<div class="row"><div class="sp"><b style="font-size:17px">قارئ الأسعار</b>'+
+      '<div class="mut" style="font-size:12px;margin-top:4px">شاشة للتابلت في المحل: الموظف يمسح الباركود فيظهر اسم الصنف وسعره بالقطعة والكرتونة. محتاجة تسجيل دخول بحساب دوره «قارئ الأسعار».</div></div>'+
+      '<button type="button" class="btn '+(i.enabled?'am':'ghost')+'" style="width:auto;padding:10px 18px;white-space:nowrap" data-a="ps_toggle">'+(i.enabled?'شغالة — اضغط للإيقاف':'متوقفة — اضغط للتشغيل')+'</button></div>'+
+      (PS.err?'<div class="err">'+escPS(PS.err)+'</div>':'')+
+    '</div>'+
+    '<div class="box">'+
+      '<label class="lbl" style="margin-top:0">أسعار أنهي مخزن تظهر على الشاشة</label>'+
+      '<select data-ch="ps_wh">'+whOpts+'</select>'+
+      '<div class="mut" style="font-size:12px;margin-top:6px">'+(i.warehouse?('حاليًا: '+escPS(i.warehouse)):'حاليًا: المخزن الافتراضي للمتجر')+'</div>'+
+    '</div>'+
+    '<div class="box">'+
+      '<label class="lbl" style="margin-top:0">لينك الشاشة (افتحه على تابلت المحل)</label>'+
+      '<div class="row" style="gap:6px"><input id="ps_link" dir="ltr" readonly value="'+escPS(link)+'">'+
+      '<button type="button" class="btn ghost" style="width:auto;padding:10px 16px;white-space:nowrap" data-a="ps_copy">نسخ</button></div>'+
+      '<div class="mut" style="font-size:12px;margin-top:6px">لو الشاشة متوقفة، اللي يفتح اللينك يشوف رسالة «الشاشة متوقفة».</div>'+
+    '</div>'+
+    '<div class="box">'+
+      '<b>حساب قارئ الأسعار</b>'+
+      '<div class="mut" style="font-size:13px;margin-top:6px;line-height:1.9">من «المستخدمين» أو «إضافة الموظفين» اعمل حساب جديد واختار الوظيفة «قارئ الأسعار» — الحساب ده مش بيشوف غير شاشة الأسعار وبس.</div>'+
+    '</div></div></div>';
+}
+
+/* ===== 2) الأكشنز ===== */
+A_().ps_open=function(){ PS.on=true; try{ ST.tab='ps'; X.menu=false; }catch(e){} document.querySelectorAll('.dov').forEach(function(x){x.remove()}); try{ renderPS(); }catch(e){} if(!PS.info&&!PS.busy) psLoad(); };
+document.addEventListener('click',function(ev){
+  try{ var t=ev.target&&ev.target.closest?ev.target.closest('[data-a="route53"],[data-a="tab"],[data-a="xgo"],[data-a="logout"]'):null; if(t) PS.on=false; }catch(e){}
+},true);
+A_().ps_toggle=function(){
+  rpcPS('price_screen_get').then(function(j){
+    var cur=!!(j&&j.enabled), on=!cur;
+    return rpcPS('price_screen_set',{p_enabled:on,p_warehouse:(j&&j.warehouse_id)||null}).then(function(){
+      toastPS(on?'شاشة الأسعار اتشغلت':'شاشة الأسعار اتوقفت'); return psLoad();
+    });
+  }).catch(function(e){ PS.err=String((e&&e.message)||e); try{ renderPS() }catch(x){} });
+};
+A_().ps_reload=function(){ PS.info=null; PS.err=''; psLoad(); };
+A_().ps_copy=function(){
+  var el=document.getElementById('ps_link'); if(!el)return;
+  try{ el.select(); el.setSelectionRange(0,99999); }catch(e){}
+  var done=false; try{ done=document.execCommand('copy') }catch(e){}
+  if(!done && navigator.clipboard){ navigator.clipboard.writeText(el.value).then(function(){toastPS('اتنسخ')},function(){toastPS('انسخه يدويًا')}); return }
+  toastPS(done?'اتنسخ':'انسخه يدويًا');
+};
+
+document.addEventListener('change',function(ev){
+  var t=ev.target; if(!t||!t.getAttribute)return;
+  if(t.getAttribute('data-ch')==='ps_wh'){
+    var wh=t.value||null, i=PS.info||{};
+    rpcPS('price_screen_set',{p_enabled:!!i.enabled,p_warehouse:wh}).then(function(){
+      toastPS('تم'); return psLoad();
+    }).catch(function(e){ PS.err=String((e&&e.message)||e); try{ window.render() }catch(x){} });
+  }
+},true);
+
+/* ===== 3) رندر الشاشة ===== */
+try{
+  var renderOld=window.render;
+  window.render=function(){
+    try{
+      if(PS.on||(ST&&ST.tab==='ps')){
+        if(!PS.info&&!PS.busy&&!PS.err) psLoad();
+        if(PS.info||PS.busy||PS.err){ renderPS(); return; }
+      }
+    }catch(e){}
+    return renderOld.apply(null,arguments);
+  };
+}catch(e){}
+
+/* ===== 4) بند في القائمة ===== */
+function injectNav(){
+  try{
+    var drw=document.querySelector('.dov .drw'); if(!drw)return;
+    if(drw.querySelector('[data-a="ps_open"]'))return;
+    var groups=drw.querySelectorAll('.dg');
+    var target=null;
+    for(var i=0;i<groups.length;i++){ if(/المخزون|المخازن|المنتجات/.test(groups[i].textContent||'')){ target=groups[i]; break } }
+    var btn=document.createElement('button');
+    btn.className='di'; btn.setAttribute('data-a','ps_open'); btn.textContent='قارئ الأسعار';
+    if(target){
+      var n=target.nextElementSibling, last=target;
+      while(n && n.className!=='dg'){ last=n; n=n.nextElementSibling }
+      last.parentNode.insertBefore(btn,last.nextSibling);
+    }else{ drw.appendChild(btn) }
+  }catch(e){}
+}
+try{
+  new MutationObserver(function(){ injectNav() }).observe(document.body,{childList:true,subtree:true});
+  setTimeout(injectNav,1200);
+}catch(e){}
+
+/* ===== 5) باركود لكل وحدة في إضافة/تعديل الصنف ===== */
+var PSU={pid:null,rows:{}};
+function unitRowsHTML(){
+  return '<div id="ps_units">'+
+    '<label class="lbl">باركود الوحدات</label>'+
+    '<div class="mut" style="font-size:12px;margin-bottom:6px">كل وحدة ليها باركود لوحدها — امسحه بالكاميرا أو اكتبه. باركود القطعة هو اللي بيتباع بيه في الكاشير.</div>'+
+    '<div class="row" style="gap:6px;margin-bottom:6px"><span class="mut" style="width:64px;font-size:12px">قطعة</span>'+
+    '<input id="ps_bc_p" dir="ltr" inputmode="numeric" class="sp" placeholder="باركود القطعة">'+
+    '<button type="button" class="btn ghost" style="width:46px;padding:0" data-a="scan" data-t="ps_bc_p" aria-label="مسح">📷</button></div>'+
+    '<div class="row" style="gap:6px;margin-bottom:6px"><span class="mut" style="width:64px;font-size:12px">كرتونة</span>'+
+    '<input id="ps_bc_c" dir="ltr" inputmode="numeric" class="sp" placeholder="باركود الكرتونة">'+
+    '<button type="button" class="btn ghost" style="width:46px;padding:0" data-a="scan" data-t="ps_bc_c" aria-label="مسح">📷</button></div>'+
+    '<div class="row" style="gap:6px;margin-bottom:6px"><button type="button" class="btn ghost sp" style="padding:8px" data-a="ps_savebc">حفظ باركود الوحدات</button>'+
+    '<button type="button" class="btn ghost sp" style="padding:8px" data-a="ps_lbl">🖨️ طباعة ليبلز</button></div>'+
+    '<div id="ps_bcmsg" class="mut" style="font-size:12px"></div></div>';
+}
+function psFill(){
+  var pid=(window.ST&&ST.edit&&ST.edit.id)||null; if(!pid)return;
+  rpcPS('admin_unit_barcodes',{p_product:pid}).then(function(rows){
+    PSU.pid=pid; PSU.rows={};
+    (rows||[]).forEach(function(r){PSU.rows[(r.unit||r.unit_code)]=r.barcode});
+    var p=document.getElementById('ps_bc_p'), c=document.getElementById('ps_bc_c');
+    if(p&&!p.value){ p.value=PSU.rows.p||(window.ST&&ST.edit&&ST.edit.barcode)||'' }
+    if(c&&!c.value&&PSU.rows.c)c.value=PSU.rows.c;
+  }).catch(function(){});
+}
+function psAfterRender(){
+  try{
+    if(!window.ST||!ST.edit)return;
+    var old=document.getElementById('e_bc'); if(!old)return;
+    if(document.getElementById('ps_units'))return;
+    var row=old.parentNode, host=row.parentNode;
+    try{
+      var lbls=host.querySelectorAll('label.lbl');
+      for(var i=0;i<lbls.length;i++){ if(/الباركود/.test(lbls[i].textContent||'')) lbls[i].style.display='none'; }
+      row.style.display='none';
+      var sug=document.getElementById('bcsug'); if(sug)sug.style.display='none';
+    }catch(e){}
+    var box=document.createElement('div'); box.innerHTML=unitRowsHTML();
+    host.insertBefore(box.firstChild,row);
+    psFill();
+  }catch(e){}
+}
+try{
+  var renderOld2=window.render;
+  window.render=function(){ var r=renderOld2.apply(null,arguments); try{setTimeout(psAfterRender,0)}catch(e){} return r };
+}catch(e){}
+A_().ps_savebc=function(){
+  var pid=window.ST&&ST.edit&&ST.edit.id; if(!pid){toastPS('احفظ الصنف الأول بعدين حدّد الباركود');return}
+  var p=document.getElementById('ps_bc_p'), c=document.getElementById('ps_bc_c');
+  var jobs=[];
+  if(p&&String(p.value||'').trim()) jobs.push(['p',String(p.value).trim()]);
+  if(c&&String(c.value||'').trim()) jobs.push(['c',String(c.value).trim()]);
+  var msg=document.getElementById('ps_bcmsg');
+  if(!jobs.length){ if(msg)msg.textContent='اكتب باركود واحد على الأقل'; return }
+  var seq=Promise.resolve();
+  jobs.forEach(function(j){ seq=seq.then(function(){ return rpcPS('admin_set_unit_barcode',{p_product:pid,p_unit:j[0],p_barcode:j[1]}) }) });
+  seq.then(function(){ if(msg)msg.textContent='تم حفظ الباركود'; toastPS('تم حفظ باركود الوحدات') })
+     .catch(function(e){ var m=String((e&&e.message)||e); if(msg)msg.textContent=/barcode_taken/.test(m)?'الباركود ده مستخدم في صنف/وحدة تانية':m; toastPS('مش اتحفظ') });
+};
+A_().ps_lbl=function(){
+  var pid=window.ST&&ST.edit&&ST.edit.id; if(!pid){toastPS('احفظ الصنف الأول');return}
+  var name=(ST.edit.name||''), price=(ST.edit.piece_price||''), cprice=(ST.edit.carton_price||'');
+  rpcPS('admin_unit_barcodes',{p_product:pid}).then(function(rows){
+    var list=(rows||[]); if(!list.length){toastPS('مفيش باركود محفوظ للوحدات');return}
+
+    var html='<!doctype html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>ليبلز '+escPS(name)+'</title>'+
+      '<style>@page{size:50mm 30mm;margin:1mm}body{font-family:Tahoma,Arial;margin:0;padding:2mm}'+
+      '.l{border:1px dashed #999;border-radius:3mm;padding:2mm;margin:0 0 2mm;page-break-inside:avoid}'+
+      '.n{font-weight:bold;font-size:11px;line-height:1.4}.p{font-size:12px;font-weight:bold}.u{font-size:9px;color:#444}'+
+      '.bc{font-size:22px;line-height:1;letter-spacing:2px;direction:ltr}.num{direction:ltr;font-size:10px;letter-spacing:1px}</style></head><body>';
+    list.forEach(function(r){
+      var code=(r.unit||r.unit_code), u=code==='c'?'كرتونة':'قطعة', pr=code==='c'?cprice:price;
+      html+='<div class="l"><div class="n">'+escPS(name)+'</div><div class="u">'+u+' • '+escPS(String(pr||''))+' ج</div>'+
+            '<svg class="bc" data-bc="'+escPS(r.barcode)+'"></svg><div class="num">'+escPS(r.barcode)+'</div></div>';
+    });
+    html+='<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"><\/script>'+
+      '<script>function go(){try{var s=document.querySelectorAll("svg[data-bc]");for(var i=0;i<s.length;i++){try{JsBarcode(s[i],s[i].getAttribute("data-bc"),{format:"CODE128",displayValue:false,height:32,margin:0,width:1.6})}catch(e){}}}catch(e){}setTimeout(function(){print()},500)}window.addEventListener("load",go);setTimeout(go,1200);<\/script></body></html>';
+    try{
+      var url=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+      var w=window.open(url,'_blank');
+      if(!w) toastPS('المتصفح منع نافذة الطباعة — اسمح بالنوافذ المنبثقة');
+    }catch(e){ toastPS('مش قادر أفتح الليبلز') }
+  }).catch(function(){toastPS('مش قادر أجيب الباركود')});
+};
+
+/* ===== 6) دور «قارئ الأسعار» في قوائم الوظائف ===== */
+document.addEventListener('focusin',function(ev){
+  var t=ev.target; if(!t||t.tagName!=='SELECT')return;
+  var opts=t.options||[], has=false, hasStore=false;
+  for(var i=0;i<opts.length;i++){ if(opts[i].value==='price')has=true; if(opts[i].value==='storekeeper')hasStore=true; }
+  if(has||!hasStore)return;
+  var o=document.createElement('option'); o.value='price'; o.textContent='قارئ الأسعار'; t.appendChild(o);
+},true);
+
+setInterval(function(){ try{ if(PS.on && !document.getElementById('ps_root')) renderPS(); }catch(e){} },1200);
+window.__PSADM_API={render:renderPS,load:psLoad,state:PS};
+})();
+
+</script>
+</body></html>';
      var w=null;try{w=window.open('','_blank')}catch(e){}
      if(w){w.document.write(html);w.document.close();setTimeout(function(){try{w.print()}catch(e){}},400)}
      else{try{window.__MK.toast('المتصفح منع نافذة الطباعة')}catch(e){}}
