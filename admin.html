@@ -6509,11 +6509,45 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       if (code === 'c') return 'كرتونة';
       return code;
     }
+    function bulkUnits() {
+      try {
+        if (!window.__PU95) window.__PU95 = { map: {}, busy: {}, cur: 'p' };
+        var prods = ((window.ST && ST.prods) || []).slice(0);
+        var ids = prods.map(function (p) { return Number(p.id); }).filter(function (x) { return x > 0; });
+        if (!ids.length) {
+          var seen = {};
+          Array.prototype.slice.call(document.querySelectorAll('[data-pid]')).forEach(function (e) {
+            var v = Number(e.getAttribute('data-pid'));
+            if (v > 0 && !seen[v]) { seen[v] = 1; ids.push(v); }
+          });
+        }
+        if (!ids.length) return;
+        var map = window.__PU95.map, busy = window.__PU95.busy;
+        var parts = [], i;
+        for (i = 0; i < ids.length; i += 120) parts.push(ids.slice(i, i + 120));
+        parts.forEach(function (part) {
+          part.forEach(function (x) { busy[String(x)] = 1; });
+          rawApi('/rest/v1/product_units?select=product_id,unit,pieces,price,active&product_id=in.(' + part.join(',') + ')')
+            .then(function (r) {
+              part.forEach(function (x) { map[String(x)] = []; });
+              (r || []).forEach(function (x) {
+                if (x.active === false) return;
+                var kk = String(x.product_id);
+                (map[kk] = map[kk] || []).push(x);
+              });
+              part.forEach(function (x) { delete busy[String(x)]; });
+              try { safeRender(); } catch (e) {}
+            })
+            .catch(function () { part.forEach(function (x) { delete busy[String(x)]; }); });
+        });
+      } catch (e) {}
+    }
     function unitRows(p) {
       var k = String(p.id);
       var m = (window.__PU95 && window.__PU95.map) || {};
       var rows = m[k];
       if (rows === undefined) {
+        if (!window.__PU95BULK) { window.__PU95BULK = 1; bulkUnits(); return null; }
         if (!window.__PU95) window.__PU95 = { map: {}, busy: {}, cur: 'p' };
         if (!window.__PU95.busy[k] && rawApi) {
           window.__PU95.busy[k] = 1;
