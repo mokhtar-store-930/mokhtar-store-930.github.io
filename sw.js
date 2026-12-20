@@ -19,22 +19,24 @@ self.addEventListener('fetch',function(e){var r=e.request;
  if(/\/icons\/|manifest-|brand\.js|logo(_sm)?\.png|zxing\.min\.js|qrcode\.min\.js|leaflet\.(js|css)/.test(u.pathname)){            /* static assets: cache first, refresh in background */
   e.respondWith(caches.match(r).then(function(m){var f=fetch(r).then(function(res){if(res&&res.ok){var cp=res.clone();caches.open(CACHE).then(function(c){c.put(r,cp)})}return res}).catch(function(){return m});return m||f}))}
 });
-
-/* v451: إشعارات Web Push حقيقية */
+/* v459: إشعارات Web Push حقيقية — أيقونات مطلقة + badge أبيض */
+var OVBASE='https://mokhtar-store-930.github.io/';
 self.addEventListener('push',function(e){
   var d={};
   try{d=(e.data&&e.data.json)?e.data.json():{}}catch(x){try{d={body:e.data?e.data.text():''}}catch(y){d={}}}
   var title=d.title||'اورفكس';
-  var opts={body:d.body||'',icon:d.icon||'./icons/cust-192.png',badge:'./icons/cust-192.png',
+  var opts={body:d.body||'',
+    icon:d.icon||(OVBASE+'icons/cust-512.png'),
+    badge:OVBASE+'icons/badge-96.png',
     dir:'rtl',lang:'ar',silent:false,vibrate:[150,70,150],
-    data:{url:d.url||'./index.html'}};
+    data:{url:d.url||(OVBASE+'index.html')}};
   if(d.tag)opts.tag=d.tag;
   if(d.image)opts.image=d.image;
   e.waitUntil(self.registration.showNotification(title,opts));
 });
 self.addEventListener('notificationclick',function(e){
   try{e.notification.close()}catch(x){}
-  var u=(e.notification&&e.notification.data&&e.notification.data.url)||'./index.html';
+  var u=(e.notification&&e.notification.data&&e.notification.data.url)||(OVBASE+'index.html');
   var abs;try{abs=new URL(u,self.location.href).href}catch(x){abs=u}
   e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(function(list){
     for(var i=0;i<list.length;i++){
