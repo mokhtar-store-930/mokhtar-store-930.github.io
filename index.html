@@ -1394,10 +1394,10 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
  function badgeCount(){return (AL||[]).filter(function(a){return a.back}).length}
  function addProdBtn(){
    style();
-   if(!sess())return;
    var app=document.querySelector('.app'); if(!app)return;
    var add=app.querySelector('.add[disabled]');
    if(!add)return;
+   if(add.closest&&add.closest('.card'))return;
    var pid=add.getAttribute('data-p')||(window.ST||{}).pv;
    if(!pid)return;
    if(document.getElementById('al443btn'))return;
@@ -1406,6 +1406,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
    b.textContent=mine?'🔔 هنبلغك لما يرجع (مسجل)':'🔔 بلغني لما يرجع';
    if(mine)b.style.background='#334155';
    b.onclick=function(e){e.preventDefault();e.stopPropagation();
+     if(!sess()){toast('سجّل دخولك الأول عشان نبلغك لما الصنف يرجع');gotoAcct();return}
      if(mine){toast('انت مسجل على الصنف ده');return}
      rpc('alert_me',{p_product:Number(pid)}).then(function(r){
        var st=r&&r.status;
@@ -1458,7 +1459,43 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
    b.onclick=function(e){e.preventDefault();e.stopPropagation();page()};
    anchor.parentNode.insertBefore(b,anchor.nextSibling);
  }
- function tick(){ try{addProdBtn()}catch(e){} try{moreRow()}catch(e){} }
+ function gotoAcct(){try{var host=document.querySelector('.app')||document.body;var t=document.createElement('div');
+   t.setAttribute('data-a','tab');t.setAttribute('data-v','acct');t.style.display='none';host.appendChild(t);
+   t.dispatchEvent(new MouseEvent('click',{bubbles:true}));setTimeout(function(){try{t.remove()}catch(e){}},0);}catch(e){}}
+ function bellLabel(pid){var mine=(AL||[]).filter(function(a){return String(a.product_id)===String(pid)})[0];return mine}
+ function onBell(pid){
+   if(!sess()){toast('سجّل دخولك الأول عشان نبلغك لما الصنف يرجع');gotoAcct();return}
+   if(bellLabel(pid)){toast('انت مسجل على الصنف ده — هنبلغك أول ما يرجع');return}
+   rpc('alert_me',{p_product:Number(pid)}).then(function(r){
+     var st=r&&r.status;
+     toast(st==='available'?'الصنف متاح دلوقتي — اطلبه على طول':(st==='already'?'انت مسجل قبل كده':'تم — هنبلغك أول ما يرجع'));
+     return load(true).then(function(){bellOnCards()});
+   }).catch(function(err){toast('تعذر التسجيل: '+((err&&err.message)||err))});
+ }
+ function bellOnCards(){
+   try{
+     var app=document.querySelector('.app'); if(!app)return;
+     var cards=app.querySelectorAll('.card');
+     for(var i=0;i<cards.length;i++){
+       var c=cards[i]; var h=c.querySelector('h3[data-a="popen"]'); if(!h)continue;
+       var pid=h.getAttribute('data-p'); if(!pid)continue;
+       var out=!!c.querySelector('.stk.out'); var ex=c.querySelector('.albell');
+       if(!out){ if(ex)ex.remove(); continue }
+       if(!ex){
+         ex=document.createElement('button'); ex.className='albell'; ex.type='button';
+         ex.style.cssText='width:100%;margin-top:8px;padding:9px;border:0;border-radius:10px;background:#7c2d12;color:#fff;font-weight:800;font-size:13px;font-family:inherit';
+         ex.onclick=function(e){e.preventDefault();e.stopPropagation();onBell(this.getAttribute('data-p'))};
+         c.appendChild(ex);
+       }
+       var mine=bellLabel(pid);
+       var label=mine?'🔔 هنبلغك — مسجل':'🔔 بلغني لما يرجع';
+       if(ex.textContent!==label)ex.textContent=label;
+       ex.style.background=mine?'#334155':'#7c2d12';
+       if(ex.getAttribute('data-p')!==String(pid))ex.setAttribute('data-p',String(pid));
+     }
+   }catch(e){}
+ }
+ function tick(){ try{addProdBtn()}catch(e){} try{moreRow()}catch(e){} try{bellOnCards()}catch(e){} }
  setInterval(function(){ load().then(tick) },4000);
  setTimeout(function(){load().then(tick)},1200);
  document.addEventListener('click',function(){setTimeout(tick,300)},true);
