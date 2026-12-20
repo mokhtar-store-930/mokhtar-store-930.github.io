@@ -8467,14 +8467,14 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   }
   try{new MutationObserver(_trNote).observe(document.body,{childList:true,subtree:true})}catch(e){}
   setTimeout(_trNote,300);
-  window.__TRLED=function(from,to,lim){return ledger({p_from:from,p_to:to,p_limit:lim})};
-  window.__TROPEN=function(){return build().then(function(C){return openSum(C)})};
+  window.__TRLED=function(from,to,lim){var o={p_from:from||null,p_to:to||null,p_limit:lim||500};var f=(typeof rpcB==='function')?rpcB:null;if(!f)return ledger(o);return f('treasury_ledger',o).catch(function(){return ledger(o)})};
+  window.__TROPEN=function(){var f=(typeof rpcB==='function')?rpcB:null;if(!f)return build().then(function(C){return openSum(C)});return f('treasury_ledger',{p_from:null,p_to:null,p_limit:1}).then(function(r){return Number((r&&r.ob_sum)||0)}).catch(function(){return build().then(function(C){return openSum(C)})})};
   var rpcB=window.rpc;
   window.rpc=function(name,args){
    try{
-    if(name==='treasury_ledger')return ledger(args);
+    if(name==='treasury_ledger')return rpcB('treasury_ledger',args);
     if(name==='get_opening'&&args&&String(args.p_kind)==='k'&&(!args.p_party||Number(args.p_party)===0)){
-     return build().then(function(C){return {amount:openSum(C)}});
+     return rpcB('treasury_ledger',{p_from:null,p_to:null,p_limit:1}).then(function(r){return {amount:Number((r&&r.ob_sum)||0)}}).catch(function(){return build().then(function(C){return {amount:openSum(C)}})});
     }
    }catch(e){}
    return rpcB.apply(this,arguments);
