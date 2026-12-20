@@ -13958,7 +13958,7 @@ function _mkRes13(x){
 (function(){
   function b64(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
   function ub64(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))}
-  var BASE='https://mokhtar-store-930.github.io/inv.html?v=436#';
+  var BASE='https://mokhtar-store-930.github.io/inv.html?v=437#';
   window.__IQ={
     make:function(d){
       d=d||{};
@@ -14059,7 +14059,7 @@ function _mkRes13(x){
  function loadReqs(){
    if(busy)return;busy=true;
    rpc('admin_list_payment_requests',{}).then(function(j){pend=Array.isArray(j)?j:[];}).catch(function(){pend=[];}).then(function(){
-     return api('/rest/v1/payment_requests?select=id,amount,method,ref,status,created_at,decided_at,note,customer_profiles(name,phone)&status=neq.pending&order=decided_at.desc&limit=20').then(function(r){done=Array.isArray(r)?r:[]}).catch(function(){done=[]});
+     return rpc('admin_payment_requests_history',{p_limit:20}).then(function(r){done=Array.isArray(r)?r:[]}).catch(function(){done=[]});
    }).then(function(){busy=false;loaded=true;drawPanel();paintTab();});
  }
  function decide(id,ok){
@@ -14078,7 +14078,7 @@ function _mkRes13(x){
     '<button class="btn ghost" style="flex:1" data-pr436="no" data-id="'+r.id+'">رفض</button></div></div>';
  }
  function doneRow(r){
-   var cp=r.customer_profiles||{},nm=cp.name||cp.phone||'عميل';
+   var cp=r.customer_profiles||{},nm=r.name||cp.name||cp.phone||'عميل';
    var ok=r.status==='approved';
    return '<div class="box" style="margin-top:6px;padding:10px 12px"><div class="row"><span class="sp">'+esc(nm)+' · '+esc(mlbl(r.method))+'</span><b>'+fmt(r.amount)+' ج</b></div>'+
     '<div class="mut" style="font-size:12px">'+(ok?'✅ تم التأكيد':'❌ مرفوض')+(r.decided_at?' • '+dt(r.decided_at):'')+(r.note?' • '+esc(r.note):'')+'</div></div>';
@@ -14101,7 +14101,7 @@ function _mkRes13(x){
      b.className=(els[0]&&els[0].className)||'pill';
      b.style.cssText='background:#0b5a3f;border:0;color:#fff;font-weight:800';
      row.appendChild(b);
-     b.onclick=function(e){e.preventDefault();e.stopPropagation();window.__PR436OPEN=true;openPanel();};
+     b.onclick=function(e){e.preventDefault();e.stopPropagation();window.__PR436OPEN=true;loaded=false;openPanel();loadReqs();};
    }
    var n=pend.length;
    b.textContent='طلبات السداد'+(n?(' ('+n+')'):'');
