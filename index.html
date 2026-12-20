@@ -1385,9 +1385,9 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
    +'#al443page .hd button{background:#ffffff22;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-family:inherit;font-weight:800}'
    +'#al443page .it{background:#fff;margin:10px;border-radius:14px;padding:12px;box-shadow:0 1px 4px #0001}'
    +'#al443page .it b{font-size:15px}#al443page .it .mut{font-size:12px;color:#667}'
-   +'#al443page .it .rb{margin-top:8px;display:flex;gap:8px}'
-   +'#al443page .it .rb button{flex:1;padding:10px;border-radius:10px;border:1px solid #d5d9e8;background:#fff;font-family:inherit;font-weight:800}'
-   +'#al443page .it .rb .on{background:#0b5a3f;color:#fff;border-color:#0b5a3f}'
+   +'#al443page .it .alrb{margin-top:8px;display:flex;flex-wrap:wrap;gap:8px;width:auto;height:auto;border-radius:0;background:none;border:0}'
+   +'#al443page .it .alrb button{flex:1 1 140px;min-width:140px;padding:10px;border-radius:10px;border:1px solid #d5d9e8;background:#fff;font-family:inherit;font-weight:800}'
+   +'#al443page .it .alrb .on{background:#0b5a3f;color:#fff;border-color:#0b5a3f}'
    +'#al443page .empty{padding:30px;text-align:center;color:#667}';
    document.head.appendChild(s);
  }
@@ -1426,7 +1426,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
      if(!AL||!AL.length){host.innerHTML='<div class="empty">مفيش تنبيهات. اضغط «بلغني لما يرجع» على أي صنف مخزونه صفر.</div>';return}
      host.innerHTML=AL.map(function(a){
        return '<div class="it"><b>'+esc(a.name)+'</b><div class="mut">'+(a.back?'✅ رجع للمخزون ('+fmt(a.stock)+' متاح) — اطلبه دلوقتي':'⏳ لسه مش متوفر — هنبلغك أول ما يرجع')+'</div>'+
-         '<div class="rb">'+(a.back?'<button class="on" data-alopen="'+a.product_id+'">اطلب الصنف</button>':'')+
+         '<div class="alrb">'+(a.back?'<button class="on" data-alopen="'+a.product_id+'">اطلب الصنف</button>':'')+
          '<button data-aldel="'+a.product_id+'">شيل التنبيه</button></div></div>';
      }).join('');
    }
@@ -1435,7 +1435,12 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
      var d=e.target.getAttribute&&e.target.getAttribute('data-aldel');
      if(d!=null){rpc('my_alerts_remove',{p_product:Number(d)}).then(function(){return load(true)}).then(paint);return}
      var g=e.target.getAttribute&&e.target.getAttribute('data-alopen');
-     if(g!=null){ov.remove();var A=window.A||{};if(A.popen)A.popen({p:Number(g)})}
+     if(g!=null){ov.remove();var A=window.A||{};
+       if(A&&typeof A.popen==='function'){A.popen({p:Number(g)});return}
+       try{var host=document.querySelector('.app')||document.body;var tp=document.createElement('div');
+         tp.setAttribute('data-a','popen');tp.setAttribute('data-p',String(g));tp.style.display='none';
+         host.appendChild(tp);tp.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+         setTimeout(function(){try{tp.remove()}catch(e){}},0);}catch(e){}}
    });
    load(true).then(paint);
  }
