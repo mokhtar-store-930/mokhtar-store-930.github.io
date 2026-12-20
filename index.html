@@ -1683,7 +1683,13 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
  document.addEventListener('click',function(){later()},true);
  setInterval(tick,6000);setTimeout(tick,1200);setTimeout(tick,3000);
  try{
-  navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(s){if(s){SUB=s;try{paint()}catch(e){}}}).catch(function(){});
+  navigator.serviceWorker.ready.then(function(reg){
+   return reg.pushManager.getSubscription().then(function(s){
+    if(s){SUB=s;try{paint()}catch(e){};return null}
+    if(perm()==='granted'){return reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)}).then(saveSub)}
+    return null;
+   });
+  }).catch(function(){});
  }catch(e){}
  function paint(){var r=document.getElementById('ovp451row');if(r){r.textContent=label();r.className=(r.className.replace(' off',''))+(state()==='on'?'':' off')}}
  try{navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.ovnav){nav(e.data.ovnav)}})}catch(e){}
