@@ -3191,7 +3191,7 @@ boot().then(function(){return lcBoot()}).then(render);(function(){try{if(window.
   var _cp89=(uPcs>1?uPcs:(per>1?per:0));
   if(uSrc==='u'&&per>1&&uPcs>1&&uPcs!==per)out.push('بيانات الوحدات: الكرتونة = '+n(uPcs)+' قطعة · الصنف: الكرتونة = '+n(per)+' قطعة — الرقمين مش متطابقين، ظبّطهم من إدارة الوحدات.');
   if(uSrc==='u'&&uPcs===1&&!(per>1))out.push('بيانات الوحدات: الكرتونة معرّفة بقطعة واحدة — راجع وحدات الصنف.');
-  if(_cp89>1&&Number(p.carton_price)>0&&Number(p.piece_price)>0){var d=Number(p.piece_price)*_cp89-Number(p.carton_price);if(Math.abs(d)>=1)out.push('سعر الكرتونة '+n(Number(p.carton_price))+' ج، و'+n(_cp89)+' × '+n(Number(p.piece_price))+' = '+n(Number(p.piece_price)*_cp89)+' ج (فرق '+n(d)+' ج).')}
+  if(_cp89>1&&Number(p.carton_price)>0&&Number(p.piece_price)>0){var _pp=Number(p.piece_price),_cpn=Number(p.carton_price),_exp=_pp*_cp89,d=_exp-_cpn;if(_cpn>_exp+0.5){out.push('سعر الكرتونة '+n(_cpn)+' ج أعلى من '+n(_cp89)+' × '+n(_pp)+' = '+n(_exp)+' ج — الكرتونة أغلى من شراء القطع، راجع السعر.')}else if(_exp>0&&(d/_exp)>0.25){out.push('سعر الكرتونة '+n(_cpn)+' ج أقل من '+n(_exp)+' ج بخصم '+n(Math.round(d/_exp*100))+'٪ — لو مش مقصود راجع السعر.')}}
   return out}
  window.__UC84={chain:chain,factor:factor,usedOf:usedOf,usedCount:usedCount,warn:warn,load:load,
   more:function(){return !!C.more},
