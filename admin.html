@@ -13958,7 +13958,7 @@ function _mkRes13(x){
 (function(){
   function b64(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
   function ub64(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))}
-  var BASE='https://mokhtar-store-930.github.io/inv.html?v=442#';
+  var BASE='https://mokhtar-store-930.github.io/inv.html?v=443#';
   window.__IQ={
     make:function(d){
       d=d||{};
@@ -14142,3 +14142,163 @@ function _mkRes13(x){
  document.addEventListener('click',function(){later()},true);
  setTimeout(function(){try{loadReqs()}catch(e){}},2500);
 })();</script>
+<script id="lbl443script">
+/* v443: barcode labels (Code128B) — picker overlay + A4 3x11 print sheet */
+(function(){
+ if(window.__LBL443)return; window.__LBL443=1;
+ var PATS=[[2,1,2,2,2,2],[2,2,2,1,2,2],[2,2,2,2,2,1],[1,2,1,2,2,3],[1,2,1,3,2,2],[1,3,1,2,2,2],[1,2,2,2,1,3],[1,2,2,3,1,2],[1,3,2,2,1,2],[2,2,1,2,1,3],[2,2,1,3,1,2],[2,3,1,2,1,2],[1,1,2,2,3,2],[1,2,2,1,3,2],[1,2,2,2,3,1],[1,1,3,2,2,2],[1,2,3,1,2,2],[1,2,3,2,2,1],[2,2,3,2,1,1],[2,2,1,1,3,2],[2,2,1,2,3,1],[2,1,3,2,1,2],[2,2,3,1,1,2],[3,1,2,1,3,1],[3,1,1,2,2,2],[3,2,1,1,2,2],[3,2,1,2,2,1],[3,1,2,2,1,2],[3,2,2,1,1,2],[3,2,2,2,1,1],[2,1,2,1,2,3],[2,1,2,3,2,1],[2,3,2,1,2,1],[1,1,1,3,2,3],[1,3,1,1,2,3],[1,3,1,3,2,1],[1,1,2,3,1,3],[1,3,2,1,1,3],[1,3,2,3,1,1],[2,1,1,3,1,3],[2,3,1,1,1,3],[2,3,1,3,1,1],[1,1,2,1,3,3],[1,1,2,3,3,1],[1,3,2,1,3,1],[1,1,3,1,2,3],[1,1,3,3,2,1],[1,3,3,1,2,1],[3,1,3,1,2,1],[2,1,1,3,3,1],[2,3,1,1,3,1],[2,1,3,1,1,3],[2,1,3,3,1,1],[2,1,3,1,3,1],[3,1,1,1,2,3],[3,1,1,3,2,1],[3,3,1,1,2,1],[3,1,2,1,1,3],[3,1,2,3,1,1],[3,3,2,1,1,1],[3,1,4,1,1,1],[2,2,1,4,1,1],[4,3,1,1,1,1],[1,1,1,2,2,4],[1,1,1,4,2,2],[1,2,1,1,2,4],[1,2,1,4,2,1],[1,4,1,1,2,2],[1,4,1,2,2,1],[1,1,2,2,1,4],[1,1,2,4,1,2],[1,2,2,1,1,4],[1,2,2,4,1,1],[1,4,2,1,1,2],[1,4,2,2,1,1],[2,4,1,2,1,1],[2,2,1,1,1,4],[4,1,3,1,1,1],[2,4,1,1,1,2],[1,3,4,1,1,1],[1,1,1,2,4,2],[1,2,1,1,4,2],[1,2,1,2,4,1],[1,1,4,2,1,2],[1,2,4,1,1,2],[1,2,4,2,1,1],[4,1,1,2,1,2],[4,2,1,1,1,2],[4,2,1,2,1,1],[2,1,2,1,4,1],[2,1,4,1,2,1],[4,1,2,1,2,1],[1,1,1,1,4,3],[1,1,1,3,4,1],[1,3,1,1,4,1],[1,1,4,1,1,3],[1,1,4,3,1,1],[4,1,1,1,1,3],[4,1,1,3,1,1],[1,1,3,1,4,1],[1,1,4,1,3,1],[3,1,1,1,4,1],[4,1,1,1,3,1],[2,1,1,4,1,2],[2,1,1,2,1,4],[2,1,1,2,3,2],[2,3,3,1,1,1,2]];
+ function enc128(t){
+   var out=[104],i,c;
+   for(i=0;i<t.length;i++){c=t.charCodeAt(i);if(c<32||c>126)throw new Error('bad_char');out.push(c-32)}
+   var sum=104;for(i=1;i<out.length;i++)sum+=out[i]*i;
+   out.push(sum%103);out.push(106);return out;
+ }
+ function svgFor(txt,hmm){
+   var codes=enc128(String(txt)),m=0.30,x=0,parts=[],i,j,p,w;
+   for(i=0;i<codes.length;i++){p=PATS[codes[i]];
+     for(j=0;j<p.length;j++){w=p[j]*m;
+       if(j%2===0)parts.push('<rect x="'+x.toFixed(3)+'" y="0" width="'+w.toFixed(3)+'" height="'+hmm+'"/>');
+       x+=w;}}
+   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+x.toFixed(2)+' '+hmm+'" preserveAspectRatio="none" style="width:100%;height:'+hmm+'mm;display:block">'+parts.join('')+'</svg>';
+ }
+ window.__LBL443={svg:svgFor};
+ var CSS='@page{size:A4;margin:0}*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;background:#fff;font-family:Tahoma,Arial,sans-serif;direction:rtl}'
+  +'.sheet{width:210mm;height:297mm;padding:6.5mm 6mm;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(11,1fr);gap:2.2mm 2.4mm;page-break-after:always;overflow:hidden}'
+  +'.sheet:last-child{page-break-after:auto}'
+  +'.lab{border:0.3mm solid #cfd6e4;border-radius:2.6mm;padding:2mm 2mm 1.6mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden;background:#fff}'
+  +'.lab .nm{width:100%;text-align:center;font-size:9.6pt;font-weight:800;line-height:1.22;color:#0f172a;max-height:2.5em;overflow:hidden}'
+  +'.lab .bcw{width:100%;padding:0.6mm 0}'
+  +'.lab .code{font-size:7.4pt;font-weight:700;color:#334155;letter-spacing:0.3px}'
+  +'.lab .pr{font-size:14pt;font-weight:900;color:#0a0c26;line-height:1}'
+  +'.lab .cur{font-size:9pt;font-weight:800;color:#b45309}';
+ function money(x){try{return Number(x||0).toLocaleString('ar-EG-u-nu-latn',{maximumFractionDigits:2})}catch(e){return String(x)}}
+ function st(){return (window.__MK_ST||window.ST||{})}
+ function prods(){return (st().prods||[]).filter(function(p){return p&&p.id!=null})}
+ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ function genCode(p){return 'MK'+String(p.id).padStart(6,'0')}
+ var SEL={},CUR='الكل',Q='',COPIES={};
+ function css(){
+   if(document.getElementById('lbl443css'))return;
+   var s=document.createElement('style');s.id='lbl443css';
+   s.textContent='#lbl443fab{position:fixed;left:14px;bottom:64px;z-index:9000;background:#0a5a3f;color:#fff;border:0;border-radius:14px;padding:12px 16px;font-weight:800;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.25);font-family:inherit}'
+   +'#lbl443ov{position:fixed;inset:0;background:#0008;z-index:9998;display:flex;align-items:flex-end}'
+   +'#lbl443sh{background:#fff;width:100%;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:14px;direction:rtl;font-family:inherit}'
+   +'#lbl443sh h3{margin:0 0 10px;font-size:17px}'
+   +'#lbl443sh .lrow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eef1f7;font-size:13px}'
+   +'#lbl443sh .lrow .sp{flex:1}'
+   +'#lbl443sh input[type=number]{width:62px;padding:7px;border:1px solid #d5d9e8;border-radius:9px;font-family:inherit;text-align:center}'
+   +'#lbl443sh .chips443{display:flex;gap:6px;overflow:auto;padding:6px 0 10px}'
+   +'#lbl443sh .chip443{white-space:nowrap;border:1px solid #d5d9e8;background:#fff;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;font-family:inherit}'
+   +'#lbl443sh .chip443.on{background:#0a5a3f;color:#fff;border-color:#0a5a3f}'
+   +'#lbl443sh .bar{display:flex;gap:8px;margin:10px 0}'
+   +'#lbl443sh .bar button{flex:1;padding:11px;border-radius:11px;border:1px solid #d5d9e8;background:#fff;font-weight:800;font-family:inherit;font-size:13px}'
+   +'#lbl443sh .bar .go{background:#0a5a3f;color:#fff;border-color:#0a5a3f}'
+   +'#lbl443sh .srch{width:100%;padding:11px;border:1px solid #d5d9e8;border-radius:11px;font-family:inherit;margin-bottom:6px}';
+   document.head.appendChild(s);
+ }
+ function drawList(){
+   var host=document.getElementById('lbl443list');if(!host)return;
+   var l=prods().filter(function(p){
+     var okc=(CUR==='الكل'||(p.cat||'عام')===CUR);
+     var okq=!Q||(String(p.name||'').indexOf(Q)>=0||String(p.barcode||'').indexOf(Q)>=0);
+     return okc&&okq;
+   }).slice(0,300);
+   host.innerHTML=l.map(function(p){
+     var on=!!SEL[p.id];
+     return '<div class="lrow"><input type="checkbox" data-lp="'+p.id+'" '+(on?'checked':'')+'>'+
+       '<span class="sp"><b>'+esc(p.name)+'</b><div class="mut" style="font-size:11px">'+
+       (p.barcode?('باركود: '+esc(p.barcode)):'<span style="color:#b45309">هيتولّد كود: '+genCode(p)+'</span>')+
+       ' • '+money(p.piece_price)+' ج</div></span>'+
+       '<input type="number" min="0" max="99" value="'+(COPIES[p.id]||1)+'" data-lc="'+p.id+'"></div>';
+   }).join('')||'<div class="mut" style="padding:14px">مفيش أصناف</div>';
+ }
+ function open(){
+   css();
+   var ov=document.getElementById('lbl443ov');
+   if(ov){ov.remove();return}
+   var cats={};prods().forEach(function(p){cats[p.cat||'عام']=1});
+   var catList=['الكل'].concat(Object.keys(cats));
+   ov=document.createElement('div');ov.id='lbl443ov';
+   ov.innerHTML='<div id="lbl443sh"><h3>🏷️ ملصقات باركود</h3>'+
+     '<div class="mut" style="font-size:12px;margin-bottom:6px">اختار الأصناف وعدد الملصقات لكل صنف. الورقة 33 ملصق (3×11) مقاس A4.</div>'+
+     '<div class="chips443">'+catList.map(function(c){return '<button class="chip443 '+(c===CUR?'on':'')+'" data-lcat="'+esc(c)+'">'+esc(c)+'</button>'}).join('')+'</div>'+
+     '<input class="srch" id="lbl443q" placeholder="ابحث بالاسم أو الباركود" value="'+esc(Q)+'">'+
+     '<div class="bar"><button data-lall="1">تحديد الكل</button><button data-lall="0">إلغاء التحديد</button></div>'+
+     '<div id="lbl443list"></div>'+
+     '<div class="bar" style="position:sticky;bottom:0;background:#fff;padding-top:8px"><button class="go" data-lprint="1">🖨️ طباعة الملصقات</button><button data-lclose="1">إغلاق</button></div>'+
+     '</div>';
+   document.body.appendChild(ov);
+   drawList();
+   ov.addEventListener('click',function(e){
+     var t=e.target;
+     if(t.id==='lbl443ov'){ov.remove();return}
+     var c=t.getAttribute&&t.getAttribute('data-lcat');
+     if(c!=null){CUR=c;[].slice.call(ov.querySelectorAll('[data-lcat]')).forEach(function(b){b.className='chip443'+(b.getAttribute('data-lcat')===c?' on':'')});drawList();return}
+     var a=t.getAttribute&&t.getAttribute('data-lall');
+     if(a!=null){prods().forEach(function(p){SEL[p.id]=(a==='1')});drawList();return}
+     if(t.getAttribute&&t.getAttribute('data-lclose')!=null){ov.remove();return}
+     if(t.getAttribute&&t.getAttribute('data-lprint')!=null){print();return}
+   });
+   ov.addEventListener('input',function(e){
+     var t=e.target;
+     if(t.id==='lbl443q'){Q=t.value;drawList();return}
+     var lp=t.getAttribute&&t.getAttribute('data-lp');
+     if(lp!=null){SEL[lp]=t.checked;return}
+     var lc=t.getAttribute&&t.getAttribute('data-lc');
+     if(lc!=null){COPIES[lc]=Math.max(0,Math.min(99,Number(t.value)||0));return}
+   });
+   ov.addEventListener('change',function(e){
+     var t=e.target;
+     var lp=t.getAttribute&&t.getAttribute('data-lp');
+     if(lp!=null){SEL[lp]=t.checked}
+   });
+ }
+ function print(){
+   var chosen=prods().filter(function(p){return SEL[p.id]&&(COPIES[p.id]||1)>0});
+   if(!chosen.length){try{window.__MK.toast('اختار صنف واحد على الأقل')}catch(e){}return}
+   var need=chosen.filter(function(p){return !p.barcode});
+   var chain=Promise.resolve();
+   need.forEach(function(p){
+     chain=chain.then(function(){
+       var code=genCode(p);
+       return rpc('admin_set_barcode',{p_id:p.id,p_code:code}).then(function(r){
+         p.barcode=(r&&r.barcode)||code;
+       }).catch(function(e){
+         try{window.__MK.toast('تعذر حفظ باركود '+p.name+': '+((e&&e.message)||e))}catch(x){}
+         p.barcode=code;
+       });
+     });
+   });
+   chain.then(function(){
+     var cells=[];
+     chosen.forEach(function(p){
+       var n=Math.max(1,Math.min(99,Number(COPIES[p.id])||1));
+       for(var i=0;i<n;i++)cells.push(labelCell(p));
+     });
+     var pages=[];
+     for(var i=0;i<cells.length;i+=33)pages.push(cells.slice(i,i+33));
+     var html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ملصقات باركود</title><style>'+CSS+'</style></head><body>'+
+       pages.map(function(pg){return '<div class="sheet">'+pg.join('')+'</div>'}).join('')+'</body></html>';
+     var w=null;try{w=window.open('','_blank')}catch(e){}
+     if(w){w.document.write(html);w.document.close();setTimeout(function(){try{w.print()}catch(e){}},400)}
+     else{try{window.__MK.toast('المتصفح منع نافذة الطباعة')}catch(e){}}
+     try{window.__MK.toast('تم تجهيز '+cells.length+' ملصق')}catch(e){}
+   });
+ }
+ function labelCell(p){
+   var code=String(p.barcode||genCode(p));
+   var bc='';
+   try{bc=svgFor(code,13)}catch(e){bc='<div style="font-size:8pt">'+esc(code)+'</div>'}
+   return '<div class="lab"><div class="nm">'+esc(p.name)+'</div><div class="bcw">'+bc+'</div>'+
+     '<div class="code">'+esc(code)+'</div><div class="pr">'+money(p.piece_price)+' <span class="cur">ج</span></div></div>';
+ }
+ function fab(){
+   if(document.getElementById('lbl443fab'))return;
+   if(!document.querySelector('.app'))return;
+   var b=document.createElement('button');b.id='lbl443fab';b.type='button';b.textContent='🏷️ ملصقات باركود';
+   b.onclick=function(e){e.preventDefault();e.stopPropagation();open()};
+   document.body.appendChild(b);
+ }
+ setInterval(fab,1500);setTimeout(fab,800);
+})();
+</script>
