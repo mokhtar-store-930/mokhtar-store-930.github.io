@@ -913,8 +913,8 @@ var vOrdersP2=vOrders;vOrders=function(){var h=vOrdersP2();if(!h||!ST.orders)ret
 }catch(e){}})();
 window.__MKREADY=1;
 })();
-</script><script>(function(){var APP='customer';var APP_VER=74;
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?app='+APP+'&v=74',{scope:'./'}).then(function(reg){var force=true;function ask(w){if(!w||!navigator.serviceWorker.controller)return;if(force){w.postMessage('skip');return}bar('فيه نسخة جديدة من التطبيق','تحديث',function(){w.postMessage('skip')})}ask(reg.waiting);reg.addEventListener('updatefound',function(){var w=reg.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed')ask(w)})});setInterval(function(){reg.update().catch(function(){})},3600000);function vc(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){fetch('https://zoexikmlibhtibyngwcy.supabase.co/rest/v1/settings_public?select=allow_old',{headers:{apikey:'sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6'},cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(s){force=true/*auto-update*/;if(j&&j.v>APP_VER){reg.update().catch(function(){});if(force&&reg.waiting)reg.waiting.postMessage('skip')}})})};vc();setInterval(vc,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)vc()})}).catch(function(){});var rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(rl)return;rl=true;if(window.mkSafeReload80)window.mkSafeReload80();else location.reload()})})}
+</script><script>(function(){var APP='customer';var APP_VER=75;
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js?app='+APP+'&v=75',{scope:'./'}).then(function(reg){var force=true;function ask(w){if(!w||!navigator.serviceWorker.controller)return;if(force){w.postMessage('skip');return}bar('فيه نسخة جديدة من التطبيق','تحديث',function(){w.postMessage('skip')})}ask(reg.waiting);reg.addEventListener('updatefound',function(){var w=reg.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed')ask(w)})});setInterval(function(){reg.update().catch(function(){})},3600000);function vc(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){fetch('https://zoexikmlibhtibyngwcy.supabase.co/rest/v1/settings_public?select=allow_old',{headers:{apikey:'sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6'},cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(s){force=true/*auto-update*/;if(j&&j.v>APP_VER){reg.update().catch(function(){});if(force&&reg.waiting)reg.waiting.postMessage('skip')}})})};vc();setInterval(vc,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)vc()})}).catch(function(){});var rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(rl)return;rl=true;if(window.mkSafeReload80)window.mkSafeReload80();else location.reload()})})}
 })();
 </script><script>
 ;(function(){
@@ -1362,3 +1362,99 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
 }catch(e){}})();
 </script>
 </body></html><script>(function(){try{var src=window.__RETU216||window._RETU216||{};var orig=(typeof src.name==='function')?src.name:null;function nm(u){try{var l=(window.__UN&&window.__UN.list)||[];for(var i=0;i<l.length;i++){if(l[i]&&l[i].code===u&&l[i].name)return l[i].name}}catch(e){}if(orig){var m=orig(u);if(m&&m!==u)return m}if(u==='c')return 'كرتونة';if(u==='h')return 'لفه';if(u==='p')return 'قطعة';return u}window.__UL=nm;window.__RETU216=window.__RETU216||{};window.__RETU216.name=nm;window._RETU216=window._RETU216||{};window._RETU216.name=nm;}catch(e){}})();</script>
+<script id="alerts443script">
+/* v443: «بلغني لما يرجع» — in-app back-in-stock alerts */
+(function(){
+ if(window.__AL443)return; window.__AL443=1;
+ var KEY='sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6',SB='https://zoexikmlibhtibyngwcy.supabase.co';
+ function sess(){try{var s=JSON.parse(localStorage.getItem('mk_sess')||'null');return s&&s.access_token?s:null}catch(e){return null}}
+ function rpc(fn,body){var s=sess();if(!s)return Promise.reject(new Error('no_session'));
+   return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json',Authorization:'Bearer '+s.access_token},body:JSON.stringify(body||{})}).then(function(r){return r.text().then(function(t){var j=null;try{j=t?JSON.parse(t):null}catch(e){}if(!r.ok)throw new Error((j&&(j.message||j.error))||('HTTP '+r.status));return j})})}
+ function toast(m){try{var d=document.createElement('div');d.className='toast';d.textContent=m;var w=document.querySelector('.app')||document.body;w.appendChild(d);setTimeout(function(){d.remove()},2400)}catch(e){}}
+ function fmt(n){try{return Number(n||0).toLocaleString('ar-EG-u-nu-latn',{maximumFractionDigits:2})}catch(e){return String(n)}}
+ function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+ var AL=null;
+ function load(force){ if(AL&&!force)return Promise.resolve(AL); if(!sess()){AL=[];return Promise.resolve(AL)}
+   return rpc('my_alerts').then(function(j){AL=j||[];return AL}).catch(function(){AL=AL||[];return AL}) }
+ function style(){
+   if(document.getElementById('al443css'))return;
+   var s=document.createElement('style');s.id='al443css';
+   s.textContent='#al443btn{width:100%;margin-top:10px;padding:13px;border:0;border-radius:12px;background:#7c2d12;color:#fff;font-weight:800;font-size:15px;font-family:inherit}'
+   +'#al443page{position:fixed;inset:0;background:#f5f7fc;z-index:9997;overflow:auto;direction:rtl;font-family:inherit}'
+   +'#al443page .hd{position:sticky;top:0;background:#0a0c26;color:#fff;padding:14px;display:flex;align-items:center;gap:10px;font-weight:800}'
+   +'#al443page .hd button{background:#ffffff22;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-family:inherit;font-weight:800}'
+   +'#al443page .it{background:#fff;margin:10px;border-radius:14px;padding:12px;box-shadow:0 1px 4px #0001}'
+   +'#al443page .it b{font-size:15px}#al443page .it .mut{font-size:12px;color:#667}'
+   +'#al443page .it .rb{margin-top:8px;display:flex;gap:8px}'
+   +'#al443page .it .rb button{flex:1;padding:10px;border-radius:10px;border:1px solid #d5d9e8;background:#fff;font-family:inherit;font-weight:800}'
+   +'#al443page .it .rb .on{background:#0b5a3f;color:#fff;border-color:#0b5a3f}'
+   +'#al443page .empty{padding:30px;text-align:center;color:#667}';
+   document.head.appendChild(s);
+ }
+ function badgeCount(){return (AL||[]).filter(function(a){return a.back}).length}
+ function addProdBtn(){
+   style();
+   if(!sess())return;
+   var STv=window.ST||{}; var pid=STv.pv; if(!pid)return;
+   var app=document.querySelector('.app'); if(!app)return;
+   var add=app.querySelector('.add[disabled]');
+   if(!add)return;
+   if(document.getElementById('al443btn'))return;
+   var b=document.createElement('button');b.id='al443btn';b.type='button';
+   var mine=(AL||[]).filter(function(a){return String(a.product_id)===String(pid)})[0];
+   b.textContent=mine?'🔔 هنبلغك لما يرجع (مسجل)':'🔔 بلغني لما يرجع';
+   if(mine)b.style.background='#334155';
+   b.onclick=function(e){e.preventDefault();e.stopPropagation();
+     if(mine){toast('انت مسجل على الصنف ده');return}
+     rpc('alert_me',{p_product:Number(pid)}).then(function(r){
+       var st=r&&r.status;
+       toast(st==='available'?'الصنف متاح دلوقتي — اطلبه على طول':(st==='already'?'انت مسجل قبل كده':'تم — هنبلغك أول ما يرجع'));
+       return load(true).then(function(){var x=document.getElementById('al443btn');if(x)x.remove();addProdBtn()});
+     }).catch(function(err){toast('تعذر التسجيل: '+((err&&err.message)||err))});
+   };
+   add.parentNode.insertBefore(b,add.nextSibling);
+ }
+ function page(){
+   style();
+   var ov=document.getElementById('al443page'); if(ov){ov.remove();return}
+   ov=document.createElement('div');ov.id='al443page';
+   ov.innerHTML='<div class="hd"><button data-alclose="1">‹ رجوع</button><span>🔔 تنبيهاتي</span></div><div id="al443list"><div class="empty">جاري التحميل…</div></div>';
+   document.body.appendChild(ov);
+   function paint(){
+     var host=document.getElementById('al443list'); if(!host)return;
+     if(!AL||!AL.length){host.innerHTML='<div class="empty">مفيش تنبيهات. اضغط «بلغني لما يرجع» على أي صنف مخزونه صفر.</div>';return}
+     host.innerHTML=AL.map(function(a){
+       return '<div class="it"><b>'+esc(a.name)+'</b><div class="mut">'+(a.back?'✅ رجع للمخزون ('+fmt(a.stock)+' متاح) — اطلبه دلوقتي':'⏳ لسه مش متوفر — هنبلغك أول ما يرجع')+'</div>'+
+         '<div class="rb">'+(a.back?'<button class="on" data-alopen="'+a.product_id+'">اطلب الصنف</button>':'')+
+         '<button data-aldel="'+a.product_id+'">شيل التنبيه</button></div></div>';
+     }).join('');
+   }
+   ov.addEventListener('click',function(e){
+     if(e.target.getAttribute&&e.target.getAttribute('data-alclose')!=null){ov.remove();return}
+     var d=e.target.getAttribute&&e.target.getAttribute('data-aldel');
+     if(d!=null){rpc('my_alerts_remove',{p_product:Number(d)}).then(function(){return load(true)}).then(paint);return}
+     var g=e.target.getAttribute&&e.target.getAttribute('data-alopen');
+     if(g!=null){ov.remove();var A=window.A||{};if(A.popen)A.popen({p:Number(g)})}
+   });
+   load(true).then(paint);
+ }
+ function moreRow(){
+   if(!sess())return;
+   var app=document.querySelector('.app'); if(!app)return;
+   var anchor=null,bs=app.querySelectorAll('button');
+   for(var i=0;i<bs.length;i++){if((bs[i].textContent||'').indexOf('المساعدة والدعم')>=0){anchor=bs[i];break}}
+   if(!anchor)return;
+   var old=document.getElementById('al443row'); if(old)old.remove();
+   var n=badgeCount();
+   var b=document.createElement('button');b.id='al443row';b.type='button';
+   b.className=anchor.className; b.style.marginTop='8px';
+   b.innerHTML='<span>🔔</span><div><b>تنبيهاتي</b><small>'+(n?('عندك '+n+' صنف رجع للمخزون'):'أصناف قلت لي بلغني لما ترجع')+'</small></div><em>‹</em>';
+   b.onclick=function(e){e.preventDefault();e.stopPropagation();page()};
+   anchor.parentNode.insertBefore(b,anchor.nextSibling);
+ }
+ function tick(){ try{addProdBtn()}catch(e){} try{moreRow()}catch(e){} }
+ setInterval(function(){ load().then(tick) },4000);
+ setTimeout(function(){load().then(tick)},1200);
+ document.addEventListener('click',function(){setTimeout(tick,300)},true);
+})();
+</script>
