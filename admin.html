@@ -13958,7 +13958,7 @@ function _mkRes13(x){
 (function(){
   function b64(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
   function ub64(s){s=String(s).replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return decodeURIComponent(escape(atob(s)))}
-  var BASE='https://mokhtar-store-930.github.io/inv.html?v=437#';
+  var BASE='https://mokhtar-store-930.github.io/inv.html?v=438#';
   window.__IQ={
     make:function(d){
       d=d||{};
@@ -14067,7 +14067,8 @@ function _mkRes13(x){
    var note=ok?'':'رفض من الخزنة';
    rpc('admin_decide_payment',{p_id:id,p_ok:!!ok,p_note:note}).then(function(r){
      try{window.__MK.toast(r&&r.already?'الطلب ده اتحسم قبل كده — مفيش سداد جديد':(ok?'تم تسجيل السداد':'تم رفض الطلب'))}catch(e){}
-   }).catch(function(e){try{window.__MK.toast('تعذر التنفيذ: '+((e&&e.message)||e))}catch(x){}}).then(function(){busy=false;loadReqs();tmLoad();});
+   }).catch(function(e){try{window.__MK.toast('تعذر التنفيذ: '+((e&&e.message)||e))}catch(x){}}).then(function(){busy=false;loadReqs();tmLoad();
+   try{var rb=document.querySelector('.app [data-a="reload"]');if(rb)rb.click()}catch(e){}});
  }
  function card(r){
    var nm=r.name||r.phone||'عميل';
@@ -14101,12 +14102,12 @@ function _mkRes13(x){
      b.className=(els[0]&&els[0].className)||'pill';
      b.style.cssText='background:#0b5a3f;border:0;color:#fff;font-weight:800';
      row.appendChild(b);
-     b.onclick=function(e){e.preventDefault();e.stopPropagation();window.__PR436OPEN=true;loaded=false;openPanel();loadReqs();};
+     b.onclick=function(e){e.preventDefault();e.stopPropagation();window.__PR436OPEN=true;loaded=false;openPanel(true);loadReqs();};
    }
    var n=pend.length;
    b.textContent='طلبات السداد'+(n?(' ('+n+')'):'');
  }
- function openPanel(){
+ function openPanel(scroll){
    var row=null,els=[].slice.call(document.querySelectorAll('.app button'));
    for(var i=0;i<els.length;i++){if((els[i].innerText||'').trim()==='المصروفات'){row=els[i].parentNode;break}}
    if(!row)return;
@@ -14117,7 +14118,7 @@ function _mkRes13(x){
    }
    drawPanel();
    if(!loaded)loadReqs();
-   try{host.scrollIntoView({block:'start'})}catch(e){}
+   if(scroll){try{host.scrollIntoView({block:'start'})}catch(e){}}
  }
  document.addEventListener('click',function(e){
    var b=e.target&&e.target.closest?e.target.closest('[data-pr436]'):null;if(!b)return;
