@@ -1547,7 +1547,13 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   s.textContent='#ovp451card{background:linear-gradient(135deg,#1e2380,#3b2ea8);color:#fff;margin:10px;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 2px 8px #0002}'
   +'#ovp451card .tx{flex:1;font-size:13px;line-height:1.5}#ovp451card b{display:block;font-size:14px;margin-bottom:2px}'
   +'#ovp451card button{border:0;border-radius:10px;padding:9px 12px;font-family:inherit;font-weight:800;font-size:13px}'
+  +'#ovp451card.on{background:linear-gradient(135deg,#0b5a3f,#0f766e)}'
+  +'#ovp451card.warn{background:linear-gradient(135deg,#92400e,#b45309)}'
   +'#ovp451card .go{background:#fff;color:#1e2380}#ovp451card .x{background:#ffffff22;color:#fff}'
+  +'#ovphelp{position:fixed;inset:0;background:#0008;z-index:9999;display:flex;align-items:center;justify-content:center;padding:18px}'
+  +'#ovphelp .bx{background:#fff;border-radius:16px;padding:18px;max-width:420px;width:100%;direction:rtl;font-family:inherit}'
+  +'#ovphelp h3{margin:0 0 10px;font-size:17px}#ovphelp ol{margin:0;padding-inline-start:20px;line-height:2;font-size:14px;color:#243}'
+  +'#ovphelp button{width:100%;margin-top:14px;padding:12px;border:0;border-radius:12px;background:#1e2380;color:#fff;font-family:inherit;font-weight:800;font-size:15px}'
   +'#ovp451row{width:100%;margin-top:8px;border:0;border-radius:12px;padding:13px;font-family:inherit;font-weight:800;font-size:14px;background:#0b5a3f;color:#fff}'
   +'#ovp451row.off{background:#334155}'
   +'#ovpann{position:fixed;inset:0;background:#f5f7fc;z-index:9998;overflow:auto;direction:rtl;font-family:inherit}'
@@ -1556,20 +1562,58 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   +'#ovpann .bd{padding:14px}#ovpann h2{margin:4px 0 10px;font-size:19px}#ovpann .tx{font-size:15px;line-height:1.7;color:#243}#ovpann .mut{color:#667;font-size:12px;margin-top:12px}';
   document.head.appendChild(s);
  }
+ function helpSheet(){
+  style();
+  var old=document.getElementById('ovphelp'); if(old){old.remove();return}
+  var d=document.createElement('div');d.id='ovphelp';
+  d.innerHTML='<div class="bx"><h3>إزاي تسمح بالإشعارات؟</h3><ol>'
+   +'<li>اضغط على أيقونة القفل (أو الأيقونة اللي جنب عنوان الموقع) فوق في كروم.</li>'
+   +'<li>اختار «إعدادات الموقع» أو «Site settings».</li>'
+   +'<li>اختار «الإشعارات» أو «Notifications».</li>'
+   +'<li>حوّلها لـ «السماح» أو «Allow».</li>'
+   +'<li>اقفل التطبيق وافتحه تاني، وارجع للصفحة دي.</li></ol>'
+   +'<div style="font-size:12px;color:#667;margin-top:10px">ملاحظة: لازم تكون فاتح الموقع من كروم. المتصفحات التانية (زي متصفح واتساب أو فيسبوك) مش بتدعم الإشعارات.</div>'
+   +'<button type="button">تمام</button></div>';
+  document.body.appendChild(d);
+  d.addEventListener('click',function(e){
+   if(e.target===d){d.remove();return}
+   if(e.target.tagName==='BUTTON'){
+    d.remove();
+    try{location.href='intent://settings/content/notifications#Intent;scheme=chrome;package=com.android.chrome;end'}catch(x){}
+   }
+  });
+ }
  function homeCard(){
   style();
-  if(perm()==='granted'){var o=document.getElementById('ovp451card');if(o)o.remove();return}
-  try{if(localStorage.getItem(HIDEK)&&(Date.now()-Number(localStorage.getItem(HIDEK))<259200000))return}catch(e){}
+  var st=state();
   var app=document.querySelector('.app');if(!app)return;
-  if(document.getElementById('ovp451card'))return;
   if(!document.querySelector('input[placeholder*="ابحث"]'))return;
-  var d=document.createElement('div');d.id='ovp451card';
-  d.innerHTML='<div class="tx"><b>فعّل إشعارات المتجر</b>خليك عارف أول ما صنف يرجع أو يوصلك عرض جديد.</div>';
-  var go=document.createElement('button');go.className='go';go.type='button';go.textContent='تشغيل';
-  go.onclick=function(e){e.preventDefault();e.stopPropagation();enable().then(function(s){if(s){try{d.remove()}catch(e){}}})};
+  var ex=document.getElementById('ovp451card');
+  if(ex){ if(ex.getAttribute('data-st')===st)return; try{ex.remove()}catch(e){} }
+  try{ if(st!=='on'&&localStorage.getItem(HIDEK)&&(Date.now()-Number(localStorage.getItem(HIDEK))<259200000))return }catch(e){}
+  var d=document.createElement('div');d.id='ovp451card';d.setAttribute('data-st',st);
+  var go=document.createElement('button');go.className='go';go.type='button';
   var x=document.createElement('button');x.className='x';x.type='button';x.textContent='✕';
   x.onclick=function(e){e.preventDefault();e.stopPropagation();try{localStorage.setItem(HIDEK,String(Date.now()))}catch(z){};d.remove()};
-  d.appendChild(go);d.appendChild(x);
+  if(st==='on'){
+   d.className='on';
+   d.innerHTML='<div class="tx"><b>✅ الإشعارات شغالة على الجهاز ده</b>هيوصلك تنبيه أول ما صنف يرجع أو يوصلك عرض جديد.</div>';
+   x.onclick=function(e){e.preventDefault();e.stopPropagation();try{localStorage.setItem(HIDEK,String(Date.now()))}catch(z){};d.remove()};
+   d.appendChild(x);
+  }else if(st==='denied'){
+   d.className='warn';
+   d.innerHTML='<div class="tx"><b>الإشعارات مقفولة من كروم</b>افتحها مرة واحدة عشان يوصلك تنبيه أول ما صنف يرجع أو يوصلك عرض.</div>';
+   go.textContent='إزاي أسمح؟';go.onclick=function(e){e.preventDefault();e.stopPropagation();helpSheet()};
+   d.appendChild(go);d.appendChild(x);
+  }else if(st==='no'){
+   d.className='warn';
+   d.innerHTML='<div class="tx"><b>المتصفح ده مش بيدعم الإشعارات</b>افتح لينك التطبيق من كروم على الأندرويد عشان توصلك التنبيهات.</div>';
+   d.appendChild(x);
+  }else{
+   d.innerHTML='<div class="tx"><b>فعّل إشعارات المتجر</b>خليك عارف أول ما صنف يرجع أو يوصلك عرض جديد.</div>';
+   go.textContent='تشغيل';go.onclick=function(e){e.preventDefault();e.stopPropagation();enable().then(function(s){if(s){try{d.remove()}catch(e){}}})};
+   d.appendChild(go);d.appendChild(x);
+  }
   app.insertBefore(d,app.firstChild);
  }
  function moreRow(){
@@ -1598,7 +1642,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   b.style.marginTop='8px';b.textContent=label();
   b.onclick=function(e){e.preventDefault();e.stopPropagation();
    if(state()==='on'){if(confirm('تقفل الإشعارات على الجهاز ده؟'))disable();return}
-   if(state()==='denied'){toast('الإشعارات مقفولة من إعدادات المتصفح — افتحها من هناك');return}
+   if(state()==='denied'){helpSheet();return}
    enable();};
   rowEl.parentNode.insertBefore(b,rowEl.nextSibling);
  }
