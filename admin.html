@@ -16106,3 +16106,67 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   }catch(e){}
 })();
 </script>
+
+<script>
+/* v528: cap concurrency of heavy boot queries so report80 (the splash gate) is not starved */
+(function(){
+  try{
+    var A=window.api;
+    if(typeof A!=='function'||A.__lim528)return;
+    var HEAVY=/rpc\/report_items_period|supplier_balances|customer_balances|catalog_staff80|rpc\/pos_unit_barcodes|rpc\/admin_list_payment_requests|\/(buys|sales|returns|payments|expenses|product_units|warehouses)\?/;
+    var MAX=3, act=0, q=[];
+    function run(){
+      while(act<MAX && q.length){
+        var j=q.shift(); act++;
+        var done=false;
+        var fin=function(ok,v){ if(done)return; done=true; act--; if(ok){j.s(v);}else{j.r(v);} run(); };
+        var tm=setTimeout(function(){ fin(false,new Error('limit528_timeout')); },25000);
+        var p;
+        try{ p=j.f(); }catch(e){ clearTimeout(tm); fin(false,e); continue; }
+        if(!p||typeof p.then!=='function'){ clearTimeout(tm); fin(true,p); continue; }
+        p.then(function(v){clearTimeout(tm);fin(true,v);},function(e){clearTimeout(tm);fin(false,e);});
+      }
+    }
+    var W=function(path,o){
+      var s=String(path);
+      if(!HEAVY.test(s)) return A.apply(window,arguments);
+      var args=arguments;
+      return new Promise(function(res,rej){
+        q.push({f:function(){return A.apply(window,args);},s:res,r:rej});
+        run();
+      });
+    };
+    W.__lim528=1;
+    window.api=W;
+    try{api=W;}catch(e){}
+  }catch(e){}
+})();
+</script>
+
+<script>
+/* v529: 30s cache for read-only table GETs, cleared on any write */
+(function(){
+  try{
+    var A=window.api;
+    if(typeof A!=='function'||A.__cache529)return;
+    var TTL=30000, m={};
+    var isRpc=function(s){return s.indexOf('/rest/v1/rpc/')>=0;};
+    var W=function(path,o){
+      var s=String(path), meth=String((o&&o.method)||'GET').toUpperCase();
+      if(!isRpc(s)&&meth!=='GET'){ m={}; return A.apply(window,arguments); }
+      if(isRpc(s)||meth!=='GET') return A.apply(window,arguments);
+      var k=s+'|'+(o&&o.body?JSON.stringify(o.body):'');
+      var e=m[k];
+      if(e&&(Date.now()-e.t)<TTL&&e.p) return e.p;
+      var p=A.apply(window,arguments);
+      if(!p||typeof p.then!=='function') return p;
+      m[k]={t:Date.now(),p:p};
+      p.then(null,function(){ try{delete m[k];}catch(x){} });
+      return p;
+    };
+    W.__cache529=1;
+    window.api=W;
+    try{api=W;}catch(e){}
+  }catch(e){}
+})();
+</script>
