@@ -15293,3 +15293,35 @@ window.__PSADM_API={render:renderPS,load:psLoad,state:PS};
   setTimeout(apply,1200); setInterval(apply,15000);
 })();
 </script>
+
+<script id="fix486net">
+(function(){
+  if(window.__FIX486N)return; window.__FIX486N=1;
+  function isBodyErr(e){var m=String((e&&e.message)||e||'');return /body stream|bodyUsed|already read|Response body/i.test(m);}
+  try{
+    if(typeof api==='function'){
+      var _api=api;
+      window.api=api=function(p,o){
+        return _api(p,o).catch(function(e){
+          if(!isBodyErr(e))throw e;
+          return new Promise(function(r){setTimeout(r,60)}).then(function(){return _api(p,o)});
+        });
+      };
+    }
+  }catch(e){}
+  try{
+    if(typeof rpc==='function'){
+      var _rpc=rpc,q=Promise.resolve();
+      window.rpc=rpc=function(f,b){
+        var run=function(){return _rpc(f,b)};
+        var p=q.then(run,run);
+        q=p.then(function(){},function(){});
+        return p.catch(function(e){
+          if(!isBodyErr(e))throw e;
+          return new Promise(function(r){setTimeout(r,80)}).then(function(){return _rpc(f,b)});
+        });
+      };
+    }
+  }catch(e){}
+})();
+</script>
