@@ -8559,7 +8559,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    if(CACHE&&CACHE.key===k&&(CACHE.done||CACHE.busy||CACHE.err))return;
    CACHE={key:k,busy:true};
    var tm=setTimeout(function(){
-    if(CACHE&&CACHE.busy&&CACHE.key===k){CACHE={key:k,err:'timeout'};try{render()}catch(e){}}
+    if(CACHE&&CACHE.busy&&CACHE.key===k){CACHE={key:k,err:'timeout'};try{window.__RFORCE=1;render()}catch(e){}}
    },20000);
    var DENY=[];
    var L=function(n,p){return p.then(function(v){return {rows:v||[]}}).catch(function(e){var m=String((e&&e.message)||e);if(/permission denied|42501|insufficient privilege|not allowed|row-level security|JWT/i.test(m)){DENY.push(n);return {rows:[],denied:true}}throw new Error(n+': '+m)})};
@@ -8574,14 +8574,14 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    ]).then(function(a){
     clearTimeout(tm);
     CACHE={key:k,done:true,sales:a[0].rows,buys:a[1].rows,pays:a[2].rows,exps:a[3].rows,rets:a[4].rows,shifts:a[5].rows,opening:a[6].rows,denied:DENY};
-    try{render()}catch(e){}
+    try{window.__RFORCE=1;render()}catch(e){}
    }).catch(function(e){
     clearTimeout(tm);
     CACHE={key:k,err:(e&&e.message)||'تعذّر التحميل'};
-    try{render()}catch(e2){}
+    try{window.__RFORCE=1;render()}catch(e2){}
    });
   }
-  window.__BGRETRY=function(){CACHE=null;try{render()}catch(e){}};
+  window.__BGRETRY=function(){CACHE=null;try{window.__RFORCE=1;render()}catch(e){}};
   vBudget=function(){
    try{
     load();
@@ -8591,7 +8591,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     var r=range();
     var __tpk=(r[0]||'')+'|'+(r[1]||'');
     if(!window.__TP||window.__TP.k!==__tpk){
-     if(!window.__TPB){window.__TPB=1;(function(kk,ff,tt){try{rpc('treasury_period',{p_from:ff||null,p_to:tt||null}).then(function(x){window.__TP={k:kk,d:x||{}};window.__TPB=0;try{render()}catch(e){}}).catch(function(){window.__TP={k:kk,d:{}};window.__TPB=0;try{render()}catch(e){}})}catch(e){window.__TP={k:kk,d:{}};window.__TPB=0}})(__tpk,r[0],r[1]);}
+     if(!window.__TPB){window.__TPB=1;(function(kk,ff,tt){try{rpc('treasury_period',{p_from:ff||null,p_to:tt||null}).then(function(x){window.__TP={k:kk,d:x||{}};window.__TPB=0;try{window.__RFORCE=1;render()}catch(e){}}).catch(function(){window.__TP={k:kk,d:{}};window.__TPB=0;try{window.__RFORCE=1;render()}catch(e){}})}catch(e){window.__TP={k:kk,d:{}};window.__TPB=0}})(__tpk,r[0],r[1]);}
      var out0='<div class="page"><h2>الميزانية العامة</h2><div class="box mut">جاري حساب الفترة من السيرفر...</div></div>';return out0;
     }
     var out='<div class="page"><h2>الميزانية العامة</h2>';
@@ -8617,7 +8617,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
      var TRF=window.__TRLED;
      if(typeof TRF==='function'){
       TRE.busy=true;TRE.err='';
-      TRF(null,cutS||null,1).then(function(d){TRE.busy=false;TRE.k=cutS;TRE.d=d||null;try{render()}catch(e){}}).catch(function(e){TRE.busy=false;TRE.k=cutS;TRE.d=null;TRE.err=String((e&&e.message)||e);try{render()}catch(e2){}});
+      TRF(null,cutS||null,1).then(function(d){TRE.busy=false;TRE.k=cutS;TRE.d=d||null;try{window.__RFORCE=1;render()}catch(e){}}).catch(function(e){TRE.busy=false;TRE.k=cutS;TRE.d=null;TRE.err=String((e&&e.message)||e);try{window.__RFORCE=1;render()}catch(e2){}});
      }else{TRE.k=cutS;TRE.d=null;TRE.err='كشف الخزنة مش متاح'}
     }
     if(TRE.k!==cutS||TRE.busy){
@@ -16993,8 +16993,28 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
    out+='</div>';
    return out;
   }
+  var CW={k:'',t0:0,timer:null};
+  function stopCut560(){if(CW.timer){clearInterval(CW.timer);CW.timer=null}}
+  function cutGuard560(h){
+   try{
+    h=String(h||'');
+    var waiting=/جاري حساب|جاري قراءة/.test(h);
+    var k=String((window.X||{}).bgt||'');
+    if(!waiting){stopCut560();CW.k=k;CW.t0=0;return h}
+    if(CW.k!==k){CW.k=k;CW.t0=Date.now()}
+    if(CW.t0&&(Date.now()-CW.t0)>25000){
+     stopCut560();
+     return '<div class="page"><h2>الميزانية العامة</h2><div class="box"><div class="err">الحساب على اللحظة دي أخد وقت أطول من المسموح — الطريقة القديمة بتحسب من كل المستندات. جرّب تاني، أو ارجع لـ«لآخر لحظة».</div><button class="btn" style="margin-top:10px" onclick="try{window.__BGRETRY&&window.__BGRETRY()}catch(e){}">إعادة المحاولة</button></div></div>';
+    }
+    if(!CW.timer){
+     CW.timer=setInterval(function(){try{window.__RFORCE=1;render()}catch(e){};try{paint560()}catch(e){}},3000);
+    }
+    return h;
+   }catch(e){return h}
+  }
   window.vBudget=function(){
-   try{ if(window.X&&X.bgt&&typeof OLD==='function')return OLD.apply(this,arguments) }catch(e){}
+   try{ if(window.X&&X.bgt&&typeof OLD==='function')return cutGuard560(OLD.apply(this,arguments)) }catch(e){}
+   stopCut560();
    return vB560();
   };
   try{
