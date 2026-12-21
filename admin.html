@@ -15877,18 +15877,33 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     return null;
   }
   function good(v){return v!=null&&isFinite(Number(v))&&Number(v)>0}
-  var blanked=false, stop502=false;
+  var blanked=false;
   function fresh(){try{var c=rd();return !!(c&&good(c.m)&&good(c.t)&&c.at&&(Date.now()-c.at)<120000)}catch(e){return false}}
+  function note(on){
+    try{
+      var ex=document.getElementById('mkupd502');
+      if(!on){if(ex&&ex.parentNode)ex.parentNode.removeChild(ex);return}
+      if(ex)return;
+      var bs=kp(); if(!bs)return;
+      var anchor=(bs.m||bs.t);
+      var host=anchor&&anchor.closest?anchor.closest('.kg,.ovk'):null;
+      if(!host||!host.parentNode)return;
+      var d=document.createElement('div');d.id='mkupd502';d.className='mut';
+      d.style.cssText='font-size:12px;margin:6px 2px';
+      d.textContent='\u062c\u0627\u0631\u064d \u0627\u0644\u062a\u062d\u062f\u064a\u062b\u2026';
+      host.parentNode.insertBefore(d,host.nextSibling);
+    }catch(e){}
+  }
   function blank(){
-    if(stop502||fresh())return;
+    if(fresh()){note(false);return}
     var bs=kp(); if(!bs)return;
     var c0=rd()||{};
     var tv=(c0.t!=null&&good(c0.t))?fmt(c0.t):null;
     var cv=(c0.m!=null&&good(c0.m))?fmt(c0.m):null;
     if(bs.t&&bs.t.textContent!=='\u2014'&&(!tv||bs.t.textContent!==tv))bs.t.textContent='\u2014';
     if(bs.m&&bs.m.textContent!=='\u2014'&&(!cv||bs.m.textContent!==cv))bs.m.textContent='\u2014';
+    note(true);
   }
-  setTimeout(function(){stop502=true},12000);
   function paint(){
     if(!fresh())return false;
     var bs=kp(); if(!bs)return false;
@@ -15905,16 +15920,19 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     var now=new Date(), td=ds(now), mf=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-01';
     var key=mf+'|'+td;
     if(!force && lastK===key && (Date.now()-lastAt)<60000)return;
-    if(typeof window.rpc!=='function')return;
+    var _r80=(typeof window.api==='function')
+      ?function(pf,pt){return window.api('/rest/v1/rpc/report80',{method:'POST',body:{p_section:'home',p_from:pf,p_to:pt}})}
+      :(typeof window.rpc==='function'?function(pf,pt){return window.rpc('report80',{p_section:'home',p_from:pf,p_to:pt})}:null);
+    if(!_r80)return;
     busy=true;
     try{
-      rpc('report80',{p_section:'home',p_from:mf,p_to:td}).then(function(m){
-        return rpc('report80',{p_section:'home',p_from:td,p_to:td}).then(function(d){
+      _r80(mf,td).then(function(m){
+        return _r80(td,td).then(function(d){
           var c=rd()||{};
           if(m&&m.rev!=null&&isFinite(Number(m.rev)))c.m=Number(m.rev);
           if(d&&d.rev!=null&&isFinite(Number(d.rev)))c.t=Number(d.rev);
           c.at=Date.now(); c.td=td; c.md=mf;
-          wr(c); busy=false; lastK=key; lastAt=Date.now(); paint();
+          wr(c); busy=false; lastK=key; lastAt=Date.now(); paint(); note(false);
         });
       }).catch(function(){busy=false;lastAt=Date.now()});
     }catch(e){busy=false}
@@ -15930,9 +15948,8 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   function attempt(){
     tries++;
     if(fresh())return;
-    if(tries>6)return;
     fetchHome(true);
-    delay=Math.min(delay*2,8000);
+    delay=Math.min(delay*2,30000);
     setTimeout(attempt,delay);
   }
   try{fetchHome(true)}catch(e){}
