@@ -15668,3 +15668,102 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   setTimeout(norm,300);
 })();
 </script>
+<script id="fix495bq">
+(function(){
+  if(window.__BQ495)return; window.__BQ495=1;
+  var HOLD=/product_units|rest\/v1\/units|app_flags|invoice_designs|payment_requests|pos_unit_barcodes|product_stock|rest\/v1\/banners|rest\/v1\/offers|rest\/v1\/faq|rest\/v1\/shifts|rest\/v1\/stock_counts/;
+  var held=[],released=false;
+  function rel(){
+    if(released)return; released=true;
+    var h=held.slice(); held.length=0;
+    h.forEach(function(f){try{f()}catch(e){}});
+  }
+  window.__REL495=rel;
+  try{
+    if(typeof window.api==='function'){
+      var _api=window.api;
+      window.api=api=function(p,o){
+        var m=(o&&o.method)||'GET';
+        var path=String(p==null?'':p).replace(/^\/+/,'');
+        if(released||m!=='GET'||!HOLD.test(path))return _api(p,o);
+        return new Promise(function(res,rej){
+          held.push(function(){ try{_api(p,o).then(res,rej)}catch(e){rej(e)} });
+        });
+      };
+    }
+  }catch(e){}
+  function ready(){
+    var kg=document.querySelector('.kg');
+    return !!(kg&&kg.querySelector('.kpi b'));
+  }
+  try{
+    ['click','touchstart','keydown','pointerdown','scroll'].forEach(function(ev){
+      document.addEventListener(ev,function(){rel()},{capture:true,once:true,passive:true});
+    });
+  }catch(e){}
+  var n=0;
+  var iv=setInterval(function(){
+    n++;
+    if(ready()||n>40){clearInterval(iv);rel()}
+  },100);
+  setTimeout(rel,2500);
+})();
+
+</script>
+<script id="fix495home">
+(function(){
+  if(window.__H495)return; window.__H495=1;
+  var T0=Date.now();
+  window.__OPEN495={t0:T0,kg:null,paint:null,fresh:null,reqs:null};
+  var K='mk_home495';
+  function rd(){try{var s=localStorage.getItem(K);return s?JSON.parse(s):null}catch(e){return null}}
+  function wr(o){try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}}
+  function fmt(v){try{return (typeof n==='function'?n(Number(v||0)):Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}))+'\u0020\u062c'}catch(e){return String(v)}}
+  function kp(){try{var kg=document.querySelector('.kg');if(!kg)return null;var bs=kg.querySelectorAll('.kpi b');if(bs.length<2)return null;return bs}catch(e){return null}}
+  function mark(){try{var o=window.__OPEN495;if(o&&o.kg==null)o.kg=Date.now()-T0;}catch(e){}}
+  function paint(fromFresh){
+    var bs=kp(); if(!bs)return false;
+    mark();
+    var o=window.__OPEN495;
+    if(fromFresh){if(o&&o.fresh==null)o.fresh=Date.now()-T0;return true}
+    var c=rd(); if(!c)return false;
+    if(c.t!=null&&bs[0]){var v1=fmt(c.t);if(bs[0].textContent!==v1)bs[0].textContent=v1}
+    if(c.m!=null&&bs[1]){var v2=fmt(c.m);if(bs[1].textContent!==v2)bs[1].textContent=v2}
+    if(o&&o.paint==null){
+      o.paint=Date.now()-T0;
+      try{o.reqs=performance.getEntriesByType('resource').filter(function(x){return /supabase\.co/.test(x.name)}).length}catch(e){}
+    }
+    return true;
+  }
+  try{
+    if(typeof window.rpc==='function'){
+      var _rpc=window.rpc;
+      window.rpc=rpc=function(f,b){
+        var p=_rpc(f,b);
+        try{
+          if(f==='report80'&&b&&b.p_section==='home'){
+            p.then(function(r){
+              if(!r||r.rev==null)return;
+              var c=rd()||{};
+              if(b.p_from&&b.p_to&&b.p_from===b.p_to)c.t=r.rev; else c.m=r.rev;
+              c.at=Date.now();
+              wr(c);
+              setTimeout(function(){paint(true)},0);
+            }).catch(function(){});
+          }
+        }catch(e){}
+        return p;
+      };
+    }
+  }catch(e){}
+  var pend=false;
+  try{new MutationObserver(function(){
+    if(pend)return; pend=true;
+    setTimeout(function(){pend=false;paint(false)},80);
+  }).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
+  paint(false);
+  [60,150,300,600,1000,1600,2400,3400,5000].forEach(function(t){setTimeout(function(){paint(false)},t)});
+  setInterval(function(){paint(false)},5000);
+})();
+
+</script>
