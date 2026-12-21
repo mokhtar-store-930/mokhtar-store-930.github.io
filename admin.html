@@ -15334,3 +15334,27 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
 }
 .box .row > b, .box .row > span > b { white-space: nowrap; }
 </style>
+
+<script id="fix491boot">
+(function(){
+  if(window.__FIX491B)return; window.__FIX491B=1;
+  if(typeof window.loadAll!=='function')return;
+  var _full=window.loadAll;
+  window.__LA_FULL=_full;
+  var started=false;
+  window.loadAll=function(){
+    if(started)return _full();
+    started=true;
+    var core=[];
+    try{
+      core.push(api('/rest/v1/products?select=*&order=cat,name').then(function(r){ST.prods=Array.isArray(r)?r:[]}).catch(function(){}));
+      core.push(api('/rest/v1/customer_balances?select=*&order=name').then(function(r){ST.custs=r||[];ST.custsOpen=(r||[]).filter(function(c){return c.blocked!==true})}).catch(function(){}));
+    }catch(e){}
+    var fired=false;
+    function rest(){if(fired)return;fired=true;try{_full()}catch(e){}}
+    setTimeout(rest,1800);
+    try{document.addEventListener('click',function(){setTimeout(rest,40)},{capture:true,once:true})}catch(e){}
+    return Promise.all(core).then(function(){try{render()}catch(e){};return null});
+  };
+})();
+</script>
