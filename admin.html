@@ -16316,3 +16316,201 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   setTimeout(cap,9000);
 })();
 </script>
+<script id="fix541print">
+/* v541: printing an invoice must wait for its items - they now load when the
+   invoice is opened (v540), so a print pressed before they arrive would be blank. */
+(function(){
+  if(window.__P541)return; window.__P541=1;
+  if(typeof api!=='function')return;
+  function tblFor(k,doc){if(k==='b')return 'buys';if(doc&&doc.t==='r')return 'returns';return 'sales'}
+  function ensure(doc,k){
+    if(!doc||doc.id==null)return Promise.resolve(doc);
+    if(doc.items!==undefined)return Promise.resolve(doc);
+    var t=tblFor(k,doc);
+    return api('/rest/v1/'+t+'?select=id,items&id=eq.'+doc.id).then(function(r){
+      doc.items=(r&&r[0]&&r[0].items)||[];
+      return doc;
+    }).catch(function(){if(doc.items===undefined)doc.items=[];return doc});
+  }
+  function ensureSup(doc,k){
+    try{
+      if(k!=='b'||!doc||doc.supplier_id==null)return Promise.resolve();
+      window.__SUP541=window.__SUP541||{};
+      if(window.__SUP541[String(doc.supplier_id)])return Promise.resolve();
+      return api('/rest/v1/suppliers?select=id,name&id=eq.'+doc.supplier_id).then(function(r){
+        if(r&&r[0]&&r[0].name)window.__SUP541[String(doc.supplier_id)]=r[0].name;
+      }).catch(function(){});
+    }catch(e){return Promise.resolve()}
+  }
+  function wrap(name){
+    var old=A[name];
+    if(typeof old!=='function')return;
+    A[name]=function(d,doc){
+      var dd=d||{};
+      var target=(doc&&doc.items)?doc:((window.X&&X.sv)||doc);
+      if(!target||target.items!==undefined)return old.apply(this,arguments);
+      var k=dd.k||target.k||((window.ST&&ST.tab==='buy')?'b':'s');
+      var self=this,args=arguments;
+      try{toast('\u062c\u0627\u0631\u064a \u062a\u062d\u0636\u064a\u0631 \u0623\u0635\u0646\u0627\u0641 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629\u2026')}catch(e){}
+      return ensure(target,k).then(function(){return ensureSup(target,k)}).then(function(){
+        try{if(window.X&&X.sv&&String(X.sv.id)===String(target.id))X.sv.items=target.items}catch(e){}
+        try{render()}catch(e){}
+        return old.apply(self,args);
+      });
+    };
+  }
+  try{wrap('xprint');wrap('pgprint')}catch(e){}
+  try{if(typeof XA!=='undefined'&&XA&&typeof XA.xprint==='function'){
+    var ox=XA.xprint;
+    XA.xprint=function(d,doc){
+      var t=(doc&&doc.items)?doc:((window.X&&X.sv)||doc);
+      if(!t||t.items!==undefined)return ox.apply(this,arguments);
+      var self=this,args=arguments;
+      return ensure(t,(d&&d.k)||'s').then(function(){try{render()}catch(e){}return ox.apply(self,args)});
+    };
+  }}catch(e){}
+})();
+</script>
+<script id="fix541inv">
+/* v541: purchase invoices were printing the sales template (title "فاتورة مبيعات",
+   party "العميل"). The custom invoice design (window.__INVHTML) ignores the kind,
+   so fix the two lines it prints for a purchase, and drop the duplicate print button. */
+(function(){
+  if(window.__I541)return; window.__I541=1;
+  function sname2(id){
+    try{if(typeof sname==='function'){var v0=sname(id);if(v0)return v0}}catch(e){}
+    try{var m0=window.__SUP541||{};if(id!=null&&m0[String(id)])return m0[String(id)]}catch(e){}
+    try{var s=(window.X&&X.sups)||[];for(var i=0;i<s.length;i++){if(String(s[i].id)===String(id))return s[i].name||''}}catch(e){}
+    try{var t=document.body.innerText||'';var m=t.match(/\u0627\u0644\u0645\u0648\u0631\u062f[:\uff1a]\s*([^\n]{2,60})/);if(m)return m[1].trim()}catch(e){}
+    return '';
+  }
+  function cname2(id){
+    try{if(typeof cname==='function')return cname(id)||''}catch(e){}
+    try{var c=(window.ST&&ST.custs)||[];for(var i=0;i<c.length;i++){if(String(c[i].id)===String(id))return c[i].name||''}}catch(e){}
+    return '';
+  }
+  function setEl(h,el,text){
+    var i=h.indexOf('data-el="'+el+'"');
+    if(i<0)return h;
+    var open=h.indexOf('>',i);
+    if(open<0)return h;
+    var close=h.indexOf('</div>',open);
+    if(close<0)return h;
+    var inner=h.slice(open+1,close);
+    var nb=inner.indexOf('<b>'),ne=inner.indexOf('</b>',nb);
+    if(nb>=0&&ne>nb)inner=inner.slice(0,nb+3)+text+inner.slice(ne);
+    else inner=text;
+    return h.slice(0,open+1)+inner+h.slice(close);
+  }
+  function fix(h,k,d){
+    try{
+      var isRet=!!(d&&d.t==='r');
+      if(k==='b'){
+        var nm=sname2(d&&d.supplier_id);
+        h=setEl(h,'title',isRet?'\u0645\u0631\u062a\u062c\u0639 \u0645\u0634\u062a\u0631\u064a\u0627\u062a':'\u0641\u0627\u062a\u0648\u0631\u0629 \u0634\u0631\u0627\u0621');
+        h=setEl(h,'cust','\u0627\u0644\u0645\u0648\u0631\u062f: '+(nm||'\u2014'));
+      }else if(isRet){
+        var nm2=cname2(d&&(d.customer_id||d.party_id));
+        h=setEl(h,'title','\u0645\u0631\u062a\u062c\u0639 \u0645\u0628\u064a\u0639\u0627\u062a');
+        if(nm2)h=setEl(h,'cust','\u0627\u0644\u0639\u0645\u064a\u0644: '+nm2);
+      }
+    }catch(e){}
+    return h;
+  }
+  try{
+    var oi=window.__INVHTML;
+    if(typeof oi==='function'){
+      window.__INVHTML=function(k,d,ctx,size){
+        var h=oi.apply(this,arguments);
+        return fix(h,k,d);
+      };
+    }
+  }catch(e){}
+  /* one print button per invoice */
+  function dedupe(){
+    try{
+      var bs=document.querySelectorAll('[data-a="xprint"]');
+      for(var i=1;i<bs.length;i++){
+        if(bs[i].parentNode)bs[i].parentNode.removeChild(bs[i]);
+      }
+    }catch(e){}
+  }
+  var n=0,iv=setInterval(function(){dedupe();if(++n>60)clearInterval(iv)},500);
+})();
+</script>
+<script id="fix541snap">
+/* v541: the list screens paint their last good snapshot the moment they open,
+   then the live data replaces it. A snapshot always carries a visible
+   "saved at HH:MM - updating" line so a saved number is never read as current. */
+(function(){
+  if(window.__S541)return; window.__S541=1;
+  var PFX='ov_s541:', MAX=350000, FRESH=600000, DROP=3600000;
+  var TABS={sale:1,buy:1,cust:1,prod:1,money:1,rpt:1};
+  var DBG={n:0,why:'',at:0,ok:0};
+  var LAST={},PREV={};
+  function dbg(w){try{DBG.n++;DBG.why=w;DBG.at=Date.now();window.__S541st=DBG}catch(e){}}
+  try{window.__S541st=DBG}catch(e){}
+  function pg(){try{var l=document.querySelectorAll('.page'),best=null,bl=-1,ld=null;for(var i=0;i<l.length;i++){var el=l[i],n=(el.innerHTML||'').length;if(n>0&&(el.textContent||'').indexOf('\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644')>=0)ld=el;if(n>bl){bl=n;best=el}}return ld||best}catch(e){return null}}
+  function tab(){try{return (window.ST&&ST.tab)||''}catch(e){return ''}}
+  function sub(){
+    try{
+      var t=tab();
+      if(t==='sale')return (window.X&&X.sub)||'';
+      if(t==='buy')return (window.X&&X.bsub)||'';
+    }catch(e){}
+    return '';
+  }
+  function key(){
+    var t=tab(); if(!TABS[t])return '';
+    var s=sub();
+    if(t==='sale'&&s!=='list')return '';
+    if(t==='buy'&&s!=='list'&&s!=='sup')return '';
+    if(t!=='sale'&&t!=='buy'&&s)return '';
+    return PFX+t+':'+s;
+  }
+  function loading(el){return !!el&&(el.textContent||'').indexOf('\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644')>=0}
+  function save(){
+    try{
+      var k=key(); if(!k){dbg('nokey');return;}
+      var el=pg(); if(!el){dbg('noel');return} if(loading(el)){dbg('loading');return}
+      var h=el.innerHTML||'';
+      if(h.length<400){dbg('short');return} if(h.length>MAX){dbg('big');return}
+      if(LAST[k]===h){dbg('same');return}
+      if(PREV[k]!==h){PREV[k]=h;dbg('wait');return}
+      try{localStorage.setItem(k,JSON.stringify({h:h,at:Date.now()}))}
+      catch(e1){
+        try{
+          var best='',bt=1e15;
+          for(var i=0;i<localStorage.length;i++){var kk=localStorage.key(i);if(kk.indexOf(PFX)!==0)continue;var oo=null;try{oo=JSON.parse(localStorage.getItem(kk))}catch(e2){};var at=(oo&&oo.at)||0;if(at<bt){bt=at;best=kk}}
+          if(best&&best!==k)localStorage.removeItem(best);
+          localStorage.setItem(k,JSON.stringify({h:h,at:Date.now()}));
+        }catch(e3){}
+      }
+    }catch(e){}
+  }
+  function paint(){
+    try{
+      var k=key(); if(!k)return;
+      var el=pg(); if(!el||!loading(el))return;
+      var raw=null; try{raw=localStorage.getItem(k)}catch(e){}
+      if(!raw)return;
+      var o=null; try{o=JSON.parse(raw)}catch(e){return}
+      if(!o||!o.h||!o.at)return;
+      var age=Date.now()-o.at;
+      if(age>DROP)return;
+      el.innerHTML=o.h;
+      var note=document.createElement('div');
+      note.className='mut';
+      note.style.cssText='font-size:12px;margin:2px 2px 6px';
+      var hm='';
+      try{hm=new Date(o.at).toLocaleTimeString('ar-EG-u-nu-latn',{hour:'2-digit',minute:'2-digit'})}catch(e){}
+            note.textContent='\u0628\u064a\u0627\u0646\u0627\u062a \u0645\u062d\u0641\u0648\u0638\u0629'+(hm?' \u0645\u0646 '+hm:'')+' \u2014 \u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u062f\u064a\u062b\u2026';
+      el.insertBefore(note,el.firstChild);
+    }catch(e){}
+  }
+  var iv=setInterval(paint,150);
+  setTimeout(function(){clearInterval(iv);setInterval(paint,1500)},20000);
+  setInterval(save,5000);
+  setTimeout(save,5000);
+})();
+</script>
