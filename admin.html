@@ -16949,7 +16949,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   }
   function vB560(){
    var p=P(),r=range(),k=key560();
-   if(!BP.d&&!BP.busy&&BP.k!==k){BP.k=k;ask560()}
+   if(BP.k!==k&&!BP.busy){BP.k=k;BP.d=null;BP.err='';ask560()}
    var out='<div class="page"><h2>الميزانية العامة</h2>';
    if(!BP.d){
     if(BP.err){
