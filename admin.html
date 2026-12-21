@@ -835,7 +835,7 @@ function xchange(el){try{window.__XCH=xchange}catch(e){}var c=el.getAttribute('d
  else if(p[0]==='ecatpick'){var ci=document.getElementById('e_cat');if(ci){ci.style.display=v==='__new'?'':'none';ci.value=v==='__new'?'':v;if(v==='__new')ci.focus()}if(ST.edit){ST.edit._catsel=v==='__new'?'__new':'';ST.edit.cat=v==='__new'?'':v}return}
  else if(p[0]==='nvf'){if(p[1]==='note'){X.nv.note=v}else{var _nv0=(window.__NUMP?window.__NUMP(v):(Number(v)||0));if(_nv0<0){_nv0=0;try{el.value='0'}catch(e){};try{toast(p[1]==='disc'?'الخصم مينفعش يكون سالب':'المدفوع مينفعش يكون سالب')}catch(e){}}X.nv[p[1]]=_nv0}}else if(p[0]==='nbf')X.nb[p[1]]=(p[1]==='sup'||p[1]==='note')?v:(window.__NUMP?window.__NUMP(v):(Number(v)||0));
  else if(p[0]==='rt')X.rt.q[p[1]]=v;else if(p[0]==='cnt'){var _c0=(v===null||v==='')?'':String(v);if(String(X.cnt[p[1]]===undefined?'':X.cnt[p[1]])!==_c0){X.cnt[p[1]]=_c0;cntPaint(p[1])}return}
- else if(p[0]==='cntc'||p[0]==='cntp'){var pr=ST.prods.filter(function(x){return String(x.id)===p[1]})[0];var pe=pr?(Number(pr.per)||1):1;var cur=X.cnt[p[1]];var cc=p[0]==='cntc'?v:(cur===undefined||cur===''?'':String(Math.floor(Number(cur)/pe)));var pp=p[0]==='cntp'?v:(cur===undefined||cur===''?'':String(Number(cur)%pe));if(cc===''&&pp==='')X.cnt[p[1]]='';else X.cnt[p[1]]=String((Number(cc)||0)*pe+(Number(pp)||0))}if(p[0]==='cntc'||p[0]==='cntp')cntPaint(p[1]);else render()}
+ else if(p[0]==='cntc'||p[0]==='cntp'){var pr=ST.prods.filter(function(x){return String(x.id)===p[1]})[0];var pe=pr?(Number(pr.per)||1):1;var cur=X.cnt[p[1]];var cc=p[0]==='cntc'?v:(cur===undefined||cur===''?'':String(Math.floor(Number(cur)/pe)));var pp=p[0]==='cntp'?v:(cur===undefined||cur===''?'':String(Number(cur)%pe));if(cc===''&&pp==='')X.cnt[p[1]]='';else X.cnt[p[1]]=String((Number(cc)||0)*pe+(Number(pp)||0))}if(p[0]==='cntc'||p[0]==='cntp')cntPaint(p[1]);else if(String(p[0]).indexOf('cnt')!==0)render()}
 
 /* ===== Dashboard ===== */
 function vHome(){try{window.T253&&window.T253('vHome')}catch(e){}var t=cashFlow('t'),m=cashFlow('m');var rec=(ST.custs||[]).reduce(function(s,c){return s+Number(c.balance||0)},0),pay=(X.sbal||[]).reduce(function(s,c){return s+Math.max(0,Number(c.balance||0))},0);
@@ -16552,7 +16552,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     if (window.__OK547) return;
     window.__OK547 = 1;
     var LS = window.localStorage, KEYP = 'mk_q140_';
-    var announced = {}, box = null, boxTimer = null, lastRefresh = 0;
+    var shown = {}, box = null, boxTimer = null, lastRefresh = 0;
 
     function STp() { return (window.__MK && window.__MK.ST) || window.ST || {}; }
     function Xp() { return (window.__MK && window.__MK.X) || window.X || {}; }
@@ -16569,15 +16569,55 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
 
     function kill() { if (box) { try { box.remove(); } catch (e) {} box = null; } if (boxTimer) { clearTimeout(boxTimer); boxTimer = null; } }
 
-    function showOk(no, total) {
+    function frame(kind) {
       kill();
       var d = document.createElement('div');
       d.id = 'mkqok547';
       d.setAttribute('role', 'status');
-      d.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:950;max-width:min(620px,94vw);width:max-content;display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:10px 12px;background:#eaf8ef;border:1px solid #b7e2c6;border-radius:14px;box-shadow:0 10px 30px rgba(11,16,32,.18);font-size:13px;color:#0b5d2e;direction:rtl';
-      var dot = document.createElement('span');
-      dot.style.cssText = 'width:9px;height:9px;border-radius:50%;flex:none;background:#0f9d58';
-      d.appendChild(dot);
+      var skin = {
+        wait: ['#fff7e6', '#f0d29b', '#7a4b00'],
+        ok:   ['#eaf8ef', '#b7e2c6', '#0b5d2e'],
+        bad:  ['#fdecec', '#f2b8b8', '#8a1c1c']
+      }[kind] || ['#eef1fa', '#cfd6ea', '#22305a'];
+      d.style.cssText = 'position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:950;max-width:min(640px,94vw);width:max-content;display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:10px 12px;background:' + skin[0] + ';border:1px solid ' + skin[1] + ';border-radius:14px;box-shadow:0 10px 30px rgba(11,16,32,.18);font-size:13px;color:' + skin[2] + ';direction:rtl';
+      try { document.body.appendChild(d); box = d; } catch (e) { return null; }
+      if (boxTimer) { clearTimeout(boxTimer); boxTimer = null; }
+      return d;
+    }
+    function closeBtn(d) {
+      var cb = document.createElement('button');
+      cb.type = 'button';
+      cb.textContent = 'إغلاق';
+      cb.style.cssText = 'margin-inline-start:auto;background:#fff;border:1px solid #cfd6ea;border-radius:9px;padding:4px 10px;font-size:12px;cursor:pointer;color:#333';
+      cb.onclick = function () { kill(); };
+      d.appendChild(cb);
+    }
+    function dot(color) {
+      var s = document.createElement('span');
+      s.style.cssText = 'width:9px;height:9px;border-radius:50%;flex:none;background:' + color;
+      return s;
+    }
+    function showWait(e) {
+      var d = frame('wait');
+      if (!d) return;
+      d.appendChild(dot('#f59e0b'));
+      var b = document.createElement('b');
+      b.textContent = 'بيتحفظ… ' + String(e.no || '');
+      d.appendChild(b);
+      var s1 = document.createElement('span');
+      s1.style.cssText = 'font-weight:800';
+      s1.textContent = money(totalOf(e)) + ' ج';
+      d.appendChild(s1);
+      var s2 = document.createElement('span');
+      s2.style.cssText = 'font-size:12px;color:#8a6410';
+      s2.textContent = 'مقدر تبدأ فاتورة تانية';
+      d.appendChild(s2);
+      boxTimer = setTimeout(kill, 15000);
+    }
+    function showOk(no, total) {
+      var d = frame('ok');
+      if (!d) return;
+      d.appendChild(dot('#0f9d58'));
       var b1 = document.createElement('b');
       b1.textContent = 'تم حفظ الفاتورة ' + String(no || '');
       d.appendChild(b1);
@@ -16590,14 +16630,33 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
       s2.style.cssText = 'color:#4b6b58;font-size:12px';
       s2.textContent = 'جاري تحديث القائمة وأرقام اليوم…';
       d.appendChild(s2);
-      var cb = document.createElement('button');
-      cb.type = 'button';
-      cb.textContent = 'إغلاق';
-      cb.style.cssText = 'margin-inline-start:auto;background:#fff;border:1px solid #cfd6ea;border-radius:9px;padding:4px 10px;font-size:12px;cursor:pointer;color:#333';
-      cb.onclick = function () { kill(); };
-      d.appendChild(cb);
-      try { document.body.appendChild(d); box = d; } catch (e) { return; }
+      closeBtn(d);
       boxTimer = setTimeout(kill, 20000);
+    }
+    function showBad(e) {
+      var d = frame('bad');
+      if (!d) return;
+      d.appendChild(dot('#b91c1c'));
+      var b1 = document.createElement('b');
+      b1.textContent = 'الفاتورة ' + String(e.no || '') + ' ما اتحفظتش';
+      d.appendChild(b1);
+      var s1 = document.createElement('span');
+      s1.style.cssText = 'font-weight:800;color:#7a2020';
+      s1.textContent = money(totalOf(e)) + ' ج';
+      d.appendChild(s1);
+      if (e.err) {
+        var s2 = document.createElement('span');
+        s2.style.cssText = 'font-size:12px;color:#7a2020;max-width:420px';
+        s2.textContent = String(e.err);
+        d.appendChild(s2);
+      }
+      var rt = document.createElement('button');
+      rt.type = 'button';
+      rt.textContent = 'إعادة المحاولة';
+      rt.style.cssText = 'background:#b91c1c;color:#fff;border:0;border-radius:9px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer';
+      rt.onclick = function () { try { if (window.__MKQ) window.__MKQ.retry(e.lid); } catch (x) {} kill(); };
+      d.appendChild(rt);
+      closeBtn(d);
     }
 
     function idle() {
@@ -16637,19 +16696,29 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
           var lid = String(ent.lid || '');
           if (!lid) return;
           var st = String(ent.status || '');
-          if (st === 'saved' && announced[lid] !== 'saved') {
-            announced[lid] = 'saved';
-            var at = Number(ent.at || 0) || 0;
+          var at = Number(ent.at || ent.ts || 0) || 0;
+          var seen = shown[lid] || '';
+          if (st === 'saved') {
+            if (seen === 'saved') return;
+            shown[lid] = 'saved';
             if (Date.now() - at < 90000) { showOk(ent.no || '', totalOf(ent)); refreshAll(); }
-          } else if (st === 'failed') {
-            announced[lid] = 'failed';
-          } else if (st !== 'saved' && announced[lid] === 'saved') {
-            announced[lid] = '';
+            return;
+          }
+          if (st === 'failed') {
+            if (seen === 'failed') return;
+            shown[lid] = 'failed';
+            showBad(ent);
+            return;
+          }
+          if ((st === 'pending' || st === 'sync') && seen !== 'pending' && seen !== 'saved') {
+            if (Date.now() - (Number(ent.ts || 0) || 0) > 120000) return;
+            shown[lid] = 'pending';
+            showWait(ent);
           }
         })(q[i]);
       }
     }
-    setInterval(tick, 400);
+    setInterval(tick, 250);
     setTimeout(tick, 700);
     window.__OK547TICK = tick;
   } catch (e) {}
