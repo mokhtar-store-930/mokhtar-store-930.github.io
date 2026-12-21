@@ -5487,17 +5487,9 @@ window.__WHT.search=function(v){T.q=v;paint();var i=document.getElementById('tr_
    if(!allowed()||!W.loaded||(W.list||[]).length<2){if(old&&old.parentNode)old.parentNode.removeChild(old);return}
    var b=document.querySelector('[data-a="pgprint"]');
    if(!b||!b.parentNode)return;
-   var sig=(W.id||'')+'|'+(W.list||[]).map(function(x){return String(x.id)}).join(',');
-   if(b.style.display!=='inline-block')b.style.display='inline-block';
-   if(b.style.verticalAlign!=='middle')b.style.verticalAlign='middle';
-   if(old&&old.__sig===sig&&old.parentNode){
-    if(old.parentNode!==b.parentNode)b.parentNode.insertBefore(old,b);
-    var cur=W.id||'';if(old.value!==cur)old.value=cur;
-    return;
-   }
+   if(old&&old.parentNode===b.parentNode){var cur=W.id||'';if(old.value!==cur)old.value=cur;b.style.display='inline-block';b.style.verticalAlign='middle';return}
    if(old&&old.parentNode)old.parentNode.removeChild(old);
-   var nw=build();nw.__sig=sig;
-   nw.style.margin='0 0 10px 6px';nw.style.verticalAlign='middle';b.parentNode.insertBefore(nw,b);
+   var nw=build();b.style.display='inline-block';b.style.verticalAlign='middle';nw.style.margin='0 0 10px 6px';nw.style.verticalAlign='middle';b.parentNode.insertBefore(nw,b);
   }
   setInterval(tick,600);
  }catch(e){}
@@ -14367,7 +14359,7 @@ function _mkRes13(x){
      b.onclick=function(e){e.preventDefault();e.stopPropagation();window.__PR436OPEN=true;loaded=false;openPanel(true);loadReqs();};
    }
    var n=pend.length;
-   var _tx='طلبات السداد'+(n?(' ('+n+')'):'');if(b.textContent!==_tx)b.textContent=_tx;
+   b.textContent='طلبات السداد'+(n?(' ('+n+')'):'');
  }
  function openPanel(scroll){
    var row=null,els=[].slice.call(document.querySelectorAll('.app button'));
