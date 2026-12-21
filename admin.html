@@ -8495,18 +8495,14 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
  try{
   window.__OPEN=function(kind,party,amount,note){
    var b={kind:String(kind),party_id:Number(party)||0,amount:Number(amount)||0,note:String(note||'')};
-   function onlyMissingTable(e){var m=String((e&&e.message)||e||'');return /PGRST202|42P01|schema cache|does not exist|Could not find the table|Could not find the function/i.test(m)}
-   function legacy(){
-    return rpc('admin_add_opening',{p_kind:b.kind,p_party:b.party_id,p_amount:b.amount,p_note:b.note}).then(function(){return {total:null,fallback:true}});
-   }
-   return api('/rest/v1/opening_balance_entries',{method:'POST',body:b,prefer:'return=representation'}).then(function(){
-    return api('/rest/v1/opening_balance_entries?kind=eq.'+encodeURIComponent(b.kind)+'&party_id=eq.'+b.party_id+'&select=amount').then(function(rows){
-     var t=0;(rows||[]).forEach(function(r){t+=Number(r.amount)||0});
-     return {total:t};
-    }).catch(function(e){return {total:null,readFailed:true,error:String((e&&e.message)||e||'')}});
+   return rpc('admin_add_opening',{p_kind:b.kind,p_party:b.party_id,p_amount:b.amount,p_note:b.note}).then(function(t){
+    return {total:(t==null?null:Number(t))};
    }).catch(function(e){
-    if(onlyMissingTable(e))return legacy();
-    throw e;
+    var m=String((e&&e.message)||e||'');
+    if(/not allowed|42501|permission/i.test(m))throw new Error('مالكش صلاحية تسجيل رصيد افتتاحي — كلّم المسؤول');
+    if(/bad amount/i.test(m))throw new Error('المبلغ لازم يكون أكبر من صفر');
+    if(/bad kind/i.test(m))throw new Error('نوع الرصيد غير صحيح');
+    throw new Error('تعذّر حفظ الرصيد الافتتاحي — ما اتسجلش أي حاجة ('+m+')');
    });
   };;
  }catch(e){}
