@@ -1,4 +1,9 @@
 <!doctype html><html lang="ar" dir="rtl"><head>
+<style id="h522fit">
+.ovk .c .v{display:flex!important;align-items:baseline;justify-content:flex-start;gap:4px;white-space:nowrap!important;overflow:visible!important;max-width:100%}
+.ovk .c .v small{font-size:.62em;flex:0 0 auto}
+.ovk .c .v>span{flex:0 0 auto}
+</style>
 <script id="shake513">
 /* v513 - guard 1 only. No layout change, no new markup, no new requests.
    ROOT CAUSE OF THE SHAKE: paintTab() (the payment-requests pill) rewrote b.textContent on every pass,
@@ -838,17 +843,22 @@ function vHome(){try{window.T253&&window.T253('vHome')}catch(e){}var t=cashFlow(
  var top={};(X.sales||[]).filter(function(s){return inPer(s.d,'m')&&!s.cancelled}).forEach(function(s){(s.items||[]).forEach(function(l){if(l&&l.pid!=null)top[l.name]=(top[l.name]||0)+l.q*l.price})});
  var tl=Object.keys(top).map(function(k){return[k,top[k]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,5),tm=tl.length?tl[0][1]:1;
  var dc=(ST.custs||[]).filter(function(c){return c.balance>0}).sort(function(a,b){return b.balance-a.balance}).slice(0,4);
+ var _ic0=(window.OVI&&OVI.ic)?OVI.ic:function(){return ''};
+ function ic(x,s){try{return _ic0(x,s)}catch(e){return ''}}
+ function m2(v){return '<span class="amt">'+n(v)+'</span><small>\u062c</small>'}
+ function card(cls,icon,t,v){return '<div class="c '+cls+'"><div class="t"><i>'+ic(icon,17)+'</i>'+t+'</div><div class="v">'+v+'</div></div>'}
+ var waitO=(ST.orders||[]).filter(function(o){return o.status!=='delivered'&&o.status!=='cancelled'}).length;
+ var mOK=false,tOK=false;try{var _mr=perRange('m'),_tr3=perRange('t');mOK=!!AG80.data[reportKey80('flow',_mr[0],_mr[1])];tOK=!!AG80.data[reportKey80('flow',_tr3[0],_tr3[1])]}catch(e){}
  function kp(ic,lb,v,cl,go){return '<div class="kpi" style="background:'+cl+'" '+(go?'data-a="xgo" data-v="'+go+'"':'')+'><span class="ki">'+ic+'</span><small>'+lb+'</small><b>'+v+'</b></div>'}
  function tile(ic,lb,go,act){return '<button class="tile" data-a="'+(act||'xgo')+'" data-v="'+go+'"><span>'+ic+'</span>'+lb+'</button>'}
- return '<div class="page" style="padding-top:0">'
- +((window.__PRBOXHTML&&window.__PRBOXHTML())||'')
- +'<div class="kg">'+((typeof X!=='undefined'&&X&&X.snoSales)?'<div class="kpi" style="background:linear-gradient(135deg,#374151,#6b7280)"><span class="ki">🔒</span><small>مبيعات النهاردة</small><b>مش من صلاحيات حسابك</b></div>':kp('💰','مبيعات النهاردة',n(t.rev)+' ج','linear-gradient(135deg,#1a1f78,#14835f)','sale')+kp('📈','مبيعات الشهر',n(m.rev)+' ج','linear-gradient(135deg,#b45309,#f59e0b)','sale'))+kp('👥','ديون العملاء',n(rec)+' ج','linear-gradient(135deg,#9f1239,#e11d48)','cust')+kp('🏭','مستحق للموردين',n(pay)+' ج','linear-gradient(135deg,#1e3a8a,#3b82f6)','buy')+'</div>'
- +'<div class="box"><b>إجراءات سريعة</b><div class="tg">'+tile('🧾','فاتورة بيع','sale','xnewgo')+(ST.role==='cashier'?'':tile('📦','فاتورة شراء','buy','xnewbgo'))+tile('💵','الخزينة','money')+tile('📋','الجرد','count')+tile('🛒','الطلبات'+(newO?' ('+newO+')':''),'ord')+tile('🏷️','المنتجات','prod')+tile('👥','العملاء','cust')+tile('📊','التقارير','rpt')+'</div></div>'
- +'<div class="box"><div class="row"><b class="sp">مبيعات آخر 7 أيام</b><span class="mut">'+n(days.reduce(function(a,d){return a+d.v},0))+' ج</span></div><svg viewBox="0 0 300 124" style="width:100%;margin-top:8px">'+bars+'</svg></div>'
- +'<div class="kg"><div class="box mini"><small>صافي ربح الشهر</small><b style="color:'+(m.profit>=0?'#1e2380':'#c0262d')+'">'+n(m.profit)+' ج</b></div><div class="box mini"><small>قيمة المخزون (بالتكلفة)</small><b>'+n(stockVal)+' ج</b></div><div class="box mini" data-a="xgo" data-v="ord"><small>طلبات جديدة</small><b>'+n(newO)+'</b></div><div class="box mini" data-a="xgo" data-v="prod"><small>تحت الحد الأدنى</small><b style="color:'+(low.length?'#c0262d':'#1e2380')+'">'+n(low.length)+'</b></div><div class="box mini" data-a="xgo" data-v="prod"><small>خلص خالص</small><b style="color:'+(outZero.length?'#c0262d':'#1e2380')+'">'+n(outZero.length)+'</b></div></div>'
- +(tl.length?'<div class="box"><b>الأكثر مبيعًا هذا الشهر</b>'+tl.map(function(x){return '<div style="margin-top:10px"><div class="row"><span class="sp">'+esc(x[0])+'</span><b>'+n(x[1])+'</b></div><div class="bar"><i style="width:'+Math.round(x[1]/tm*100)+'%"></i></div></div>'}).join('')+'</div>':'')
- +(dc.length?'<div class="box"><b>أعلى مديونيات</b>'+dc.map(function(c){return '<div class="row" style="margin-top:8px"><span class="sp">'+esc(c.name)+'</span><b style="color:#c0262d">'+n(c.balance)+' ج</b></div>'}).join('')+'</div>':'')
- +(low.length?'<div class="box"><b>تنبيه نقص مخزون</b>'+low.slice(0,5).map(function(p){return '<div class="row" style="margin-top:8px"><span class="sp">'+esc(p.name)+'</span><span class="st s-cancelled">'+__WH201(p,p.stock)+' / '+n(p.min_stock)+'</span></div>'}).join('')+'</div>':'')
+ return '<div class="page"><h2>\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629</h2><div class="ovk">'
+ +'<div class="c hero2"><div class="t"><i>'+ic('trend',17)+'</i>\u0635\u0627\u0641\u064a \u0645\u0628\u064a\u0639\u0627\u062a \u0627\u0644\u064a\u0648\u0645</div><div class="v">'+(tOK?m2(t.rev):'\u2014')+'</div></div>'
+ +card('','trend','\u0631\u0628\u062d \u0627\u0644\u0634\u0647\u0631',(mOK?m2(m.profit):'\u2014'))
+ +card('','receipt','\u0645\u0628\u064a\u0639\u0627\u062a \u0627\u0644\u0634\u0647\u0631 (\u0635\u0627\u0641\u064a)',(mOK?m2(m.rev):'\u2014'))
+ +card('','truck','\u0645\u0633\u062a\u062d\u0642 \u0644\u0644\u0645\u0648\u0631\u062f\u064a\u0646',m2(pay))
+ +card('neg','users','\u062f\u064a\u0648\u0646 \u0627\u0644\u0639\u0645\u0644\u0627\u0621',m2(rec))
+ +'<div class="c" style="grid-column:1/-1"><div class="t"><i>'+ic('pack',17)+'</i>\u0642\u064a\u0645\u0629 \u0627\u0644\u0645\u062e\u0632\u0648\u0646 \u0628\u0627\u0644\u062a\u0643\u0644\u0641\u0629</div><div class="v">'+m2(stockVal)+'</div></div></div>'
+ +'<div class="ovs"><span class="'+(low.length?'w':'')+'"><b>'+n(low.length)+'</b>\u0623\u0635\u0646\u0627\u0641 \u0646\u0627\u0642\u0635\u0629</span><span><b>'+n(waitO)+'</b>\u0644\u0645 \u062a\u0633\u0644\u0645</span><span><b>'+n(newO)+'</b>\u0637\u0644\u0628\u0627\u062a \u062c\u062f\u064a\u062f\u0629</span></div>'
  +'</div>'}
 A.xnewgo=function(){X.sub='new';ST.tab='sale';X.nv={cust:null,items:[],pay:'cash',paid:0,disc:0,note:'',level:'w'};X.cq='';X.isq='';ST.err='';render()};
 A.xnewbgo=function(){ST.tab='buy';A.xnewb&&A.xnewb({})};
@@ -15932,6 +15942,16 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     if(b&&bs.m&&bs.m.textContent!==b)bs.m.textContent=b;
     return true;
   }
+  function fitCards(scope){
+    try{
+      var vs=scope.querySelectorAll('.ovk .c .v');
+      for(var i=0;i<vs.length;i++){
+        var e=vs[i]; e.style.fontSize='';
+        var fs=parseFloat(window.getComputedStyle(e).fontSize)||30, guard=0;
+        while(e.scrollWidth>e.clientWidth+1&&fs>13&&guard<40){fs-=1;e.style.fontSize=fs+'px';guard++;}
+      }
+    }catch(e){}
+  }
   function fixNow(scope){
     try{
       if(!scope||!scope.querySelectorAll)return;
@@ -15945,6 +15965,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
         if(tx.indexOf('\u0645\u0628\u064a\u0639\u0627\u062a \u0627\u0644\u0634\u0647\u0631')>=0){if(b.textContent!==vm)b.textContent=vm;}
         else if(tx.indexOf('\u0645\u0628\u064a\u0639\u0627\u062a \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629')>=0||tx.indexOf('\u0635\u0627\u0641\u064a \u0645\u0628\u064a\u0639\u0627\u062a \u0627\u0644\u064a\u0648\u0645')>=0){if(b.textContent!==vt)b.textContent=vt;}
       }
+      fitCards(scope);
       maybeFetch();
     }catch(e){}
   }
