@@ -2476,7 +2476,8 @@ function searchValue78(id,v){if(id==='pq')ST.q=v;else if(id==='rcq')RR.cq=v;else
 /* patch78: coalesce only concurrent authenticated GETs, never cache financial results. */
 var net78={epoch:0,pending:new Map(),count:0};
 try{window.__MKNET=net78;setInterval(function(){try{if(net78.count>0){if(!net78.t0)net78.t0=Date.now();else if(Date.now()-net78.t0>30000){net78.count=0;net78.pending=new Map();net78.t0=0;try{netStatus78()}catch(e){};try{window.T253&&window.T253('net78:reset')}catch(e){}}}else{net78.t0=0}}catch(e){}},5000)}catch(e){}
-function netStatus78(){var e=document.getElementById('netstatus78');if(!net78.count){if(e)e.remove();return}if(!e){e=document.createElement('div');e.id='netstatus78';e.setAttribute('role','status');e.textContent='جاري الاتصال…';e.style.cssText='position:fixed;top:8px;left:8px;z-index:9998;background:#0a0c26;color:#fff;padding:6px 11px;border-radius:10px;font:12px Tahoma;pointer-events:none';document.body.appendChild(e)}}
+var _ns78t=null;
+function netStatus78(){var e=document.getElementById('netstatus78');if(!net78.count){if(_ns78t){clearTimeout(_ns78t);_ns78t=null}if(e)e.remove();return}if(e||_ns78t)return;_ns78t=setTimeout(function(){_ns78t=null;if(!net78.count)return;if(document.getElementById('netstatus78'))return;var x=document.createElement('div');x.id='netstatus78';x.setAttribute('role','status');x.textContent='جاري الاتصال…';x.style.cssText='position:fixed;top:8px;left:8px;z-index:9998;background:#0a0c26;color:#fff;padding:6px 11px;border-radius:10px;font:12px Tahoma;pointer-events:none';document.body.appendChild(x)},350)}
 var apiBase78=api;api=function(path,o){o=o||{};var method=(o.method||'GET').toUpperCase(),get=method==='GET',key=net78.epoch+'|'+(o.anon?'anon':ST.sess&&ST.sess.access_token||'anon')+'|'+path+'|'+(o.prefer||'');if(get&&net78.pending.has(key))return net78.pending.get(key);if(!get){net78.epoch++;net78.pending.clear()}net78.count++;netStatus78();var task;try{task=Promise.resolve(apiBase78(path,o))}catch(e){task=Promise.reject(e)}var result=task.finally(function(){net78.count--;netStatus78();if(net78.pending.get(key)===result)net78.pending.delete(key)});if(get)net78.pending.set(key,result);return result};
 /* Local press feedback does not wait for the network or change financial state. */
 var css78=document.createElement('style');css78.textContent='button:active,[role=button]:active{filter:brightness(.88);transform:translateY(1px)}button,a,input,select,textarea{touch-action:manipulation}#netstatus78{animation:mk78in .12s}@keyframes mk78in{from{opacity:.3}to{opacity:1}}';document.head.appendChild(css78);
@@ -5490,8 +5491,7 @@ window.__WHT.search=function(v){T.q=v;paint();var i=document.getElementById('tr_
    var sig=(W.id||'')+'|'+(W.list||[]).map(function(x){return String(x.id)}).join(',');
    if(b.style.display!=='inline-block')b.style.display='inline-block';
    if(b.style.verticalAlign!=='middle')b.style.verticalAlign='middle';
-   if(old&&old.__sig===sig&&old.parentNode){
-    if(old.parentNode!==b.parentNode)b.parentNode.insertBefore(old,b);
+   if(old&&old.__sig===sig&&document.contains(old)){
     var cur=W.id||'';if(old.value!==cur)old.value=cur;
     return;
    }
@@ -15814,7 +15814,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
       if(bar&&bar.getAttribute('data-l4bar')==='1'){nb=bar}
       else{nb=mkBar(bar,kind);}
       if(kind)nb.setAttribute('data-l4kind',kind);
-      p.insertBefore(nb,ref);
+      if(nb.parentNode!==p||nb.nextSibling!==ref)p.insertBefore(nb,ref);
       if(nb!==bar&&bar&&bar.parentNode)bar.parentNode.removeChild(bar);
     }
     if(btns.length){
@@ -15841,16 +15841,15 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
         if(par2&&hasCls(par2,'box')&&par2.parentNode===p&&par2.querySelectorAll('input').length===1){wrap=par2}
       }
       wrap.classList.add('l4srch');
-      p.insertBefore(wrap,ref);
+      if(wrap.parentNode!==p||wrap.nextSibling!==ref)p.insertBefore(wrap,ref);
     }
     var nb2=p.querySelector('[data-l4bar][data-l4kind]');
     if(nb2)fill(nb2);
   }
 
   function norm(){
-    [].slice.call(document.querySelectorAll('.l4btns>select,.l4btns>input,.l4btns>textarea')).forEach(function(el){
-      var r=el.parentNode; if(r&&r.parentNode&&r.nextSibling!==el)r.parentNode.insertBefore(el,r.nextSibling);
-    });
+    /* v544: removed the loop that yanked select/input/textarea out of .l4btns.
+       That move fought whsel91 tick() every 600ms and made the sales bar flicker. */
     var anyL4=document.querySelector('.page[data-l4="1"]');
     if(anyL4){
       [].slice.call(document.querySelectorAll('.page')).forEach(function(q){
