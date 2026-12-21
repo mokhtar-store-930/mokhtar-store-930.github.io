@@ -33,7 +33,7 @@
 (function(){
   if(window.__F498)return; window.__F498=1;
   var CACHE=/\/rest\/v1\/(sales|buys|returns|payments|expenses|orders|profiles|warehouses|user_warehouses|units|app_flags|settings_public)\b/;
-  var HOLD=/product_units|\/rest\/v1\/units|\/rest\/v1\/app_flags|invoice_designs|payment_requests|pos_unit_barcodes|product_stock|banners|offers|faq|shifts|stock_counts|product_price_eff|customer_profiles|catalog_staff80/;
+  var HOLD=/product_units|\/rest\/v1\/units|\/rest\/v1\/app_flags|invoice_designs|payment_requests|pos_unit_barcodes|product_stock|banners|offers|faq|shifts|stock_counts|product_price_eff|customer_profiles|catalog_staff80|rpc\/report80|rpc\/report_items_period|supplier_balances|customer_balances|\/rest\/v1\/(sales|buys|returns|payments|expenses)\b/;
   var MAXAGE=15*60*1000, MAXB=400000;
   var released=false, held=[];
   function rel(){
@@ -132,7 +132,6 @@
       window.fetch=function(u,o){
         var url=String((u&&u.url)||u||'');
         var m=(o&&o.method)||'GET';
-        if(m!=='GET')return net(u,o);
         var i=url.indexOf('/rest/v1/');
         var path=(i>=0)?url.slice(i):url;
         if(HOLD.test(path)&&!released){
@@ -140,6 +139,7 @@
             held.push(function(){ try{gated(u,o).then(res,rej)}catch(e){rej(e)} });
           });
         }
+        if(m!=='GET')return net(u,o);
         if(i>=0&&CACHE.test(path)){
           var k=keyOf(url);
           if(k){
@@ -555,7 +555,7 @@ function tr(m){m=String(m||'');if(/invalid_grant|invalid login credentials/i.tes
 function saveSess(s){ST.sess=s;if(s)store.set('mk_asess',JSON.stringify(s));else store.del('mk_asess')}
 function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;try{(document.body||$('.app')).appendChild(d)}catch(e){$('.app').appendChild(d)}setTimeout(function(){try{d.remove()}catch(e){}},2600)}
 function rpc(f,b){if(f==='report80'&&b&&b.p_from&&b.p_to&&String(b.p_from)>String(b.p_to)){try{RR.rng='التاريخ «من» بعد التاريخ «إلى» — عدّل المدى الأول عشان يظهر التقرير.';RR.error80=''}catch(e){}return Promise.reject(new Error('التاريخ «من» بعد التاريخ «إلى» — عدّل المدى الأول عشان يظهر التقرير.'))}if(/^(post_(sale|return|purchase)|edit_(sale|purchase))$/.test(f))b={p:b};return api('/rest/v1/rpc/'+f,{method:'POST',body:b||{}})}
-function loadRole0(){return api('/rest/v1/profiles?select=*&id=eq.'+ST.sess.user.id).then(function(r){ST.prof=r&&r[0]||null;ST.role=ST.prof?ST.prof.role:null;ST.needProf=!(r&&r[0])&&!!ST.sess})}
+function loadRole0(){return api('/rest/v1/profiles?select=*&id=eq.'+ST.sess.user.id).then(function(r){ST.prof=r&&r[0]||null;ST.role=ST.prof?ST.prof.role:null;ST.needProf=!(r&&r[0])&&!!ST.sess;try{if(ST.role)localStorage.setItem('ov_role',ST.role)}catch(e){}})}
 function loadAll(){var p=[];function M(n){try{window.T253&&window.T253(n)}catch(e){}}
  M('loadAll:start');
  if(!window.__LIGHT&&(ST.role==='rep'||has('orders'))){M('loadAll:orders:in');p.push(api('/rest/v1/orders?select=id,created_at,updated_at,name,phone,addr,pay,status,rep_id,items,total,invoice_no,note,customer_id,discount,problem,wh_received_at,delivery_slot,pay_method,pay_to,pay_proof,pay_confirmed,collected,delivery_fee,warehouse_id&order=created_at.desc&limit=1000').then(function(r){M('loadAll:orders:out');ST.orders=r||[];ST.ordersReady=true;M('loadAll:orders:done')}))}
@@ -2549,7 +2549,7 @@ api=function(path,o){if(path==='/rest/v1/rpc/catalog_staff79'||(/^\/rest\/v1\/pr
 function statusBox80(text,err){return '<div class="box '+(err?'err':'mut')+'">'+esc(text)+'</div>'}
 var AG80={data:{},busy:{},errors:{}};
 function reportKey80(section,from,to){return section+'|'+(from||'')+'|'+(to||'')}
-function fetchReport80(section,from,to){var key=reportKey80(section,from,to);if(AG80.busy[key])return AG80.busy[key];AG80.errors[key]='';return AG80.busy[key]=rpc('report80',{p_section:section,p_from:from||null,p_to:to||null}).then(function(r){if(!r||r.complete!==true)throw Error('incomplete_data80');AG80.data[key]=r;if(AG80.stale)delete AG80.stale[key];return r}).catch(function(e){if(AG80.stale)delete AG80.stale[key];AG80.errors[key]=tr(e.message);throw e}).finally(function(){delete AG80.busy[key];render()})}
+function fetchReport80(section,from,to){var key=reportKey80(section,from,to);if(AG80.busy[key])return AG80.busy[key];AG80.errors[key]='';var _att=function(i){return rpc('report80',{p_section:section,p_from:from||null,p_to:to||null}).then(function(r){if(!r||r.complete!==true)throw Error('incomplete_data80');AG80.data[key]=r;if(AG80.stale)delete AG80.stale[key];return r}).catch(function(e){if(i<2){return new Promise(function(res){setTimeout(res,i===0?1500:3000)}).then(function(){return _att(i+1)})}if(AG80.stale)delete AG80.stale[key];AG80.errors[key]=tr(e.message);throw e})};return AG80.busy[key]=_att(0).finally(function(){delete AG80.busy[key];render()})}
 function can80(){try{return typeof can53==='function'&&!!can53('reports.ov')}catch(e){return false}} function needReport80(section,from,to){if(!can80())return null;var key=reportKey80(section,from,to);if(!AG80.busy[key]&&!AG80.errors[key]&&(!AG80.data[key]||(AG80.stale&&AG80.stale[key])))fetchReport80(section,from,to).catch(function(){});return AG80.data[key]}
 function missing80(section,from,to){if(!can80())return '';var key=reportKey80(section,from,to);var _e=AG80.errors[key]||'';if(/not_allowed|no data|permission denied/i.test(_e))return statusBox80('لسه مفيش بيانات في الفترة دي. أول ما تتسجل فواتير هتظهر هنا.',false);return statusBox80(_e?'تعذر تأكيد اكتمال التقرير: '+_e+' . اضغط تحديث وأعد المحاولة.':'جاري حساب كل حركات الفترة من القاعدة…',!!_e)}
 function kv80(label,value){return '<div class="row" style="padding:7px 0"><span class="sp">'+esc(label)+'</span><b>'+n(value)+' ج</b></div>'}
@@ -15877,10 +15877,10 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
 <script id="fix502guard">
 (function(){
   if(window.__G502)return; window.__G502=1;
-  var K='mk_home495';
+  var K='ov_home_snap';
   function pad(x){return ('0'+x).slice(-2)}
   function ds(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
-  function rd(){try{var s=localStorage.getItem(K);return s?JSON.parse(s):null}catch(e){return null}}
+  function rd(){try{var s=localStorage.getItem(K);if(!s)s=localStorage.getItem('mk_home495');return s?JSON.parse(s):null}catch(e){return null}}
   function wr(o){try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}}
   function fmt(v){try{return (typeof n==='function'?n(Number(v||0)):Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}))+'\u0020\u062c'}catch(e){return String(v)}}
   function kp(){
@@ -15913,7 +15913,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   }
   function good(v){return v!=null&&isFinite(Number(v))&&Number(v)>0}
   var blanked=false;
-  function fresh(){try{var c=rd();return !!(c&&good(c.m)&&good(c.t)&&c.at&&(Date.now()-c.at)<120000)}catch(e){return false}}
+  function fresh(){try{var c=rd();return !!(c&&good(c.m)&&good(c.t)&&c.at&&(Date.now()-c.at)<600000)}catch(e){return false}}
   function note(on){
     try{
       var ex=document.getElementById('mkupd502');
@@ -16038,7 +16038,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
         try{window.__REL498&&window.__REL498()}catch(e){}
         try{if(typeof render==='function')render()}catch(e){}
       }
-    },9000);
+    },3000);
   }catch(e){}
 })();
 
@@ -16172,4 +16172,67 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     try{api=W;}catch(e){}
   }catch(e){}
 })();
+</script>
+
+<script>
+/* v533: release boot HOLD when the role is known; paint from saved role first */
+(function(){
+  try{if(typeof window.loadRole==="function"&&!window.loadRole.__rel533){var o=window.loadRole;
+    var W=function(){return o.apply(this,arguments).then(function(v){try{window.__REL498&&window.__REL498()}catch(e){};try{if(typeof render==="function")render()}catch(e){};return v})};
+    W.__rel533=1;window.loadRole=W;try{loadRole=W}catch(e){}}}catch(e){}
+  try{if(typeof ST!=="undefined"&&ST&&ST.sess&&!ST.role){var r0=null;try{r0=localStorage.getItem("ov_role")}catch(e){}
+    if(r0){ST.role=r0;try{if(typeof render==="function")render()}catch(e){}}}}catch(e){}
+  setTimeout(function(){try{if(typeof ST!=="undefined"&&ST&&ST.role){try{window.__REL498&&window.__REL498()}catch(e){}
+    try{if(typeof render==="function")render()}catch(e){}}}catch(e){}},1200);
+})();
+</script>
+
+<script>
+/* v537: cosmetic skeleton while the role loads (no data, no nav) */
+(function(){try{
+  var known=false;try{known=(typeof ST!=="undefined"&&ST&&ST.role)}catch(e){}
+  if(known)return; if(document.getElementById("ov_skel537"))return;
+  var d=document.createElement("div"); d.id="ov_skel537";
+  d.style.cssText="position:fixed;inset:0;z-index:2147483000;background:#f4f6fb;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px";
+  var card="<div style=\"height:64px;border-radius:12px;background:#e6eaf5\"></div>";
+  d.innerHTML="<div style=\"font-size:26px;font-weight:800;color:#1e2380\">\u0627\u0648\u0631\u0641\u0643\u0633</div>"+
+    "<div style=\"font-size:13px;color:#6b7280\">\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644\u2026</div>"+
+    "<div style=\"display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));gap:10px;margin-top:8px\">"+card+card+card+card+"</div>";
+  (document.body||document.documentElement).appendChild(d);
+  var t0=Date.now();
+  var iv=setInterval(function(){var ok=false;try{ok=(typeof ST!=="undefined"&&ST&&ST.role)}catch(e){}
+    var lg=false;try{lg=!!document.querySelector("input[type=password]")}catch(e){}
+    if(ok||lg||Date.now()-t0>5000){clearInterval(iv);try{d.parentNode.removeChild(d)}catch(e){}}},120);
+}catch(e){}})();
+</script>
+
+<script>
+/* v538: home numbers load in sequence (month then today); show "loading" instead of a false zero */
+(function(){try{
+  if(window.__v538)return; window.__v538=1;
+  if(typeof vHome!=="function"||typeof needReport80!=="function")return;
+  function kvw(l,t){return '<div class="row" style="padding:7px 0"><span class="sp">'+esc(l)+'</span><b>'+t+'</b></div>'}
+  function waitHome(){
+    return '<div class="page"><h2>الرئيسية</h2><div class="box"><div class="mut">جاري تحديث الأرقام من القاعدة…</div>'+
+      kvw('صافي مبيعات اليوم','جارٍ')+kvw('صافي مبيعات الشهر','جارٍ')+kvw('صافي ربح الشهر','جارٍ')+
+      kvw('ديون العملاء','جارٍ')+kvw('مستحق للموردين','جارٍ')+kvw('قيمة المخزون بالتكلفة','جارٍ')+'</div></div>';
+  }
+  var _old=vHome;
+  vHome=function(){
+    try{
+      if(!can80())return _old.apply(this,arguments);
+      var today=dsr(new Date()), from=today.slice(0,7)+'-01';
+      var r=needReport80('home',from,today);
+      if(!r)return waitHome();
+      var d=needReport80('home',today,today);
+      if(!d)return waitHome();
+      return '<div class="page"><h2>الرئيسية</h2><div class="box"><div class="mut">إجماليات كاملة من القاعدة</div>'+
+        kv80('صافي مبيعات اليوم',d.rev)+kv80('صافي مبيعات الشهر',r.rev)+kv80('صافي ربح الشهر',r.profit)+
+        kv80('ديون العملاء',r.customer_debt)+kv80('مستحق للموردين',r.supplier_debt)+kv80('قيمة المخزون بالتكلفة',r.stock_value)+
+        '</div><div class="box">طلبات جديدة: '+n(r.new_orders)+' • لم تسلم: '+n(r.waiting_orders)+'<br>أصناف ناقصة: '+n(r.low_stock)+
+        '</div><div class="box"><h2>مبيعات آخر 7 أيام</h2>'+(r.days||[]).map(function(x){return kv80(x.d,x.total)}).join('')+
+        '</div><div class="box"><button class="btn" data-a="xnewgo">فاتورة بيع</button><button class="btn ghost" data-a="xnewbgo">فاتورة شراء</button></div></div>';
+    }catch(e){return _old.apply(this,arguments)}
+  };
+}catch(e){}})();
 </script>
