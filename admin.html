@@ -77,46 +77,65 @@
     });
   }
   window.__UNLIM498=function(){ limited=false; pump(); };
+
+  var _f=window.fetch;
+  var inflightMap={};
+  function net(u,o){
+    var url=String((u&&u.url)||u||'');
+    var m=(o&&o.method)||'GET';
+    if(m!=='GET'||url.indexOf('supabase.co')<0)return _f.apply(window,[u,o]);
+    if(inflightMap[url])return inflightMap[url].then(function(r){try{return r.clone()}catch(e){return _f.apply(window,[u,o])}});
+    var p=_f.apply(window,[u,o]);
+    inflightMap[url]=p;
+    var done=function(){try{delete inflightMap[url]}catch(e){}};
+    p.then(done,done);
+    return p;
+  }
+  function gated(u,o){
+    var url=String((u&&u.url)||u||'');
+    if(limited&&url.indexOf('supabase.co')>=0)return gate(function(){return net(u,o)});
+    return net(u,o);
+  }
+
   try{
     if(typeof window.fetch==='function'){
-      var _f=window.fetch;
       window.fetch=function(u,o){
-        var uu=String((u&&u.url)||u||'');
-        var mm=(o&&o.method)||'GET';
-        if(limited&&mm==='GET'&&uu.indexOf('supabase.co')>=0){
-          return gate(function(){ return _f.apply(window,[u,o]); });
-        }
         var url=String((u&&u.url)||u||'');
         var m=(o&&o.method)||'GET';
-        if(m!=='GET')return _f.apply(this,arguments);
-        var path=url.slice(url.indexOf('/rest/v1/'));
+        if(m!=='GET')return net(u,o);
+        var i=url.indexOf('/rest/v1/');
+        var path=(i>=0)?url.slice(i):url;
         if(HOLD.test(path)&&!released){
           return new Promise(function(res,rej){
-            held.push(function(){ try{_f.apply(window,[u,o]).then(res,rej)}catch(e){rej(e)} });
+            held.push(function(){ try{gated(u,o).then(res,rej)}catch(e){rej(e)} });
           });
         }
-        if(!CACHE.test(path))return _f.apply(this,arguments);
-        var k=keyOf(url);
-        if(!k)return _f.apply(this,arguments);
-        var c=rd(k);
-        var real=_f.apply(this,arguments);
-        try{
-          real.then(function(r){
-            if(!r||!r.ok)return;
-            var cr='';try{cr=r.headers.get('content-range')||''}catch(e){}
-            r.clone().json().then(function(j){
-              var ch=true;
-              try{ch=!c||JSON.stringify(c.b)!==JSON.stringify(j)}catch(e){ch=true}
-              wr(k,j,cr);
-              if(ch)schedRefresh();
-            }).catch(function(){});
-          }).catch(function(){});
-        }catch(e){}
-        if(c){ try{ return Promise.resolve(synth(c)); }catch(e){} }
-        return real;
+        if(i>=0&&CACHE.test(path)){
+          var k=keyOf(url);
+          if(k){
+            var c=rd(k);
+            var real=gated(u,o);
+            try{
+              real.then(function(r){
+                if(!r||!r.ok)return;
+                var cr='';try{cr=r.headers.get('content-range')||''}catch(e){}
+                r.clone().json().then(function(j){
+                  var ch=true;
+                  try{ch=!c||JSON.stringify(c.b)!==JSON.stringify(j)}catch(e){ch=true}
+                  wr(k,j,cr);
+                  if(ch)schedRefresh();
+                }).catch(function(){});
+              }).catch(function(){});
+            }catch(e){}
+            if(c){ try{ return Promise.resolve(synth(c)); }catch(e){} }
+            return real;
+          }
+        }
+        return gated(u,o);
       };
     }
   }catch(e){}
+
   function ready(){
     var kg=document.querySelector('.kg');
     return !!(kg&&kg.querySelector('.kpi b'));
@@ -15871,14 +15890,17 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   }).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
   [80,250,600,1200,2200,3500].forEach(function(t){setTimeout(function(){blank();paint()},t)});
   setInterval(paint,4000);
-  var tries=0;
-  var iv=setInterval(function(){
+  var tries=0,delay=1200;
+  function attempt(){
     tries++;
     var c=rd();
-    if(c&&good(c.t)&&good(c.m)){clearInterval(iv);fetchHome(true);return}
-    if(tries>25){clearInterval(iv);return}
+    if(c&&good(c.t)&&good(c.m))return;
+    if(tries>6)return;
     fetchHome(true);
-  },1200);
+    delay=Math.min(delay*2,8000);
+    setTimeout(attempt,delay);
+  }
+  setTimeout(attempt,1200);
   setInterval(function(){fetchHome(true)},60000);
   try{
     setTimeout(function(){
