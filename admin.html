@@ -6656,7 +6656,15 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       }
       MKQ.busy = 1; MKQ.muted = []; MKQ.silent = 1; MKQ.cap = null; MKQ.armed = 1;
       var p = null;
-      try { p = (kind === 'b' ? baseXsaveb : baseXsaveret).apply(A, [{ m: mode || 'save' }]); } catch (e) {}
+      var quickB = !!(ST.tab === 'buy' && X.bsub === 'new' && X.nb && !X.nb.eid);
+      try {
+        if (kind === 'b' && quickB && typeof A.bpretry62 === 'function') {
+          /* الشاشة السريعة للشراء بتحفظ من نقطة الدخول بتاعتها، لأن A.xsaveb عليها غلاف بيمنع النداء */
+          p = (mode === 'print' && typeof A.bpprintsave62 === 'function') ? A.bpprintsave62() : A.bpretry62();
+        } else {
+          p = (kind === 'b' ? baseXsaveb : baseXsaveret).apply(A, [{ m: mode || 'save' }]);
+        }
+      } catch (e) {}
       MKQ.armed = 0;
       var done = function () {
         MKQ.silent = 0; MKQ.busy = 0;
