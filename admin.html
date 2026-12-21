@@ -5065,10 +5065,12 @@ window.__WHT.search=function(v){T.q=v;paint();var i=document.getElementById('tr_
   var wh=(window.__WH||{}).id;
   if(!wh||typeof api!=='function')return;
   if(C.wh===wh&&C.map)return;
-  C.wh=wh;C.map=null;C.loading=true;
+  if(C.loading)return;
+  if(C.err&&C.at&&(Date.now()-C.at)<20000)return;
+  C.wh=wh;C.map=null;C.loading=true;C.at=Date.now();
   api('/rest/v1/product_stock?warehouse_id=eq.'+wh+'&select=product_id,qty').then(function(rows){
    var m={};(rows||[]).forEach(function(r){m[r.product_id]=r.qty});
-   C.map=m;C.loading=false;try{render()}catch(e){}try{if(window.render)window.render()}catch(e){}
+   C.map=m;C.loading=false;C.err=0;try{render()}catch(e){}
   }).catch(function(e){C.loading=false;C.map=null;C.err=1;window.__LOADERR='أرصدة المخزن مش متاحة ('+String((e&&e.message)||e||'')+')';try{render()}catch(x){}});
  }
  window.__CNTLOAD=load;
