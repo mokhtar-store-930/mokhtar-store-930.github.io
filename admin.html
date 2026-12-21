@@ -8245,6 +8245,11 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
     var per=[['t','اليوم'],['w','٧ أيام'],['m','الشهر'],['pm','الشهر الماضي'],['y','السنة'],['c','فترة مخصصة']];
     var chips=per.map(function(p){return '<button class="btn '+(P.per===p[0]?'':'ghost')+'" style="width:auto;padding:8px 12px" data-a="bgper" data-v="'+p[0]+'">'+p[1]+'</button>'}).join(' ');
     var r=range();
+    var __tpk=(r[0]||'')+'|'+(r[1]||'');
+    if(!window.__TP||window.__TP.k!==__tpk){
+     if(!window.__TPB){window.__TPB=1;(function(kk,ff,tt){try{rpc('treasury_period',{p_from:ff||null,p_to:tt||null}).then(function(x){window.__TP={k:kk,d:x||{}};window.__TPB=0;try{render()}catch(e){}}).catch(function(){window.__TP={k:kk,d:{}};window.__TPB=0;try{render()}catch(e){}})}catch(e){window.__TP={k:kk,d:{}};window.__TPB=0}})(__tpk,r[0],r[1]);}
+     var out0='<div class="page"><h2>الميزانية العامة</h2><div class="box mut">جاري حساب الفترة من السيرفر...</div></div>';return out0;
+    }
     var out='<div class="page"><h2>الميزانية العامة</h2>';
     out+='<div class="box"><div class="mut" style="font-size:11px">الوقت (سيبه فاضي = دلوقتي)</div><input type="datetime-local" id="bg_t" value="'+(X.bgt?_loc(X.bgt):'')+'"><div class="row" style="gap:8px;margin-top:8px"><button class="btn" data-a="bgset">احسب اللحظة دي</button><button class="btn gh" data-a="bgreset">لآخر لحظة</button></div><div class="mut" style="margin-top:8px">'+(X.bgt?'الحساب على الوضع لغاية '+esc(_loc(X.bgt).replace('T',' ')):'الحساب على الوضع الحالي دلوقتي')+'</div></div>';
     var box='<div class="box"><b>الفترة</b><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">'+chips+'</div>';
@@ -8278,15 +8283,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
      out+='<div class="box"><div class="err">تعذر قراءة رصيد الخزنة: '+esc(TRE.err||'')+'</div><button class="btn" style="margin-top:10px" onclick="try{window.__BGTRE.k=\'#\';window.__BGTRE.d=null;render()}catch(e){}">إعادة المحاولة</button></div></div>';
      return out;
     }
-    var salesT=sum(S,function(x){return x.cancelled?0:x.total},r);
-    var salesPaid=sum(S,function(x){return x.cancelled?0:x.paid},r);
-    var buysT=sum(B,function(x){return x.cancelled?0:x.total},r);
-    var buysPaid=sum(B,function(x){return x.cancelled?0:x.paid},r);
-    var exps=sum(EX,function(x){return x.amount},r);
-    var coll=sum(PA,function(x){return x.kind==='c'?x.amount:0},r);
-    var supPay=sum(PA,function(x){return x.kind==='s'?x.amount:0},r);
-    var retS=sum(RE,function(x){return x.kind==='s'?x.total:0},r);
-    var retCash=sum(RE,function(x){return (x.kind==='s'&&x.refund==='cash')?x.total:0},r);
+    var __tp=window.__TP.d||{};
+    var salesT=Number(__tp.salesT||0),salesPaid=Number(__tp.salesPaid||0),buysT=Number(__tp.buysT||0),buysPaid=Number(__tp.buysPaid||0),exps=Number(__tp.exps||0),coll=Number(__tp.coll||0),supPay=Number(__tp.supPay||0),retS=Number(__tp.retS||0),retCash=Number(__tp.retCash||0);
     var netP=salesT-buysT-exps;
     out+='<div class="box"><b>حركة الفترة</b>'
      +'<div class="row"><span class="sp">المبيعات</span><b>'+money(salesT)+' ج</b></div>'
