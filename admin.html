@@ -63,10 +63,29 @@
     if(c.cr)h['Content-Range']=c.cr;
     return new Response(JSON.stringify(c.b),{status:200,headers:h});
   }
+  var CAP=6, inflight=0, q=[], limited=true;
+  function pump(){ while(q.length&&inflight<CAP){ var f=q.shift(); f(); } }
+  function gate(fn){
+    return new Promise(function(res,rej){
+      var run=function(){
+        inflight++;
+        var p;
+        try{ p=fn(); }catch(e){ inflight--; rej(e); pump(); return; }
+        p.then(function(v){ inflight--; res(v); pump(); }, function(e){ inflight--; rej(e); pump(); });
+      };
+      if(limited&&inflight>=CAP) q.push(run); else run();
+    });
+  }
+  window.__UNLIM498=function(){ limited=false; pump(); };
   try{
     if(typeof window.fetch==='function'){
       var _f=window.fetch;
       window.fetch=function(u,o){
+        var uu=String((u&&u.url)||u||'');
+        var mm=(o&&o.method)||'GET';
+        if(limited&&mm==='GET'&&uu.indexOf('supabase.co')>=0){
+          return gate(function(){ return _f.apply(window,[u,o]); });
+        }
         var url=String((u&&u.url)||u||'');
         var m=(o&&o.method)||'GET';
         if(m!=='GET')return _f.apply(this,arguments);
@@ -102,6 +121,10 @@
     var kg=document.querySelector('.kg');
     return !!(kg&&kg.querySelector('.kpi b'));
   }
+  var iv2=setInterval(function(){
+    if(ready()){ clearInterval(iv2); setTimeout(function(){ rel(); window.__UNLIM498&&window.__UNLIM498(); },1500); }
+  },150);
+  setTimeout(function(){ rel(); window.__UNLIM498&&window.__UNLIM498(); },6000);
   try{
     ['click','touchstart','keydown','pointerdown','scroll'].forEach(function(ev){
       document.addEventListener(ev,function(){rel()},{capture:true,once:true,passive:true});
