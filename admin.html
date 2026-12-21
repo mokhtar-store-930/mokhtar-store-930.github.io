@@ -14754,7 +14754,7 @@ function _mkRes13(x){
 <script id="moneyrefresh446">
 /* v447+: أرقام الخزنة والرئيسية تتحدّث لوحدها بعد أي حركة فلوس (الخطاف على fetch عشان يمسك كل نداءات السيرفر) */
 (function(){try{
- if(window.__MR446)return; window.__MR446=1;
+ if(window.__MR446)return; window.__MR446=1; try{window.__MKBOOTT=Date.now()}catch(e){}
  var t1=null,t2=null;
  function typing(){try{var a=document.activeElement;if(!a)return false;var t=a.tagName;return t==='INPUT'||t==='SELECT'||t==='TEXTAREA'}catch(e){return false}}
  function fire(){
@@ -14763,7 +14763,7 @@ function _mkRes13(x){
      try{if(window.__BGTRE){window.__BGTRE.k='#';window.__BGTRE.d=null;window.__BGTRE.err=''}}catch(e){}
      try{if(typeof window.__MKTRLOAD==='function')window.__MKTRLOAD()}catch(e){}
      var onTot=false;try{onTot=!!(document.body&&(document.body.innerText.indexOf('صافي مبيعات اليوم')>=0||document.body.innerText.indexOf('ملخص التطبيق')>=0))}catch(e){}
-     if(onTot&&typeof window.loadAll==='function'){
+     if(onTot&&typeof window.loadAll==='function'&&(Date.now()-(window.__MKBOOTT||0))>15000){
        var p=window.loadAll();
        if(p&&p.then){p.then(function(){try{render()}catch(e){}}).catch(function(){try{render()}catch(e){}})}
      }
@@ -16804,6 +16804,30 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
       closeBtn(d);
     }
     try { if (window.__MKQ) window.__MKQ.refuse = showRefuse; } catch (e) {}
+
+    /* loadAll واحد بس في المرة: لو فيه تحميل شغال، النداء الجديد يستنى وبيتنفذ مرة واحدة بعده */
+    try {
+      if (!window.__LAG1 && typeof window.loadAll === 'function') {
+        window.__LAG1 = 1;
+        var _laBase = window.loadAll, _laIn = null, _laQueued = false;
+        function _laStart() {
+          var p = null;
+          try { p = _laBase.apply(window, arguments); } catch (e) { p = null; }
+          p = (p && typeof p.then === 'function') ? p : Promise.resolve(p);
+          _laIn = p;
+          var fin = function () {
+            _laIn = null;
+            if (_laQueued) { _laQueued = false; setTimeout(function () { if (!_laIn) _laStart(); }, 0); }
+          };
+          p.then(fin, fin);
+          return p;
+        }
+        window.loadAll = function () {
+          if (_laIn) { _laQueued = true; return _laIn; }
+          return _laStart.apply(null, arguments);
+        };
+      }
+    } catch (e) {}
 
     function idle() {
       try {
