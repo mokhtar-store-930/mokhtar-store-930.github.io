@@ -6645,6 +6645,24 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         ST.err = '';
       } catch (e) {}
     }
+    function retPayload(form) {
+      var sale = form && form.sale;
+      if (!sale || !sale.items || !sale.items.length) return null;
+      var items = [], ok = true;
+      sale.items.forEach(function (l, i) {
+        var q = Number((form.q || {})[i]) || 0;
+        if (q > 0) {
+          if (q > Number(l.q || 0)) ok = false;
+          items.push({ pid: l.pid, u: l.u, q: q, price: l.price, source_line: i });
+        }
+      });
+      if (!ok || !items.length) return null;
+      var wh = sale.warehouse_id || sale.wh_id || sale.default_warehouse_id || sale.cust_warehouse_id || '';
+      return {
+        p: { kind: 's', party_id: sale.customer_id, items: items, refund: form.refund, note: 'مرتجع ' + (sale.no || ''), source_invoice_id: sale.id },
+        wh: wh
+      };
+    }
     var baseXsaveb = A.xsaveb, baseXsaveret = A.xsaveret;
     function doSaveKind(kind, mode) {
       if (MKQ.busy) return;
@@ -6655,7 +6673,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         if (!form.items || !form.items.length) { ST.err = 'ضيف صنف الأول'; safeRender(); return; }
       }
       MKQ.busy = 1; MKQ.muted = []; MKQ.silent = 1; MKQ.cap = null; MKQ.armed = 1;
-      var p = null;
+      var p = null, ex = null, fallbackTried = false;
       var quickB = !!(ST.tab === 'buy' && X.bsub === 'new' && X.nb && !X.nb.eid);
       try {
         if (kind === 'b' && quickB && typeof A.bpretry62 === 'function') {
@@ -6664,14 +6682,32 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
         } else {
           p = (kind === 'b' ? baseXsaveb : baseXsaveret).apply(A, [{ m: mode || 'save' }]);
         }
-      } catch (e) {}
+      } catch (e) { ex = e; }
       MKQ.armed = 0;
-      var done = function () {
+      var done = function (err) {
         MKQ.silent = 0; MKQ.busy = 0;
         var cap = MKQ.cap; MKQ.cap = null;
+        var reason = err || ex;
+        /* المرتجع: لو إجراء البرنامج رجع من غير ما يبعت أي طلب، بنستخدم بوّابته هو نفسه */
+        if (!cap && kind === 'r' && !fallbackTried && !reason) {
+          fallbackTried = true;
+          var pl = retPayload(form);
+          if (pl) {
+            MKQ.armed = 1; MKQ.silent = 1; MKQ.cap = null;
+            var p2 = null, ex2 = null;
+            try { p2 = window.__POSTRET103(pl.p, pl.wh); } catch (e) { ex2 = e; }
+            MKQ.armed = 0;
+            if (p2 && p2.then) { p2.then(function () { done(); }, function (e) { done(e); }); return; }
+            reason = ex2;
+          }
+        }
         if (!cap) {
           var m = MKQ.muted; MKQ.muted = [];
           m.forEach(function (t) { try { rawToast.call(window, mkAr(t)); } catch (e) {} });
+          if (reason) {
+            var why = String((reason && reason.message) || reason || '');
+            try { if (window.__MKQ.refuse) window.__MKQ.refuse(kind, why); else rawToast.call(window, why); } catch (e) {}
+          }
           safeRender();
           return;
         }
@@ -16746,6 +16782,28 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
       d.appendChild(rt);
       closeBtn(d);
     }
+
+    /* رفض من البرنامج نفسه (صلاحية أو تحقق) قبل أي طلب — لازم يبان، مش يسكت */
+    function showRefuse(kind, reason) {
+      var d = frame('bad');
+      if (!d) return;
+      d.appendChild(dot('#b91c1c'));
+      var b1 = document.createElement('b');
+      b1.textContent = 'حفظ ' + label(kind) + ' ما تمش';
+      d.appendChild(b1);
+      var s2 = document.createElement('span');
+      s2.style.cssText = 'font-size:12px;color:#7a2020;max-width:420px';
+      s2.textContent = String(reason || 'البرنامج رفض الحفظ من غير ما يبعت أي طلب');
+      d.appendChild(s2);
+      var rt = document.createElement('button');
+      rt.type = 'button';
+      rt.textContent = 'إعادة المحاولة';
+      rt.style.cssText = 'background:#b91c1c;color:#fff;border:0;border-radius:9px;padding:6px 12px;font-size:12px;font-weight:700;cursor:pointer';
+      rt.onclick = function () { try { if (window.__MKQ && window.__MKQ.doSaveKind) window.__MKQ.doSaveKind(kind, 'save'); } catch (x) {} kill(); };
+      d.appendChild(rt);
+      closeBtn(d);
+    }
+    try { if (window.__MKQ) window.__MKQ.refuse = showRefuse; } catch (e) {}
 
     function idle() {
       try {
