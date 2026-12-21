@@ -15352,8 +15352,12 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     }catch(e){}
     var fired=false;
     function rest(){if(fired)return;fired=true;try{_full()}catch(e){}}
-    setTimeout(rest,1800);
-    try{document.addEventListener('click',function(){setTimeout(rest,40)},{capture:true,once:true})}catch(e){}
+    setTimeout(rest,10000);
+    try{
+      ['click','touchstart','keydown','pointerdown'].forEach(function(ev){
+        document.addEventListener(ev,function(){setTimeout(rest,30)},{capture:true,once:true});
+      });
+    }catch(e){}
     return Promise.all(core).then(function(){try{render()}catch(e){};return null});
   };
 })();
