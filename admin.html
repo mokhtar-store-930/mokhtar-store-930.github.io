@@ -16600,7 +16600,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   var PFX='ov_s541:', MAX=350000, FRESH=600000, DROP=3600000;
   var TABS={sale:1,buy:1,cust:1,prod:1,money:1,rpt:1};
   var DBG={n:0,why:'',at:0,ok:0};
-  var LAST={},PREV={};
+  var LAST={},PREV={},PAINTED={};
   function dbg(w){try{DBG.n++;DBG.why=w;DBG.at=Date.now();window.__S541st=DBG}catch(e){}}
   try{window.__S541st=DBG}catch(e){}
   function pg(){try{var l=document.querySelectorAll('.page'),best=null,bl=-1,ld=null;for(var i=0;i<l.length;i++){var el=l[i],n=(el.innerHTML||'').length;if(n>0&&(el.textContent||'').indexOf('\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644')>=0)ld=el;if(n>bl){bl=n;best=el}}return ld||best}catch(e){return null}}
@@ -16651,6 +16651,8 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
       if(!o||!o.h||!o.at)return;
       var age=Date.now()-o.at;
       if(age>DROP)return;
+      if(PAINTED[k]===o.at)return;
+      PAINTED[k]=o.at;
       el.innerHTML=o.h;
       var note=document.createElement('div');
       note.className='mut';
