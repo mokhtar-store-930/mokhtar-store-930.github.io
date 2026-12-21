@@ -6519,8 +6519,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
           persist(); paint(); safeRender(); scheduleWake(backoff(e.tries)); return;
         }
         e.status = 'saved'; e.no = r.no; e.srv = { id: r.id, total: r.total }; e.err = ''; e.at = Date.now();
-        persist(); applyLocal(e, r); paint(); safeRender();
-        if (e.mode === 'print') {
+        persist(); if (e.kind === 'b' || e.kind === 'r') { } else applyLocal(e, r); paint(); safeRender();
+        if (e.mode === 'print' && e.kind !== 'b' && e.kind !== 'r') {
           try { A.xprint({ k: 's' }, Object.assign({ t: 's' }, e.doc, { no: r.no, id: r.id, total: Number(r.total) || entryTotal(e) })); }
           catch (x) { try { rawToast('الفاتورة اتحفظت، اضغط إعادة طباعة من قائمة الفواتير'); } catch (y) {} }
         }
@@ -6603,7 +6603,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       try {
         if (MKQ.armed) {
           var s = typeof u === 'string' ? u : ((u && u.url) || '');
-          if (o && String(o.method || '').toUpperCase() === 'POST' && /\/rpc\/post_sale(_v2|_v3|_wh|_pos|_pos_wh)?$/.test(s)) {
+          if (o && String(o.method || '').toUpperCase() === 'POST' && /\/rpc\/(post_sale(_v2|_v3|_wh|_pos|_pos_wh)?|post_purchase(_pos)?|post_return(_wh)?)$/.test(s)) {
             MKQ.cap = { url: u, init: { method: o.method, headers: o.headers, body: o.body } };
             MKQ.armed = 0;
             /* this message matches the app's "real error" branch, so it clears its
@@ -6622,6 +6622,80 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
       return doSave(mode);
     };
     window.__MKQ.doSave = doSave;
+
+    /* purchases and returns ride the same queue, so their screens never wait on the server */
+    function snapOf(form, kind) {
+      var items = [];
+      if (kind === 'r' && form && form.sale) {
+        (form.sale.items || []).forEach(function (l, i) {
+          var q = Number((form.q || {})[i]) || 0;
+          if (q > 0) items.push({ pid: l.pid, name: l.name, u: l.u, q: q, price: Number(l.price) || 0 });
+        });
+      } else if (form && form.items) {
+        form.items.forEach(function (l) {
+          items.push({ pid: l.pid, name: l.name, u: l.u, q: Number(l.q) || 0, price: Number(l.price != null ? l.price : l.cost) || 0, pcs: l.pcs });
+        });
+      }
+      return { items: items, disc: Number((form && form.disc) || 0), d: window.__MKDATE(), note: (form && form.note) || '' };
+    }
+    function resetKind(kind) {
+      try {
+        if (kind === 'b') { X.bsub = 'list'; X.nb = null; X.isq = ''; }
+        else { X.sub = 'list'; X.rt = null; }
+        ST.err = '';
+      } catch (e) {}
+    }
+    var baseXsaveb = A.xsaveb, baseXsaveret = A.xsaveret;
+    function doSaveKind(kind, mode) {
+      if (MKQ.busy) return;
+      var form = kind === 'b' ? X.nb : X.rt;
+      if (!form) { safeRender(); return; }
+      if (kind === 'b') {
+        if (!form.sup) { ST.err = 'اختار المورد'; safeRender(); return; }
+        if (!form.items || !form.items.length) { ST.err = 'ضيف صنف الأول'; safeRender(); return; }
+      }
+      MKQ.busy = 1; MKQ.muted = []; MKQ.silent = 1; MKQ.cap = null; MKQ.armed = 1;
+      var p = null;
+      try { p = (kind === 'b' ? baseXsaveb : baseXsaveret).apply(A, [{ m: mode || 'save' }]); } catch (e) {}
+      MKQ.armed = 0;
+      var done = function () {
+        MKQ.silent = 0; MKQ.busy = 0;
+        var cap = MKQ.cap; MKQ.cap = null;
+        if (!cap) {
+          var m = MKQ.muted; MKQ.muted = [];
+          m.forEach(function (t) { try { rawToast.call(window, mkAr(t)); } catch (e) {} });
+          safeRender();
+          return;
+        }
+        if (/\/rpc\/post_sale/.test(String(cap.url || ''))) setWhInCap(cap, validWh());
+        var doc = null;
+        try { doc = snapOf(form, kind); } catch (x) { doc = { items: [], disc: 0, d: '', note: '' }; }
+        try {
+          var e = {
+            lid: 'L' + Date.now().toString(36) + Math.floor(Math.random() * 100),
+            no: 'محلي-' + seqNext(), ts: Date.now(), status: 'pending', mode: mode || 'save', kind: kind,
+            cap: cap, doc: doc, tries: 0
+          };
+          Q.unshift(e); persist();
+        } catch (x) {}
+        try { resetKind(kind); paint(); safeRender(); } catch (x) {}
+        pump();
+      };
+      if (p && p.then) p.then(done, done); else setTimeout(done, 0);
+    }
+    function wrapB(d) { return doSaveKind('b', (d && d.m) || 'save'); }
+    function wrapR(d) { return doSaveKind('r', (d && d.m) || 'save'); }
+    if (typeof baseXsaveb === 'function') A.xsaveb = wrapB;
+    if (typeof baseXsaveret === 'function') A.xsaveret = wrapR;
+    /* لو سكربت تاني بعدنا غيّر الدالة، نرجّع الغلاف بدل ما الحفظ يتخطى الطابور */
+    function reassert() {
+      try {
+        if (typeof A.xsaveb === 'function' && A.xsaveb !== wrapB) { baseXsaveb = A.xsaveb; A.xsaveb = wrapB; }
+        if (typeof A.xsaveret === 'function' && A.xsaveret !== wrapR) { baseXsaveret = A.xsaveret; A.xsaveret = wrapR; }
+      } catch (e) {}
+    }
+    try { setInterval(reassert, 2000); } catch (e) {}
+    window.__MKQ.doSaveKind = doSaveKind;
 
     /* ------------------------------------------------------------------
        queue strip
@@ -16614,12 +16688,18 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
       d.appendChild(s2);
       boxTimer = setTimeout(kill, 15000);
     }
-    function showOk(no, total) {
+    function label(kind) {
+      if (kind === 'b') return 'فاتورة الشراء';
+      if (kind === 'r') return 'المرتجع';
+      return 'الفاتورة';
+    }
+    function showOk(ent) {
+      var no = ent && ent.no, total = totalOf(ent || {});
       var d = frame('ok');
       if (!d) return;
       d.appendChild(dot('#0f9d58'));
       var b1 = document.createElement('b');
-      b1.textContent = 'تم حفظ الفاتورة ' + String(no || '');
+      b1.textContent = 'تم حفظ ' + label(ent && ent.kind) + ' ' + String(no || '');
       d.appendChild(b1);
       var s1 = document.createElement('span');
       s1.style.cssText = 'font-weight:800;color:#0b3d20';
@@ -16638,7 +16718,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
       if (!d) return;
       d.appendChild(dot('#b91c1c'));
       var b1 = document.createElement('b');
-      b1.textContent = 'الفاتورة ' + String(e.no || '') + ' ما اتحفظتش';
+      b1.textContent = label(e.kind) + ' ' + String(e.no || '') + ' ما اتحفظتش';
       d.appendChild(b1);
       var s1 = document.createElement('span');
       s1.style.cssText = 'font-weight:800;color:#7a2020';
@@ -16704,7 +16784,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
           if (st === 'saved') {
             if (seen === 'saved') return;
             shown[lid] = 'saved';
-            if (Date.now() - at < 90000) { showOk(ent.no || '', totalOf(ent)); refreshAll(); }
+            if (Date.now() - at < 90000) { showOk(ent); refreshAll(); }
             return;
           }
           if (st === 'failed') {
