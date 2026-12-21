@@ -15382,35 +15382,7 @@ window.__PSADM_API={render:renderPS,load:psLoad,state:PS};
 })();
 </script>
 
-<script id="fix485home">
-(function(){
-  if(window.__FIX485H)return; window.__FIX485H=1;
-  function pad(v){return ('0'+v).slice(-2)}
-  function todayStr(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
-  var cache={k:'',d:null,busy:0};
-  function fmt(v){try{return (typeof n==='function'?n(Number(v||0)):Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}))+' ج'}catch(e){return String(v)}}
-  function apply(){
-    try{
-      var kg=document.querySelector('.kg'); if(!kg)return;
-      var bs=kg.querySelectorAll('.kpi b'); if(bs.length<2)return;
-      var t=todayStr(), f=t.slice(0,7)+'-01';
-      if(!cache.d||cache.k!==f+'|'+t){
-        if(cache.busy)return; cache.busy=1;
-        rpc('report80',{p_section:'home',p_from:f,p_to:t}).then(function(m){
-          return rpc('report80',{p_section:'home',p_from:t,p_to:t}).then(function(d){
-            cache.d={m:m&&m.rev,t:d&&d.rev};cache.k=f+'|'+t;cache.busy=0;apply();
-          });
-        }).catch(function(){cache.busy=0});
-        return;
-      }
-      if(cache.d.t!=null&&bs[0])bs[0].textContent=fmt(cache.d.t);
-      if(cache.d.m!=null&&bs[1])bs[1].textContent=fmt(cache.d.m);
-    }catch(e){}
-  }
-  try{new MutationObserver(function(){setTimeout(apply,60)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
-  setTimeout(apply,1200); setInterval(apply,15000);
-})();
-</script>
+
 
 <script id="fix486net">
 (function(){
@@ -15583,63 +15555,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
 
 
 
-<script id="fix495home">
-(function(){
-  if(window.__H495)return; window.__H495=1;
-  var T0=Date.now();
-  window.__OPEN495={t0:T0,kg:null,paint:null,fresh:null,reqs:null};
-  var K='mk_home495';
-  function rd(){try{var s=localStorage.getItem(K);return s?JSON.parse(s):null}catch(e){return null}}
-  function wr(o){try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}}
-  function fmt(v){try{return (typeof n==='function'?n(Number(v||0)):Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}))+'\u0020\u062c'}catch(e){return String(v)}}
-  function kp(){try{var kg=document.querySelector('.kg');if(!kg)return null;var bs=kg.querySelectorAll('.kpi b');if(bs.length<2)return null;return bs}catch(e){return null}}
-  function mark(){try{var o=window.__OPEN495;if(o&&o.kg==null)o.kg=Date.now()-T0;}catch(e){}}
-  function paint(fromFresh){
-    var bs=kp(); if(!bs)return false;
-    mark();
-    var o=window.__OPEN495;
-    if(fromFresh){if(o&&o.fresh==null)o.fresh=Date.now()-T0;return true}
-    var c=rd(); if(!c)return false;
-    if(c.t!=null&&bs[0]){var v1=fmt(c.t);if(bs[0].textContent!==v1)bs[0].textContent=v1}
-    if(c.m!=null&&bs[1]){var v2=fmt(c.m);if(bs[1].textContent!==v2)bs[1].textContent=v2}
-    if(o&&o.paint==null){
-      o.paint=Date.now()-T0;
-      try{o.reqs=performance.getEntriesByType('resource').filter(function(x){return /supabase\.co/.test(x.name)}).length}catch(e){}
-    }
-    return true;
-  }
-  try{
-    if(typeof window.rpc==='function'){
-      var _rpc=window.rpc;
-      window.rpc=rpc=function(f,b){
-        var p=_rpc(f,b);
-        try{
-          if(f==='report80'&&b&&b.p_section==='home'){
-            p.then(function(r){
-              if(!r||r.rev==null)return;
-              var c=rd()||{};
-              if(b.p_from&&b.p_to&&b.p_from===b.p_to)c.t=r.rev; else c.m=r.rev;
-              c.at=Date.now();
-              wr(c);
-              setTimeout(function(){paint(true)},0);
-            }).catch(function(){});
-          }
-        }catch(e){}
-        return p;
-      };
-    }
-  }catch(e){}
-  var pend=false;
-  try{new MutationObserver(function(){
-    if(pend)return; pend=true;
-    setTimeout(function(){pend=false;paint(false)},80);
-  }).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
-  paint(false);
-  [60,150,300,600,1000,1600,2400,3400,5000].forEach(function(t){setTimeout(function(){paint(false)},t)});
-  setInterval(function(){paint(false)},5000);
-})();
 
-</script>
 
 
 <style id="lay494">
@@ -15863,6 +15779,8 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
 (function(){
   if(window.__G502)return; window.__G502=1;
   var K='mk_home495';
+  function pad(x){return ('0'+x).slice(-2)}
+  function ds(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
   function rd(){try{var s=localStorage.getItem(K);return s?JSON.parse(s):null}catch(e){return null}}
   function wr(o){try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}}
   function fmt(v){try{return (typeof n==='function'?n(Number(v||0)):Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}))+'\u0020\u062c'}catch(e){return String(v)}}
@@ -15870,10 +15788,15 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     try{
       var kgs=document.querySelectorAll('.kg');
       for(var i=0;i<kgs.length;i++){
-        var kg=kgs[i];
-        if((kg.textContent||'').indexOf('\u0645\u0628\u064a\u0639\u0627\u062a \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629')<0)continue;
-        var bs=kg.querySelectorAll('.kpi b');
-        if(bs.length>=2)return bs;
+        var kpis=kgs[i].querySelectorAll('.kpi');
+        var t=null,m=null;
+        for(var j=0;j<kpis.length;j++){
+          var k=kpis[j], tx=(k.textContent||''), bb=k.querySelector('b');
+          if(!bb)continue;
+          if(tx.indexOf('\u0645\u0628\u064a\u0639\u0627\u062a \u0627\u0644\u0646\u0647\u0627\u0631\u062f\u0629')>=0)t=bb;
+          else if(tx.indexOf('\u0645\u0628\u064a\u0639\u0627\u062a \u0627\u0644\u0634\u0647\u0631')>=0)m=bb;
+        }
+        if(t||m)return {t:t,m:m};
       }
     }catch(e){}
     return null;
@@ -15884,9 +15807,29 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     var c=rd(); if(!c)return false;
     if(c.at&&(Date.now()-c.at)>12*3600*1000)return false;
     var a=good(c.t)?fmt(c.t):null, b=good(c.m)?fmt(c.m):null;
-    if(a&&bs[0]&&bs[0].textContent!==a)bs[0].textContent=a;
-    if(b&&bs[1]&&bs[1].textContent!==b)bs[1].textContent=b;
+    if(a&&bs.t&&bs.t.textContent!==a)bs.t.textContent=a;
+    if(b&&bs.m&&bs.m.textContent!==b)bs.m.textContent=b;
     return true;
+  }
+  var busy=false, lastK='', lastAt=0;
+  function fetchHome(force){
+    if(busy)return;
+    var now=new Date(), td=ds(now), mf=now.getFullYear()+'-'+pad(now.getMonth()+1)+'-01';
+    var key=mf+'|'+td;
+    if(!force && lastK===key && (Date.now()-lastAt)<60000)return;
+    if(typeof window.rpc!=='function')return;
+    busy=true;
+    try{
+      rpc('report80',{p_section:'home',p_from:mf,p_to:td}).then(function(m){
+        return rpc('report80',{p_section:'home',p_from:td,p_to:td}).then(function(d){
+          var c=rd()||{};
+          if(m&&m.rev!=null&&isFinite(Number(m.rev)))c.m=Number(m.rev);
+          if(d&&d.rev!=null&&isFinite(Number(d.rev)))c.t=Number(d.rev);
+          c.at=Date.now(); c.td=td; c.md=mf;
+          wr(c); busy=false; lastK=key; lastAt=Date.now(); paint();
+        });
+      }).catch(function(){busy=false;lastAt=Date.now()});
+    }catch(e){busy=false}
   }
   var pend=false;
   try{new MutationObserver(function(){
@@ -15895,18 +15838,8 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   }).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
   [80,250,600,1200,2200,3500].forEach(function(t){setTimeout(paint,t)});
   setInterval(paint,4000);
-  var lastA='',lastB='';
-  function num(t){var m=String(t||'').replace(/[^0-9.\-]/g,'');var v=Number(m);return isFinite(v)?v:0}
-  function sample(){
-    var bs=kp(); if(!bs)return;
-    var a=bs[0]?bs[0].textContent:'', b=bs[1]?bs[1].textContent:'';
-    if(a===lastA&&b===lastB&&num(a)>0&&num(b)>0){
-      var c=rd()||{};
-      if(Number(c.t)!==num(a)||Number(c.m)!==num(b)){wr({t:num(a),m:num(b),at:Date.now()})}
-    }
-    lastA=a;lastB=b;
-  }
-  setInterval(sample,2000);
+  [900,2500].forEach(function(t){setTimeout(function(){fetchHome(false)},t)});
+  setInterval(function(){fetchHome(true)},60000);
   try{
     setTimeout(function(){
       var t=document.body.innerText||'';
