@@ -15358,3 +15358,103 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   };
 })();
 </script>
+
+<script id="fix492link">
+(function(){
+  if(window.__LINK2)return 'already';
+  window.__LINK2=1;
+  function fmt(v){try{return (typeof n==='function'?n(Number(v||0)):Number(v||0).toFixed(2))}catch(e){return String(v)}}
+  function apply(){
+    try{
+      var sv=window.X&&X.sv; if(!sv||!sv.id)return;
+      var page=document.querySelector('.page'); if(!page)return;
+      if(page.getAttribute('data-retlink')==='1')return;
+      var kind=sv.t;
+      if(kind==='s'||kind==='b'){
+        var all=(window.X&&X.rets)||[];
+        var mine=all.filter(function(r){
+          if(r.cancelled||r.cancelled_at||r.__c27)return false;
+          var src=(kind==='s')?r.source_sale_id:r.source_buy_id;
+          if(String(src)!==String(sv.id))return false;
+          return (kind==='s')?(r.kind==='s'):(r.kind==='b');
+        });
+        if(!mine.length)return;
+        page.setAttribute('data-retlink','1');
+        var perLine={};
+        mine.forEach(function(r){(r.items||[]).forEach(function(it){
+          var idx=(it.source_line!=null)?Number(it.source_line):null;
+          var key=(idx!=null&&!isNaN(idx))?('i'+idx):('n'+String(it.name||''));
+          if(!perLine[key])perLine[key]={q:0,u:it.u||'p'};
+          perLine[key].q+=Number(it.q||0);
+        });});
+        var rows=[].slice.call(page.querySelectorAll('.box .row'));
+        (sv.items||[]).forEach(function(it,idx){
+          var agg=perLine['i'+idx]||perLine['n'+String(it.name||'')];
+          if(!agg||!agg.q)return;
+          var row=rows.filter(function(rw){return (rw.textContent||'').indexOf(String(it.name||''))>=0;})[0];
+          if(!row)return;
+          var host=row.querySelector('.sp')||row;
+          if(host.querySelector('.retbadge'))return;
+          var b=document.createElement('span');
+          b.className='retbadge';
+          b.style.cssText='display:inline-block;margin-top:4px;font-size:12px;color:#b45309;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;padding:2px 8px';
+          b.textContent='مرتجع منه '+fmt(agg.q)+' '+(agg.u==='c'?'كرتونة':'قطعة');
+          host.appendChild(b);
+        });
+        var retSum=mine.reduce(function(a,r){return a+Number(r.total||0)},0);
+        var totalEl=page.querySelector('b.total');
+        var hostBox=totalEl?totalEl.closest('.box'):null;
+        if(hostBox&&!hostBox.querySelector('.retlink-tot')){
+          var tr=document.createElement('div'); tr.className='row retlink-tot';
+          tr.innerHTML='<span class="sp mut">مرتجع من الفاتورة</span><b style="color:#b91c1c">'+fmt(retSum)+' ج</b>';
+          var net=document.createElement('div'); net.className='row retlink-tot';
+          net.innerHTML='<span class="sp mut">الصافي بعد المرتجعات</span><b>'+fmt(Number(sv.total||0)-retSum)+' ج</b>';
+          if(totalEl&&totalEl.parentNode){totalEl.parentNode.insertBefore(tr,totalEl.nextSibling);totalEl.parentNode.insertBefore(net,tr.nextSibling);}
+        }
+        var box=document.createElement('div'); box.className='box retlink-box';
+        var h='<b>مرتجعات هذه الفاتورة ('+mine.length+')</b>';
+        mine.forEach(function(r){
+          h+='<div class="row" style="align-items:center;gap:8px;border-top:1px solid #eef0f7;padding:8px 0">'+
+             '<span class="sp"><b>'+String(r.no||'')+'</b> <span class="mut" style="font-size:12px">'+(String(r.d||'').slice(0,10))+' • '+fmt(r.total)+' ج</span></span>'+
+             '<span class="retbtn" data-retid="'+String(r.id||'')+'" style="background:#eef2ff;color:#1e2380;border:1px solid #c7d2fe;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap">فتح المرتجع ›</span></div>';
+        });
+        box.innerHTML=h;
+        if(hostBox&&hostBox.parentNode)hostBox.parentNode.insertBefore(box,hostBox.nextSibling);
+        return 'invoice';
+      }
+      if(kind==='r'){
+        var srcId=sv.source_sale_id||sv.source_buy_id; if(!srcId)return;
+        var isSale=!!sv.source_sale_id;
+        var list=isSale?((window.X&&X.sales)||[]):((window.X&&X.buys)||[]);
+        var src=list.filter(function(x){return String(x.id)===String(srcId)})[0];
+        var srcNo=src?src.no:'';
+        if(!srcNo)return;
+        page.setAttribute('data-retlink','1');
+        var box0=page.querySelector('.box'); if(!box0)return;
+        var bar=document.createElement('div');
+        bar.className='box retlink-src';
+        bar.style.cssText='background:#eef2ff;border:1px solid #c7d2fe;border-radius:10px;padding:10px 12px;margin:8px 0;display:flex;align-items:center;gap:10px';
+        bar.innerHTML='<span style="font-size:13px;color:#3b3f63">مرتجع من فاتورة</span><b style="color:#1e2380;font-size:15px;white-space:nowrap">'+String(srcNo)+'</b>'+
+          '<span class="srcbtn" data-srcid="'+String(srcId)+'" data-srckind="'+(isSale?'s':'b')+'" style="margin-inline-start:auto;background:#1e2380;color:#fff;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer">فتح الفاتورة الأصلية ›</span>';
+        box0.parentNode.insertBefore(bar,box0);
+        return 'return';
+      }
+    }catch(e){return 'ERR '+(e&&e.message);}
+  }
+  document.addEventListener('click',function(ev){
+    try{
+      var t=ev.target;
+      while(t&&t!==document.body){
+        if(t.classList&&t.classList.contains('retbtn')){var id=t.getAttribute('data-retid');if(id&&window.__MK_A&&window.__MK_A.xview){ev.preventDefault();window.__MK_A.xview({t:'r',id:id});}return;}
+        if(t.classList&&t.classList.contains('srcbtn')){var sid=t.getAttribute('data-srcid'),k=t.getAttribute('data-srckind');if(sid&&window.__MK_A){ev.preventDefault();if(k==='s'&&window.__MK_A.xview)window.__MK_A.xview({t:'s',id:sid});else if(window.__MK_A.xviewb)window.__MK_A.xviewb({id:sid});}return;}
+        t=t.parentNode;
+      }
+    }catch(e){}
+  },true);
+  window.__LINK2A=apply;
+  try{new MutationObserver(function(){setTimeout(apply,80)}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+  setTimeout(apply,500);
+  return 'installed2';
+})();
+
+</script>
