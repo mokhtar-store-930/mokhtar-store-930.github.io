@@ -44,9 +44,14 @@
     }catch(e){return true}
     return false;
   }
+  var rt=null;
   function refresh(){
     if(busy())return;
     try{if(typeof window.render==='function')render()}catch(e){}
+  }
+  function schedRefresh(){
+    if(rt)return;
+    rt=setTimeout(function(){rt=null;refresh()},700);
   }
   function keyOf(url){
     var i=url.indexOf('/rest/v1/');
@@ -80,7 +85,12 @@
           real.then(function(r){
             if(!r||!r.ok)return;
             var cr='';try{cr=r.headers.get('content-range')||''}catch(e){}
-            r.clone().json().then(function(j){wr(k,j,cr);setTimeout(refresh,60)}).catch(function(){});
+            r.clone().json().then(function(j){
+              var ch=true;
+              try{ch=!c||JSON.stringify(c.b)!==JSON.stringify(j)}catch(e){ch=true}
+              wr(k,j,cr);
+              if(ch)schedRefresh();
+            }).catch(function(){});
           }).catch(function(){});
         }catch(e){}
         if(c){ try{ return Promise.resolve(synth(c)); }catch(e){} }
