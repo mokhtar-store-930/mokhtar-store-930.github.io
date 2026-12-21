@@ -15738,13 +15738,13 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     var r=rng(per);
     var key=kind+'|'+per+'|'+r[0]+'|'+r[1];
     var lab=d.querySelector('.l4l'), big=d.querySelector('.l4v'), mon=d.querySelector('.l4m');
-    if(lab)lab.textContent=periodLabel(p);
+    if(lab){var _pl=periodLabel(p);if(lab.textContent!==_pl)lab.textContent=_pl;}
     if(CACHE[key]){
       var c=CACHE[key];
       if(!c||c.failed){return}
       if(Number(c.count)>0){
-        big.textContent=n0(c.count)+' \u0641\u0627\u062a\u0648\u0631\u0629';
-        mon.textContent=nf(c.total)+' \u062c';
+        var _bv=n0(c.count)+' \u0641\u0627\u062a\u0648\u0631\u0629';if(big.textContent!==_bv)big.textContent=_bv;
+        var _mv=nf(c.total)+' \u062c';if(mon.textContent!==_mv)mon.textContent=_mv;
         d.removeAttribute('title');
       }else if(big.textContent==='\u2026'||!big.textContent){
         big.textContent='\u2014';
@@ -15841,7 +15841,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
 
   function norm(){
     [].slice.call(document.querySelectorAll('.l4btns>select,.l4btns>input,.l4btns>textarea')).forEach(function(el){
-      var r=el.parentNode; if(r&&r.parentNode)r.parentNode.insertBefore(el,r.nextSibling);
+      var r=el.parentNode; if(r&&r.parentNode&&r.nextSibling!==el)r.parentNode.insertBefore(el,r.nextSibling);
     });
     var anyL4=document.querySelector('.page[data-l4="1"]');
     if(anyL4){
@@ -15868,7 +15868,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   }
   window.__NORM494=norm;
   try{new MutationObserver(function(){if(window.__L494B)return;window.__L494B=1;setTimeout(function(){window.__L494B=0;norm()},0)}).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
-  setInterval(norm,1200);
+  var _n494=0,_iv494=setInterval(function(){norm();if(++_n494>=8)clearInterval(_iv494)},1200);
   setTimeout(norm,300);
 })();
 
