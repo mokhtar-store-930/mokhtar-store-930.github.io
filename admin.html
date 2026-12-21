@@ -15802,6 +15802,16 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     return null;
   }
   function good(v){return v!=null&&isFinite(Number(v))&&Number(v)>0}
+  var blanked=false;
+  function blank(){
+    if(blanked)return;
+    var c=rd();
+    if(c&&good(c.m))return;
+    var bs=kp(); if(!bs)return;
+    blanked=true;
+    if(bs.t)bs.t.textContent='\u2014';
+    if(bs.m)bs.m.textContent='\u2014';
+  }
   function paint(){
     var bs=kp(); if(!bs)return false;
     var c=rd(); if(!c)return false;
@@ -15834,9 +15844,9 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   var pend=false;
   try{new MutationObserver(function(){
     if(pend)return; pend=true;
-    setTimeout(function(){pend=false;paint()},90);
+    setTimeout(function(){pend=false;blank();paint()},90);
   }).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
-  [80,250,600,1200,2200,3500].forEach(function(t){setTimeout(paint,t)});
+  [80,250,600,1200,2200,3500].forEach(function(t){setTimeout(function(){blank();paint()},t)});
   setInterval(paint,4000);
   var tries=0;
   var iv=setInterval(function(){
