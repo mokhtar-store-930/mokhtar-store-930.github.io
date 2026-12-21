@@ -8560,7 +8560,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    CACHE={key:k,busy:true};
    var tm=setTimeout(function(){
     if(CACHE&&CACHE.busy&&CACHE.key===k){CACHE={key:k,err:'timeout'};try{render()}catch(e){}}
-   },20000);
+   },90000);
    var DENY=[];
    var L=function(n,p){return p.then(function(v){return {rows:v||[]}}).catch(function(e){var m=String((e&&e.message)||e);if(/permission denied|42501|insufficient privilege|not allowed|row-level security|JWT/i.test(m)){DENY.push(n);return {rows:[],denied:true}}throw new Error(n+': '+m)})};
    Promise.all([
@@ -8584,7 +8584,6 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   window.__BGRETRY=function(){CACHE=null;try{render()}catch(e){}};
   vBudget=function(){
    try{
-    load();
     var cutT=X.bgt?tsv(X.bgt):Infinity;
     var per=[['t','اليوم'],['w','٧ أيام'],['m','الشهر'],['pm','الشهر الماضي'],['y','السنة'],['c','فترة مخصصة']];
     var chips=per.map(function(p){return '<button class="btn '+(P.per===p[0]?'':'ghost')+'" style="width:auto;padding:8px 12px" data-a="bgper" data-v="'+p[0]+'">'+p[1]+'</button>'}).join(' ');
@@ -8594,6 +8593,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
      if(!window.__TPB){window.__TPB=1;(function(kk,ff,tt){try{rpc('treasury_period',{p_from:ff||null,p_to:tt||null}).then(function(x){window.__TP={k:kk,d:x||{}};window.__TPB=0;try{render()}catch(e){}}).catch(function(){window.__TP={k:kk,d:{}};window.__TPB=0;try{render()}catch(e){}})}catch(e){window.__TP={k:kk,d:{}};window.__TPB=0}})(__tpk,r[0],r[1]);}
      var out0='<div class="page"><h2>الميزانية العامة</h2><div class="box mut">جاري حساب الفترة من السيرفر...</div></div>';return out0;
     }
+    load();
     var out='<div class="page"><h2>الميزانية العامة</h2>';
     out+='<div class="box"><div class="mut" style="font-size:11px">الوقت (سيبه فاضي = دلوقتي)</div><input type="datetime-local" id="bg_t" value="'+(X.bgt?_loc(X.bgt):'')+'"><div class="row" style="gap:8px;margin-top:8px"><button class="btn" data-a="bgset">احسب اللحظة دي</button><button class="btn gh" data-a="bgreset">لآخر لحظة</button></div><div class="mut" style="margin-top:8px">'+(X.bgt?'الحساب على الوضع لغاية '+esc(_loc(X.bgt).replace('T',' ')):'الحساب على الوضع الحالي دلوقتي')+'</div></div>';
     var box='<div class="box"><b>الفترة</b><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">'+chips+'</div>';
