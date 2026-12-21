@@ -16927,10 +16927,20 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
    var r=range(),k=key560();
    BP.busy=true;BP.err='';
    rpc('budget_period',{p_from:r[0]||null,p_to:r[1]||null}).then(function(d){
-    BP.busy=false;BP.k=k;BP.d=(d&&typeof d==='object')?d:null;BP.err=BP.d?'':'empty';try{window.__RFORCE=1;render()}catch(e){}
+    BP.busy=false;BP.k=k;BP.d=(d&&typeof d==='object')?d:null;BP.err=BP.d?'':'empty';paint560()
    }).catch(function(e){
-    BP.busy=false;BP.k=k;BP.d=null;BP.err=String((e&&e.message)||e||'');try{window.__RFORCE=1;render()}catch(e2){}
+    BP.busy=false;BP.k=k;BP.d=null;BP.err=String((e&&e.message)||e||'');paint560()
    });
+  }
+  function paint560(){
+   try{window.__RFORCE=1}catch(e){}
+   try{if(typeof render==='function')render()}catch(e){}
+   try{
+    if(!(window.ST&&ST.tab==='budget'))return;
+    var app=document.querySelector('.app');if(!app)return;
+    var pg=app.querySelector('.page');if(!pg)return;
+    pg.outerHTML=vB560();
+   }catch(e){}
   }
   function chipsHtml(){
    var p=P();
@@ -16988,9 +16998,20 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
    return vB560();
   };
   try{
+   if(window.A){
+    ['bgper','bgset','bgreset','bgapply'].forEach(function(k){
+     var f=A[k];
+     if(typeof f==='function'&&!f.__bgp560){
+      A[k]=function(){var r=f.apply(this,arguments);try{paint560()}catch(e){}return r};
+      A[k].__bgp560=1;
+     }
+    });
+   }
+  }catch(e){}
+  try{
    if(window.A&&typeof A.tab==='function'&&!A.__bgw560){
     var _t=A.tab;
-    A.tab=function(d){try{if(d&&d.v==='budget'){BP.k='#';BP.d=null;BP.err='';BP.busy=false}}catch(e){}return _t.apply(this,arguments)};
+    A.tab=function(d){try{if(d&&d.v==='budget'){BP.k='#';BP.d=null;BP.err='';BP.busy=false;setTimeout(function(){try{paint560()}catch(e){}},0)}}catch(e){}return _t.apply(this,arguments)};
     A.__bgw560=1;
    }
   }catch(e){}
