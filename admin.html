@@ -15882,8 +15882,11 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   function blank(){
     if(stop502||fresh())return;
     var bs=kp(); if(!bs)return;
-    if(bs.t&&bs.t.textContent!=='\u2014')bs.t.textContent='\u2014';
-    if(bs.m&&bs.m.textContent!=='\u2014')bs.m.textContent='\u2014';
+    var c0=rd()||{};
+    var tv=(c0.t!=null&&good(c0.t))?fmt(c0.t):null;
+    var cv=(c0.m!=null&&good(c0.m))?fmt(c0.m):null;
+    if(bs.t&&bs.t.textContent!=='\u2014'&&(!tv||bs.t.textContent!==tv))bs.t.textContent='\u2014';
+    if(bs.m&&bs.m.textContent!=='\u2014'&&(!cv||bs.m.textContent!==cv))bs.m.textContent='\u2014';
   }
   setTimeout(function(){stop502=true},12000);
   function paint(){
@@ -15919,20 +15922,20 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   var pend=false;
   try{new MutationObserver(function(){
     if(pend)return; pend=true;
-    setTimeout(function(){pend=false;blank();paint()},90);
+    setTimeout(function(){pend=false;blank();paint()},25);
   }).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
   [80,250,600,1200,2200,3500].forEach(function(t){setTimeout(function(){blank();paint()},t)});
   setInterval(paint,4000);
   var tries=0,delay=1200;
   function attempt(){
     tries++;
-    var c=rd();
-    if(c&&good(c.t)&&good(c.m))return;
+    if(fresh())return;
     if(tries>6)return;
     fetchHome(true);
     delay=Math.min(delay*2,8000);
     setTimeout(attempt,delay);
   }
+  try{fetchHome(true)}catch(e){}
   setTimeout(attempt,1200);
   setInterval(function(){fetchHome(true)},60000);
   try{
