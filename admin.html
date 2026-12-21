@@ -16671,6 +16671,9 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
       if (Date.now() - lastRefresh < 1500) return;
       lastRefresh = Date.now();
       try { if (typeof window.__CLEAR80 === 'function') window.__CLEAR80(); } catch (e) {}
+      /* the home cards are painted from a local snapshot (v539/v541) that outlives a save and
+         would put the old «صافي مبيعات اليوم» back on top of the fresh number */
+      try { localStorage.removeItem('ov_home_snap'); localStorage.removeItem('mk_home495'); localStorage.removeItem('ov_home_kv539'); } catch (e) {}
       try { var I = window.INVT80; if (I) { I.s = null; I.b = null; I.err = {}; } } catch (e) {}
       function mark(txt) { var r = document.getElementById('mkqok547r'); if (r) r.textContent = txt; }
       function fin(txt) {
