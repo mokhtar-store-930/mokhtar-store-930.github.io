@@ -3,6 +3,9 @@
 .ovk .c .v{display:flex!important;align-items:baseline;justify-content:flex-start;gap:4px;white-space:nowrap!important;overflow:visible!important;max-width:100%}
 .ovk .c .v small{font-size:.62em;flex:0 0 auto}
 .ovk .c .v>span{flex:0 0 auto}
+
+.dashwide{display:none!important}
+@media(min-width:1024px){.dashwide{display:block!important}.page:has(.ovk){max-width:none!important;padding-left:28px!important;padding-right:28px!important}.ovk{gap:14px}}
 </style>
 <script id="shake513">
 /* v513 - guard 1 only. No layout change, no new markup, no new requests.
@@ -859,7 +862,10 @@ function vHome(){try{window.T253&&window.T253('vHome')}catch(e){}var t=cashFlow(
  +card('neg','users','\u062f\u064a\u0648\u0646 \u0627\u0644\u0639\u0645\u0644\u0627\u0621',m2(rec))
  +'<div class="c" style="grid-column:1/-1"><div class="t"><i>'+ic('pack',17)+'</i>\u0642\u064a\u0645\u0629 \u0627\u0644\u0645\u062e\u0632\u0648\u0646 \u0628\u0627\u0644\u062a\u0643\u0644\u0641\u0629</div><div class="v">'+m2(stockVal)+'</div></div></div>'
  +'<div class="ovs"><span class="'+(low.length?'w':'')+'"><b>'+n(low.length)+'</b>\u0623\u0635\u0646\u0627\u0641 \u0646\u0627\u0642\u0635\u0629</span><span><b>'+n(waitO)+'</b>\u0644\u0645 \u062a\u0633\u0644\u0645</span><span><b>'+n(newO)+'</b>\u0637\u0644\u0628\u0627\u062a \u062c\u062f\u064a\u062f\u0629</span></div>'
- +'</div>'}
+ +'</div>'
+ +'<div class="box dashwide"><div class="row"><b class="sp">\u0645\u0628\u064a\u0639\u0627\u062a \u0622\u062e\u0631 7 \u0623\u064a\u0627\u0645</b><span class="mut">'+n(days.reduce(function(a,d){return a+d.v},0))+' \u062c</span></div><svg viewBox="0 0 300 124" style="width:100%;margin-top:8px">'+bars+'</svg></div>'
+ +(dc.length?'<div class="box dashwide"><b>\u0623\u0639\u0644\u0649 \u0645\u062f\u064a\u0648\u0646\u064a\u0627\u062a</b>'+dc.map(function(c){return '<div class="row" style="margin-top:8px"><span class="sp">'+esc(c.name)+'</span><b style="color:#c0262d">'+n(c.balance)+' \u062c</b></div>'}).join('')+'</div>':'')
+ +''}
 A.xnewgo=function(){X.sub='new';ST.tab='sale';X.nv={cust:null,items:[],pay:'cash',paid:0,disc:0,note:'',level:'w'};X.cq='';X.isq='';ST.err='';render()};
 A.xnewbgo=function(){ST.tab='buy';A.xnewb&&A.xnewb({})};
 
@@ -10190,7 +10196,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    if(!bar){
     bar=document.createElement('div');bar.id='mkprog13';bar.innerHTML='<i></i>';
     var st=document.createElement('style');st.id='mkprog13css';
-    st.textContent='#mkprog13{position:fixed;top:0;left:0;right:0;height:3px;overflow:hidden;z-index:99998;display:none;pointer-events:none;background:rgba(30,35,128,.14)}#mkprog13.on{display:block}#mkprog13 i{position:absolute;top:0;left:0;height:100%;width:38%;background:linear-gradient(90deg,#1e2380,#22d3ee);animation:mkp13 1s linear infinite}#mkload13{position:fixed;left:50%;bottom:78px;transform:translateX(-50%);background:#1e2380;color:#fff;padding:6px 14px;border-radius:20px;font-size:12px;z-index:99997;display:none;box-shadow:0 4px 14px rgba(0,0,0,.18)}#mkload13.on{display:block}@keyframes mkp13{0%{transform:translateX(-100%)}100%{transform:translateX(280%)}}';
+    st.textContent='#mkprog13{position:fixed;top:0;left:0;right:0;height:3px;overflow:hidden;z-index:99998;display:none;pointer-events:none;background:rgba(30,35,128,.14)}#mkprog13.on{display:block}#mkprog13 i{position:absolute;top:0;left:0;height:100%;width:38%;background:linear-gradient(90deg,#1e2380,#22d3ee);animation:mkp13 1s linear infinite}#mkload13{position:fixed;left:50%;top:74px;bottom:auto;transform:translateX(-50%);background:#1e2380;color:#fff;padding:6px 14px;border-radius:20px;font-size:12px;z-index:99997;display:none;box-shadow:0 4px 14px rgba(0,0,0,.18);pointer-events:none}#mkload13.on{display:block}@keyframes mkp13{0%{transform:translateX(-100%)}100%{transform:translateX(280%)}}';
     document.head.appendChild(st);
     pill=document.createElement('div');pill.id='mkload13';pill.textContent='جاري التحميل…';
    }
