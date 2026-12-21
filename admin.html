@@ -8642,8 +8642,8 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
      +'<div class="row mut"><span class="sp">مرتجعات مبيعات</span><span>'+money(retS)+' ج</span></div>'
      +'<div class="row mut" style="font-size:12px;padding-right:8px"><span class="sp">منها كاش</span><span>'+money(retCash)+' ج</span></div>'
      +'<div class="row" style="border-top:1px solid #e6e9f6;margin-top:6px;padding-top:6px"><span class="sp">صافي الحركة (مبيعات − مشتريات − مصروفات)</span><b>'+money(netP)+' ج</b></div>'
-     +'<div class="row mut"><span class="sp">داخل الخزينة</span><span>'+money(salesPaid+coll)+' ج</span></div>'
-     +'<div class="row mut"><span class="sp">خارج الخزينة</span><span>'+money(buysPaid+exps+supPay+retCash)+' ج</span></div>'
+     +'<div class="row mut"><span class="sp">داخل الخزينة</span><span>'+money(__tp.in!=null?Number(__tp.in):(salesPaid+coll))+' ج</span></div>'
+     +'<div class="row mut"><span class="sp">خارج الخزينة</span><span>'+money(__tp.out!=null?Number(__tp.out):(buysPaid+exps+supPay+retCash))+' ج</span></div>'
      +'<div class="mut" style="margin-top:8px;font-size:12px">محسوبة على مستندات الفترة (بدون الملغي): '+cnt(S.filter(function(x){return !x.cancelled}))+' بيع · '+cnt(B.filter(function(x){return !x.cancelled}))+' شراء · '+cnt(PA.filter(function(x){return !x.cancelled}))+' سند · '+cnt(EX.filter(function(x){return !x.cancelled}))+' مصروف · '+cnt(RE.filter(function(x){return (typeof retCancelled27==='function')?!retCancelled27(x):!x.cancelled}))+' مرتجع</div>'
      +'</div>';
     var best=null,first=null;
@@ -16988,8 +16988,8 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     +'<div class="row mut"><span class="sp">مرتجعات مبيعات</span><span>'+money(retS)+' ج</span></div>'
     +'<div class="row mut" style="font-size:12px;padding-right:8px"><span class="sp">منها كاش</span><span>'+money(retCash)+' ج</span></div>'
     +'<div class="row" style="border-top:1px solid #e6e9f6;margin-top:6px;padding-top:6px"><span class="sp">صافي الحركة (مبيعات − مشتريات − مصروفات)</span><b>'+money(netP)+' ج</b></div>'
-    +'<div class="row mut"><span class="sp">داخل الخزينة</span><span>'+money(salesPaid+coll)+' ج</span></div>'
-    +'<div class="row mut"><span class="sp">خارج الخزينة</span><span>'+money(buysPaid+exps+supPay+retCash)+' ج</span></div>'
+    +'<div class="row mut"><span class="sp">داخل الخزينة</span><span>'+money(d.in!=null?Number(d.in):(salesPaid+coll))+' ج</span></div>'
+    +'<div class="row mut"><span class="sp">خارج الخزينة</span><span>'+money(d.out!=null?Number(d.out):(buysPaid+exps+supPay+retCash))+' ج</span></div>'
     +'<div class="mut" style="margin-top:8px;font-size:12px">محسوبة على مستندات الفترة (بدون الملغي): '+num(d.cntSales)+' بيع · '+num(d.cntBuys)+' شراء · '+num(d.cntVouchers)+' سند · '+num(d.cntExps)+' مصروف · '+num(d.cntRets)+' مرتجع</div>'
     +'</div>';
    var cash=num(d.cash),inv=num(d.inv),recv=num(d.recv),pay=num(d.pay);
