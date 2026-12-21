@@ -2367,7 +2367,7 @@ mergeItems=function(k){var rows=X[k]||[],ids=rows.filter(function(x){return x.it
 var INVT80={s:null,b:null,err:{},busy:{}};
 function invoiceSignature80(k){return [k,k==='s'?X.per:X.bper,k==='s'?X.sq:X.bq].join('|')}
 function totals80(k){var sig=invoiceSignature80(k),query=(k==='s'?X.sq:X.bq).trim(),range=perRange(k==='s'?X.per:X.bper),list=k==='s'?ST.custs:X.sups,ids=/^[A-Za-z\u0600-\u06FF]{1,4}-?\d{1,7}$/.test(query)?[]:(list||[]).filter(function(c){return srch(c.name,query)||dmatch(c.phone,query)}).map(function(c){return c.id});if(INVT80[k]&&INVT80[k].sig===sig)return INVT80[k].r;if(INVT80.busy[k]===sig||INVT80.err[sig])return null;INVT80.busy[k]=sig;rpc('invoice_totals80',{p_kind:k,p_from:range[0]||null,p_to:range[1]||null,p_query:query,p_party_ids:query?ids:[]}).then(function(r){if(r.complete!==true)throw Error('incomplete_data80');INVT80[k]={sig:sig,r:r}}).catch(function(e){INVT80.err[sig]=tr(e.message)}).finally(function(){INVT80.busy[k]=null;render()});return null}
-function listTotals80(k,h){var r=totals80(k),msg=INVT80.err[invoiceSignature80(k)]||'',_soft=/not_allowed|no data|permission denied/i.test(msg);return '<div class="page" style="padding-bottom:0">'+(r?'<div class="box"><b>إجمالي كل النتائج</b>'+kv80('الفواتير غير الملغية',r.total)+'<div>'+n(r.count)+' فاتورة مطابقة، القائمة أسفل على صفحات</div></div>':statusBox80(_soft?'لسه مفيش فواتير في الفترة دي.':(msg?'الإجمالي غير متاح: '+msg:'جاري حساب إجمالي كل النتائج…'),!!msg&&!_soft))+'</div>'+h.replace(/(<b class="total"[^>]*>)/g,(k==='s'?'<small class="mut">صافي المعروض (بعد المرتجعات) </small>$1':'<small class="mut">مجموع المعروض فقط </small>$1'))}
+function listTotals80(k,h){var r=totals80(k),msg=INVT80.err[invoiceSignature80(k)]||'',_soft=/not_allowed|no data|permission denied/i.test(msg);return '<div class="page" style="padding-bottom:0">'+(r?'<div class="box"><b>إجمالي كل النتائج</b>'+kv80('الفواتير غير الملغية',r.total)+'<div>'+n(r.count)+' فاتورة مطابقة، القائمة أسفل على صفحات</div></div>':statusBox80(_soft?'لسه مفيش فواتير في الفترة دي.':(msg?'الإجمالي غير متاح: '+msg:'جاري حساب إجمالي كل النتائج…'),!!msg&&!_soft))+'</div>'+h.replace(/(<b class="total"[^>]*>)/g,(function(){var _c=(r&&r.count!=null)?(' — من إجمالي '+n(r.count)+' فاتورة'):'';return (k==='s'?'<small class="mut">صافي المعروض (بعد المرتجعات)':'<small class="mut">مجموع المعروض فقط')+_c+' </small>$1';})())}
 var saleList80=vSale;vSale=function(){var h=saleList80();return X.sub==='list'?listTotals80('s',h):h};var buyList80=vBuy;vBuy=function(){var h=buyList80();return X.bsub==='list'?listTotals80('b',h):h};
 var trBefore80=tr;tr=function(m){if(/incomplete_data80|data_changed80/.test(String(m)))return 'تعذّر تحميل البيانات كاملة. اضغط تحديث وجرّب تاني';return trBefore80(m)};
 
@@ -15325,3 +15325,12 @@ window.__PSADM_API={render:renderPS,load:psLoad,state:PS};
   }catch(e){}
 })();
 </script>
+
+<style id="fix489fit">
+/* 489: never truncate a money figure in list/total bars - shrink instead */
+b.total, .total, .box b.total { white-space: nowrap !important; overflow: visible !important; text-overflow: clip !important; max-width: 100%; }
+@media (max-width: 480px){
+  b.total, .total { font-size: clamp(12px, 4.4vw, 19px) !important; letter-spacing: -0.2px; }
+}
+.box .row > b, .box .row > span > b { white-space: nowrap; }
+</style>
