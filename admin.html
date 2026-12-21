@@ -8560,7 +8560,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    CACHE={key:k,busy:true};
    var tm=setTimeout(function(){
     if(CACHE&&CACHE.busy&&CACHE.key===k){CACHE={key:k,err:'timeout'};try{render()}catch(e){}}
-   },90000);
+   },20000);
    var DENY=[];
    var L=function(n,p){return p.then(function(v){return {rows:v||[]}}).catch(function(e){var m=String((e&&e.message)||e);if(/permission denied|42501|insufficient privilege|not allowed|row-level security|JWT/i.test(m)){DENY.push(n);return {rows:[],denied:true}}throw new Error(n+': '+m)})};
    Promise.all([
@@ -8584,6 +8584,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   window.__BGRETRY=function(){CACHE=null;try{render()}catch(e){}};
   vBudget=function(){
    try{
+    load();
     var cutT=X.bgt?tsv(X.bgt):Infinity;
     var per=[['t','اليوم'],['w','٧ أيام'],['m','الشهر'],['pm','الشهر الماضي'],['y','السنة'],['c','فترة مخصصة']];
     var chips=per.map(function(p){return '<button class="btn '+(P.per===p[0]?'':'ghost')+'" style="width:auto;padding:8px 12px" data-a="bgper" data-v="'+p[0]+'">'+p[1]+'</button>'}).join(' ');
@@ -8593,7 +8594,6 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
      if(!window.__TPB){window.__TPB=1;(function(kk,ff,tt){try{rpc('treasury_period',{p_from:ff||null,p_to:tt||null}).then(function(x){window.__TP={k:kk,d:x||{}};window.__TPB=0;try{render()}catch(e){}}).catch(function(){window.__TP={k:kk,d:{}};window.__TPB=0;try{render()}catch(e){}})}catch(e){window.__TP={k:kk,d:{}};window.__TPB=0}})(__tpk,r[0],r[1]);}
      var out0='<div class="page"><h2>الميزانية العامة</h2><div class="box mut">جاري حساب الفترة من السيرفر...</div></div>';return out0;
     }
-    load();
     var out='<div class="page"><h2>الميزانية العامة</h2>';
     out+='<div class="box"><div class="mut" style="font-size:11px">الوقت (سيبه فاضي = دلوقتي)</div><input type="datetime-local" id="bg_t" value="'+(X.bgt?_loc(X.bgt):'')+'"><div class="row" style="gap:8px;margin-top:8px"><button class="btn" data-a="bgset">احسب اللحظة دي</button><button class="btn gh" data-a="bgreset">لآخر لحظة</button></div><div class="mut" style="margin-top:8px">'+(X.bgt?'الحساب على الوضع لغاية '+esc(_loc(X.bgt).replace('T',' ')):'الحساب على الوضع الحالي دلوقتي')+'</div></div>';
     var box='<div class="box"><b>الفترة</b><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">'+chips+'</div>';
@@ -12657,8 +12657,9 @@ function _mkRes13(x){
    if(rin){pend=true;T('render:reentry');return}
    var now=Date.now();
    var act=(now-(window.__CLICKT||0))<3000;
-   try{if(window.__RFORCE){window.__RFORCE=0;act=true}}catch(e){}
-   if(act){ if(budget>0){budget--} else {act=false} }
+   var forced=false;
+   try{if(window.__RFORCE){window.__RFORCE=0;act=true;forced=true}}catch(e){}
+   if(act&&!forced){ if(budget>0){budget--} else {act=false} }
    var s=sig();
    if(!act&&s!==null&&s===lastSig){
     if(cutUntil&&now<cutUntil){T('render:skip');return}
@@ -16896,4 +16897,104 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     window.__OK547TICK = tick;
   } catch (e) {}
 })();
+</script>
+<script>
+/* Orvix 1 - patch560: the general-budget screen asks the server once (budget_period)
+   instead of pulling the documents into the browser. Same boxes, same order, same numbers.
+   The «احسب اللحظة دي» mode keeps the old document-based path unchanged. */
+(function(){
+ try{
+  if(window.__BG560)return;window.__BG560=1;
+  var OLD=window.vBudget;
+  var BP={k:'#',d:null,busy:false,err:''};
+  window.__BP=BP;
+  function P(){return window.__BGP||{per:'m',from:'',to:''}}
+  function dsr2(d){var p=function(v){return('0'+v).slice(-2)};return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())}
+  function range(){
+   var now=new Date(),t=dsr2(now),p=P();
+   if(p.per==='t')return [t,t];
+   if(p.per==='w'){var x=new Date(now);x.setDate(x.getDate()-6);return [dsr2(x),t]}
+   if(p.per==='m')return [t.slice(0,7)+'-01',t];
+   if(p.per==='pm'){var f=new Date(now.getFullYear(),now.getMonth()-1,1),l=new Date(now.getFullYear(),now.getMonth(),0);return [dsr2(f),dsr2(l)]}
+   if(p.per==='y')return [t.slice(0,4)+'-01-01',t];
+   if(p.per==='c')return [p.from||'',p.to||''];
+   return ['',''];
+  }
+  function money(v){try{return n(v)}catch(e){return String(v)}}
+  function num(x){var v=Number(x);return isFinite(v)?v:0}
+  function key560(){var r=range();return (P().per||'')+'|'+r[0]+'|'+r[1]}
+  function ask560(){
+   var r=range(),k=key560();
+   BP.busy=true;BP.err='';
+   rpc('budget_period',{p_from:r[0]||null,p_to:r[1]||null}).then(function(d){
+    BP.busy=false;BP.k=k;BP.d=(d&&typeof d==='object')?d:null;BP.err=BP.d?'':'empty';try{window.__RFORCE=1;render()}catch(e){}
+   }).catch(function(e){
+    BP.busy=false;BP.k=k;BP.d=null;BP.err=String((e&&e.message)||e||'');try{window.__RFORCE=1;render()}catch(e2){}
+   });
+  }
+  function chipsHtml(){
+   var p=P();
+   var per=[['t','اليوم'],['w','٧ أيام'],['m','الشهر'],['pm','الشهر الماضي'],['y','السنة'],['c','فترة مخصصة']];
+   return per.map(function(x){return '<button class="btn '+(p.per===x[0]?'':'ghost')+'" style="width:auto;padding:8px 12px" data-a="bgper" data-v="'+x[0]+'">'+x[1]+'</button>'}).join(' ');
+  }
+  function vB560(){
+   var p=P(),r=range(),k=key560();
+   if(!BP.d&&!BP.busy&&BP.k!==k){BP.k=k;ask560()}
+   var out='<div class="page"><h2>الميزانية العامة</h2>';
+   if(!BP.d){
+    if(BP.err){
+     var miss=/not exist|could not find|404|PGRST202|schema cache|does not exist|empty/i.test(BP.err);
+     out+='<div class="box"><div class="err">'+(miss?'حساب الميزانية على السيرفر لسه مش متاح':'تعذّر حساب الميزانية: '+esc(BP.err))+'</div><button class="btn" style="margin-top:10px" onclick="try{window.__BP.k=\'#\';window.__BP.err=\'\';render()}catch(e){}">إعادة المحاولة</button></div></div>';
+    }else{
+     out+='<div class="box mut">جاري حساب الفترة من السيرفر...</div></div>';
+    }
+    return out;
+   }
+   out+='<div class="box"><div class="mut" style="font-size:11px">الوقت (سيبه فاضي = دلوقتي)</div><input type="datetime-local" id="bg_t" value=""><div class="row" style="gap:8px;margin-top:8px"><button class="btn" data-a="bgset">احسب اللحظة دي</button><button class="btn gh" data-a="bgreset">لآخر لحظة</button></div><div class="mut" style="margin-top:8px">الحساب على الوضع الحالي دلوقتي</div></div>';
+   var box='<div class="box"><b>الفترة</b><div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">'+chipsHtml()+'</div>';
+   if(p.per==='c')box+='<div class="row" style="gap:6px;margin-top:8px"><div class="sp"><label class="lbl">من</label><input type="date" id="bg_from" value="'+esc(p.from)+'" onchange="__BGP.from=this.value"></div><div class="sp"><label class="lbl">إلى</label><input type="date" id="bg_to" value="'+esc(p.to)+'" onchange="__BGP.to=this.value"></div></div><button class="btn ghost" style="margin-top:8px" data-a="bgapply">احسب الفترة</button>';
+   box+='<div class="mut" style="margin-top:8px">'+(r[0]?'من '+r[0]+' إلى '+r[1]:'كل الفترات')+'</div></div>';
+   out+=box;
+   var d=BP.d||{};
+   var salesT=num(d.salesT),salesPaid=num(d.salesPaid),buysT=num(d.buysT),buysPaid=num(d.buysPaid),exps=num(d.exps),coll=num(d.coll),supPay=num(d.supPay),retS=num(d.retS),retCash=num(d.retCash);
+   var netP=salesT-buysT-exps;
+   out+='<div class="box"><b>حركة الفترة</b>'
+    +'<div class="row"><span class="sp">المبيعات</span><b>'+money(salesT)+' ج</b></div>'
+    +'<div class="row mut"><span class="sp">المحصّل من المبيعات</span><span>'+money(salesPaid)+' ج</span></div>'
+    +'<div class="row"><span class="sp">المشتريات</span><b>'+money(buysT)+' ج</b></div>'
+    +'<div class="row mut"><span class="sp">المدفوع للموردين</span><span>'+money(buysPaid)+' ج</span></div>'
+    +'<div class="row"><span class="sp">المصروفات</span><b>'+money(exps)+' ج</b></div>'
+    +'<div class="row"><span class="sp">تحصيل من العملاء (سندات)</span><b>'+money(coll)+' ج</b></div>'
+    +'<div class="row mut"><span class="sp">مرتجعات مبيعات</span><span>'+money(retS)+' ج</span></div>'
+    +'<div class="row mut" style="font-size:12px;padding-right:8px"><span class="sp">منها كاش</span><span>'+money(retCash)+' ج</span></div>'
+    +'<div class="row" style="border-top:1px solid #e6e9f6;margin-top:6px;padding-top:6px"><span class="sp">صافي الحركة (مبيعات − مشتريات − مصروفات)</span><b>'+money(netP)+' ج</b></div>'
+    +'<div class="row mut"><span class="sp">داخل الخزينة</span><span>'+money(salesPaid+coll)+' ج</span></div>'
+    +'<div class="row mut"><span class="sp">خارج الخزينة</span><span>'+money(buysPaid+exps+supPay+retCash)+' ج</span></div>'
+    +'<div class="mut" style="margin-top:8px;font-size:12px">محسوبة على مستندات الفترة (بدون الملغي): '+num(d.cntSales)+' بيع · '+num(d.cntBuys)+' شراء · '+num(d.cntVouchers)+' سند · '+num(d.cntExps)+' مصروف · '+num(d.cntRets)+' مرتجع</div>'
+    +'</div>';
+   var cash=num(d.cash),inv=num(d.inv),recv=num(d.recv),pay=num(d.pay);
+   var assets=d.assets!=null?num(d.assets):(cash+inv+recv);
+   var liab=d.liab!=null?num(d.liab):pay;
+   var net=d.net!=null?num(d.net):(assets-liab);
+   var prov='نفس رقم رصيد الخزنة في كشف الخزنة';
+   out+='<div class="box" style="background:linear-gradient(135deg,#0a0c26,#1e2380);color:#fff"><div class="mut" style="color:#bfe9d8">صافي مركز الشركة</div><div class="total" style="color:#22d3ee;font-size:30px">'+n(net)+' ج</div><div class="mut" style="color:#bfe9d8">الأصول '+n(assets)+' − الخصوم '+n(liab)+'</div></div>';
+   out+='<div class="box"><div class="row"><b class="sp">الأصول</b><b>'+n(assets)+' ج</b></div><div class="row mut"><span class="sp">الكاش في الخزينة</span><span>'+n(cash)+'</span></div><div class="mut" style="font-size:12px;padding-right:8px">'+prov+'</div><div class="row mut"><span class="sp">قيمة المخزون بالتكلفة</span><span>'+n(inv)+'</span></div><div class="row mut"><span class="sp">الفلوس اللي على العملاء</span><span>'+n(recv)+'</span></div></div>';
+   out+='<div class="box"><div class="row"><b class="sp">الخصوم</b><b>'+n(liab)+' ج</b></div><div class="row mut"><span class="sp">المستحق للموردين</span><span>'+n(pay)+'</span></div></div>';
+   out+='</div>';
+   return out;
+  }
+  window.vBudget=function(){
+   try{ if(window.X&&X.bgt&&typeof OLD==='function')return OLD.apply(this,arguments) }catch(e){}
+   return vB560();
+  };
+  try{
+   if(window.A&&typeof A.tab==='function'&&!A.__bgw560){
+    var _t=A.tab;
+    A.tab=function(d){try{if(d&&d.v==='budget'){BP.k='#';BP.d=null;BP.err='';BP.busy=false}}catch(e){}return _t.apply(this,arguments)};
+    A.__bgw560=1;
+   }
+  }catch(e){}
+ }catch(e){}
+})();
+
 </script>
