@@ -16081,3 +16081,28 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   }catch(e){}
 })();
 </script>
+
+<script>
+/* v527: single-flight for identical in-flight requests (boot dedupe) */
+(function(){
+  try{
+    var A=window.api;
+    if(typeof A!=='function'||A.__sf527)return;
+    var m={};
+    var W=function(path,o){
+      var key;
+      try{key=String(path)+'|'+String((o&&o.method)||'GET')+'|'+JSON.stringify((o&&o.body)||null);}catch(e){return A.apply(window,arguments);}
+      if(m[key])return m[key];
+      var p=A.apply(window,arguments);
+      if(!p||typeof p.then!=='function')return p;
+      m[key]=p;
+      var cl=function(){try{delete m[key];}catch(e){}};
+      try{p.then(cl,cl);}catch(e){}
+      return p;
+    };
+    W.__sf527=1;
+    window.api=W;
+    try{api=W;}catch(e){}
+  }catch(e){}
+})();
+</script>
