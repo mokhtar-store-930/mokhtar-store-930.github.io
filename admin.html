@@ -15838,7 +15838,14 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   }).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
   [80,250,600,1200,2200,3500].forEach(function(t){setTimeout(paint,t)});
   setInterval(paint,4000);
-  [900,2500].forEach(function(t){setTimeout(function(){fetchHome(false)},t)});
+  var tries=0;
+  var iv=setInterval(function(){
+    tries++;
+    var c=rd();
+    if(c&&good(c.t)&&good(c.m)){clearInterval(iv);fetchHome(true);return}
+    if(tries>25){clearInterval(iv);return}
+    fetchHome(true);
+  },1200);
   setInterval(function(){fetchHome(true)},60000);
   try{
     setTimeout(function(){
