@@ -8614,6 +8614,24 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    return out;
   }
   function ledger(args){
+    args=args||{};
+    var f0=args.p_from?String(args.p_from).slice(0,10):'';
+    var t0=args.p_to?String(args.p_to).slice(0,10):ds3(new Date());
+    var l0=Number(args.p_limit||500)||500;
+    var rp=(typeof window.rpc==='function')?window.rpc:null;
+    if(!rp)return ledgerOld(args);
+    return rp('treasury_ledger',{p_from:f0||null,p_to:t0,p_limit:l0}).then(function(j){
+      if(!j||j.closing==null)throw new Error('no_ledger');
+      return {balance_all:Number(j.balance_all||0),opening:Number(j.opening||0),
+              total_in:Number(j.total_in||0),total_out:Number(j.total_out||0),
+              closing:Number(j.closing||0),rows:j.rows||[],from:f0,to:t0,limit:l0,
+              obN:Number(j.obN||0),obD:j.obD||''};
+    }).catch(function(e){
+      try{window.__LOADERR='\u0643\u0634\u0641 \u0627\u0644\u062e\u0632\u064a\u0646\u0629: \u062a\u0639\u0630\u0651\u0631 \u0627\u0644\u062a\u062c\u0645\u064a\u0639 \u0645\u0646 \u0627\u0644\u0633\u064a\u0631\u0641\u0631 \u2014 '+String((e&&e.message)||e)}catch(x){}
+      return ledgerOld(args);
+    });
+  }
+  function ledgerOld(args){
    args=args||{};
    var from=args.p_from?String(args.p_from).slice(0,10):'';
    var to=args.p_to?String(args.p_to).slice(0,10):ds3(new Date());
