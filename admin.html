@@ -15863,20 +15863,31 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
         if(t||m)return {t:t,m:m};
       }
     }catch(e){}
+    try{
+      var cs=document.querySelectorAll('.ovk .c');
+      var t2=null,m2=null;
+      for(var q=0;q<cs.length;q++){
+        var tx2=cs[q].textContent||'', vv=cs[q].querySelector('.v');
+        if(!vv)continue;
+        if(tx2.indexOf('مبيعات النهاردة')>=0||tx2.indexOf('صافي مبيعات اليوم')>=0)t2=vv;
+        else if(tx2.indexOf('مبيعات الشهر')>=0)m2=vv;
+      }
+      if(t2||m2)return {t:t2,m:m2};
+    }catch(e){}
     return null;
   }
   function good(v){return v!=null&&isFinite(Number(v))&&Number(v)>0}
-  var blanked=false;
+  var blanked=false, stop502=false;
+  function fresh(){try{var c=rd();return !!(c&&good(c.m)&&good(c.t)&&c.at&&(Date.now()-c.at)<120000)}catch(e){return false}}
   function blank(){
-    if(blanked)return;
-    var c=rd();
-    if(c&&good(c.m))return;
+    if(stop502||fresh())return;
     var bs=kp(); if(!bs)return;
-    blanked=true;
-    if(bs.t)bs.t.textContent='\u2014';
-    if(bs.m)bs.m.textContent='\u2014';
+    if(bs.t&&bs.t.textContent!=='\u2014')bs.t.textContent='\u2014';
+    if(bs.m&&bs.m.textContent!=='\u2014')bs.m.textContent='\u2014';
   }
+  setTimeout(function(){stop502=true},12000);
   function paint(){
+    if(!fresh())return false;
     var bs=kp(); if(!bs)return false;
     var c=rd(); if(!c)return false;
     if(c.at&&(Date.now()-c.at)>12*3600*1000)return false;
