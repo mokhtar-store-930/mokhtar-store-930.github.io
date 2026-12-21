@@ -2695,8 +2695,8 @@ var OVI=(function(){
   +card('neg','users','ديون العملاء',r.customer_debt)+card('','truck','مستحق للموردين',r.supplier_debt)
   +'<div class="c" style="grid-column:1/-1"><div class="t"><i>'+ic('pack',17)+'</i>قيمة المخزون بالتكلفة</div><div class="v">'+m(r.stock_value)+'</div></div></div>'
   +'<div class="ovs"><span><b>'+n(r.new_orders)+'</b>طلبات جديدة</span><span><b>'+n(r.waiting_orders)+'</b>لم تسلم</span><span class="'+(Number(r.low_stock)>0?'w':'')+'"><b>'+n(r.low_stock)+'</b>أصناف ناقصة</span></div>'
-  +'<div class="box"><h2 style="margin:0 0 6px">مبيعات آخر 7 أيام <small class="mut" style="font-size:11px;font-weight:400">(إجمالي قبل المرتجعات)</small></h2><div class="ovc">'+bars+'</div></div>'
-  +'<div class="ovqa"><button class="btn" data-a="xnewgo">فاتورة بيع</button><button class="btn ghost" data-a="xnewbgo">فاتورة شراء</button></div></div>'
+  +'<div class="box dashwide"><h2 style="margin:0 0 6px">مبيعات آخر 7 أيام <small class="mut" style="font-size:11px;font-weight:400">(إجمالي قبل المرتجعات)</small></h2><div class="ovc">'+bars+'</div></div>'+((function(){try{var _dc=(ST.custs||[]).filter(function(c){return Number(c.balance)>0}).sort(function(a,b){return Number(b.balance)-Number(a.balance)}).slice(0,5);if(!_dc.length)return '';return '<div class="box dashwide"><b>أعلى مديونيات</b>'+_dc.map(function(c){return '<div class="row" style="margin-top:8px"><span class="sp">'+esc(c.name)+'</span><b style="color:#c0262d">'+n(c.balance)+' ج</b></div>'}).join('')+'</div>'}catch(e){return ''}})())
+  +'</div>'
  }catch(e){return s}}})();
 (function(){var r0=render;render=function(){r0();try{
  var app=document.querySelector('.app');if(!app)return;
