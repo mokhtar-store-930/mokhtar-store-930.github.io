@@ -33,7 +33,7 @@
 (function(){
   if(window.__F498)return; window.__F498=1;
   var CACHE=/\/rest\/v1\/(sales|buys|returns|payments|expenses|orders|profiles|warehouses|user_warehouses|units|app_flags|settings_public)\b/;
-  var HOLD=/product_units|\/rest\/v1\/units|\/rest\/v1\/app_flags|invoice_designs|payment_requests|pos_unit_barcodes|product_stock|banners|offers|faq|shifts|stock_counts|product_price_eff|customer_profiles|catalog_staff80/;
+  var HOLD=/product_units|\/rest\/v1\/units|\/rest\/v1\/app_flags|invoice_designs|payment_requests|pos_unit_barcodes|product_stock|banners|offers|faq|shifts|stock_counts|product_price_eff|customer_profiles|catalog_staff80|rpc\/report80|rpc\/report_items_period|supplier_balances|customer_balances|\/rest\/v1\/(sales|buys|returns|payments|expenses)\b/;
   var MAXAGE=15*60*1000, MAXB=400000;
   var released=false, held=[];
   function rel(){
@@ -555,7 +555,7 @@ function tr(m){m=String(m||'');if(/invalid_grant|invalid login credentials/i.tes
 function saveSess(s){ST.sess=s;if(s)store.set('mk_asess',JSON.stringify(s));else store.del('mk_asess')}
 function toast(t){var d=document.createElement('div');d.className='toast';d.textContent=t;try{(document.body||$('.app')).appendChild(d)}catch(e){$('.app').appendChild(d)}setTimeout(function(){try{d.remove()}catch(e){}},2600)}
 function rpc(f,b){if(f==='report80'&&b&&b.p_from&&b.p_to&&String(b.p_from)>String(b.p_to)){try{RR.rng='التاريخ «من» بعد التاريخ «إلى» — عدّل المدى الأول عشان يظهر التقرير.';RR.error80=''}catch(e){}return Promise.reject(new Error('التاريخ «من» بعد التاريخ «إلى» — عدّل المدى الأول عشان يظهر التقرير.'))}if(/^(post_(sale|return|purchase)|edit_(sale|purchase))$/.test(f))b={p:b};return api('/rest/v1/rpc/'+f,{method:'POST',body:b||{}})}
-function loadRole0(){return api('/rest/v1/profiles?select=*&id=eq.'+ST.sess.user.id).then(function(r){ST.prof=r&&r[0]||null;ST.role=ST.prof?ST.prof.role:null;ST.needProf=!(r&&r[0])&&!!ST.sess})}
+function loadRole0(){return api('/rest/v1/profiles?select=*&id=eq.'+ST.sess.user.id).then(function(r){ST.prof=r&&r[0]||null;ST.role=ST.prof?ST.prof.role:null;ST.needProf=!(r&&r[0])&&!!ST.sess;try{if(ST.role)localStorage.setItem('ov_role',ST.role)}catch(e){}})}
 function loadAll(){var p=[];function M(n){try{window.T253&&window.T253(n)}catch(e){}}
  M('loadAll:start');
  if(!window.__LIGHT&&(ST.role==='rep'||has('orders'))){M('loadAll:orders:in');p.push(api('/rest/v1/orders?select=id,created_at,updated_at,name,phone,addr,pay,status,rep_id,items,total,invoice_no,note,customer_id,discount,problem,wh_received_at,delivery_slot,pay_method,pay_to,pay_proof,pay_confirmed,collected,delivery_fee,warehouse_id&order=created_at.desc&limit=1000').then(function(r){M('loadAll:orders:out');ST.orders=r||[];ST.ordersReady=true;M('loadAll:orders:done')}))}
@@ -15877,10 +15877,10 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
 <script id="fix502guard">
 (function(){
   if(window.__G502)return; window.__G502=1;
-  var K='mk_home495';
+  var K='ov_home_snap';
   function pad(x){return ('0'+x).slice(-2)}
   function ds(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
-  function rd(){try{var s=localStorage.getItem(K);return s?JSON.parse(s):null}catch(e){return null}}
+  function rd(){try{var s=localStorage.getItem(K);if(!s)s=localStorage.getItem('mk_home495');return s?JSON.parse(s):null}catch(e){return null}}
   function wr(o){try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}}
   function fmt(v){try{return (typeof n==='function'?n(Number(v||0)):Number(v||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}))+'\u0020\u062c'}catch(e){return String(v)}}
   function kp(){
@@ -15913,7 +15913,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   }
   function good(v){return v!=null&&isFinite(Number(v))&&Number(v)>0}
   var blanked=false;
-  function fresh(){try{var c=rd();return !!(c&&good(c.m)&&good(c.t)&&c.at&&(Date.now()-c.at)<120000)}catch(e){return false}}
+  function fresh(){try{var c=rd();return !!(c&&good(c.m)&&good(c.t)&&c.at&&(Date.now()-c.at)<600000)}catch(e){return false}}
   function note(on){
     try{
       var ex=document.getElementById('mkupd502');
@@ -16038,7 +16038,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
         try{window.__REL498&&window.__REL498()}catch(e){}
         try{if(typeof render==='function')render()}catch(e){}
       }
-    },9000);
+    },3000);
   }catch(e){}
 })();
 
@@ -16171,5 +16171,18 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     window.api=W;
     try{api=W;}catch(e){}
   }catch(e){}
+})();
+</script>
+
+<script>
+/* v533: release boot HOLD when the role is known; paint from saved role first */
+(function(){
+  try{if(typeof window.loadRole==="function"&&!window.loadRole.__rel533){var o=window.loadRole;
+    var W=function(){return o.apply(this,arguments).then(function(v){try{window.__REL498&&window.__REL498()}catch(e){};try{if(typeof render==="function")render()}catch(e){};return v})};
+    W.__rel533=1;window.loadRole=W;try{loadRole=W}catch(e){}}}catch(e){}
+  try{if(typeof ST!=="undefined"&&ST&&ST.sess&&!ST.role){var r0=null;try{r0=localStorage.getItem("ov_role")}catch(e){}
+    if(r0){ST.role=r0;try{if(typeof render==="function")render()}catch(e){}}}}catch(e){}
+  setTimeout(function(){try{if(typeof ST!=="undefined"&&ST&&ST.role){try{window.__REL498&&window.__REL498()}catch(e){}
+    try{if(typeof render==="function")render()}catch(e){}}}catch(e){}},1200);
 })();
 </script>
