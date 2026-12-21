@@ -16186,3 +16186,22 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     try{if(typeof render==="function")render()}catch(e){}}}catch(e){}},1200);
 })();
 </script>
+
+<script>
+/* v537: cosmetic skeleton while the role loads (no data, no nav) */
+(function(){try{
+  var known=false;try{known=(typeof ST!=="undefined"&&ST&&ST.role)}catch(e){}
+  if(known)return; if(document.getElementById("ov_skel537"))return;
+  var d=document.createElement("div"); d.id="ov_skel537";
+  d.style.cssText="position:fixed;inset:0;z-index:2147483000;background:#f4f6fb;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px";
+  var card="<div style=\"height:64px;border-radius:12px;background:#e6eaf5\"></div>";
+  d.innerHTML="<div style=\"font-size:26px;font-weight:800;color:#1e2380\">\u0627\u0648\u0631\u0641\u0643\u0633</div>"+
+    "<div style=\"font-size:13px;color:#6b7280\">\u062c\u0627\u0631\u064a \u0627\u0644\u062a\u062d\u0645\u064a\u0644\u2026</div>"+
+    "<div style=\"display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));gap:10px;margin-top:8px\">"+card+card+card+card+"</div>";
+  (document.body||document.documentElement).appendChild(d);
+  var t0=Date.now();
+  var iv=setInterval(function(){var ok=false;try{ok=(typeof ST!=="undefined"&&ST&&ST.role)}catch(e){}
+    var lg=false;try{lg=!!document.querySelector("input[type=password]")}catch(e){}
+    if(ok||lg||Date.now()-t0>5000){clearInterval(iv);try{d.parentNode.removeChild(d)}catch(e){}}},120);
+}catch(e){}})();
+</script>
