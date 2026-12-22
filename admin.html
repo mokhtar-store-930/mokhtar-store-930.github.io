@@ -2582,12 +2582,38 @@ function statusBox80(text,err){return '<div class="box '+(err?'err':'mut')+'">'+
 var AG80={data:{},busy:{},errors:{}};
 function reportKey80(section,from,to){return section+'|'+(from||'')+'|'+(to||'')}
 function fetchReport80(section,from,to){var key=reportKey80(section,from,to);if(AG80.busy[key])return AG80.busy[key];AG80.errors[key]='';var _att=function(i){return rpc('report80',{p_section:section,p_from:from||null,p_to:to||null}).then(function(r){if(!r||r.complete!==true)throw Error('incomplete_data80');AG80.data[key]=r;if(AG80.stale)delete AG80.stale[key];return r}).catch(function(e){if(i<2){return new Promise(function(res){setTimeout(res,i===0?1500:3000)}).then(function(){return _att(i+1)})}if(AG80.stale)delete AG80.stale[key];AG80.errors[key]=tr(e.message);throw e})};return AG80.busy[key]=_att(0).finally(function(){delete AG80.busy[key];render()})}
-function can80(){try{return typeof can53==='function'&&!!can53('reports.ov')}catch(e){return false}} function needReport80(section,from,to){if(!can80())return null;var key=reportKey80(section,from,to);if(!AG80.busy[key]&&!AG80.errors[key]&&(!AG80.data[key]||(AG80.stale&&AG80.stale[key])))fetchReport80(section,from,to).catch(function(){});return AG80.data[key]}
+function can80(){try{return typeof can53==='function'&&!!can53('reports.ov')}catch(e){return false}}
+function needReport80(section,from,to){if(!can80())return null;var key=reportKey80(section,from,to);
+ if(AG80.data[key]&&!(AG80.stale&&AG80.stale[key]))return AG80.data[key];
+ if(AG80.busy[key])return AG80.data[key]||null;
+ AG80.try80=AG80.try80||{};
+ var _now=Date.now();
+ if(!AG80.try80[key]||_now-AG80.try80[key]>20000){AG80.try80[key]=_now;AG80.errors[key]='';fetchReport80(section,from,to).catch(function(){})}
+ return AG80.data[key]}
 function missing80(section,from,to){if(!can80())return '';var key=reportKey80(section,from,to);var _e=AG80.errors[key]||'';if(/not_allowed|no data|permission denied/i.test(_e))return statusBox80('لسه مفيش بيانات في الفترة دي. أول ما تتسجل فواتير هتظهر هنا.',false);return statusBox80(_e?'تعذر تأكيد اكتمال التقرير: '+_e+' . اضغط تحديث وأعد المحاولة.':'جاري حساب كل حركات الفترة من القاعدة…',!!_e)}
 function kv80(label,value){return '<div class="row" style="padding:7px 0"><span class="sp">'+esc(label)+'</span><b>'+n(value)+' ج</b></div>'}
 var flowBefore80=cashFlow;cashFlow=function(p){var range=perRange(p),r=AG80.data[reportKey80('flow',range[0],range[1])];return r||flowBefore80(p)};
 vProfit=function(){var range=perRange(X.per),r=needReport80('flow',range[0],range[1]);return '<div class="page"><div class="box"><h2>الأرباح</h2>'+pchips('per',X.per)+(r?'<div class="mut">كل حركات الفترة، مع خصم تكلفة البضاعة المرتجعة</div>'+kv80('صافي المبيعات',r.rev)+kv80('تكلفة البضاعة بعد المرتجعات',r.cogs)+kv80('المصروفات',r.exp)+kv80('صافي الربح',r.profit):missing80('flow',range[0],range[1]))+'</div></div>'};
-var vHomeBefore80=vHome;vHome=function(){if(!can80())return vHomeBefore80();var today=dsr(new Date()),from=today.slice(0,7)+'-01',r=needReport80('home',from,today),d=needReport80('home',today,today);if(!r||!d){var _h91=vHomeBefore80();try{_h91+='<div class="box mut" style="font-size:12px">جاري تحديث الأرقام من القاعدة…</div>'}catch(e){}return _h91}return '<div class="page"><h2>الرئيسية</h2><div class="box"><div class="mut">إجماليات كاملة من القاعدة</div>'+kv80('صافي مبيعات اليوم',d.rev)+kv80('صافي مبيعات الشهر',r.rev)+kv80('صافي ربح الشهر',r.profit)+kv80('ديون العملاء',r.customer_debt)+kv80('مستحق للموردين',r.supplier_debt)+kv80('قيمة المخزون بالتكلفة',r.stock_value)+'</div><div class="box">طلبات جديدة: '+n(r.new_orders)+' • لم تسلم: '+n(r.waiting_orders)+'<br>أصناف ناقصة: '+n(r.low_stock)+'</div><div class="box"><h2>مبيعات آخر 7 أيام</h2>'+(r.days||[]).map(function(x){return kv80(x.d,x.total)}).join('')+'</div><div class="box"><button class="btn" data-a="xnewgo">فاتورة بيع</button><button class="btn ghost" data-a="xnewbgo">فاتورة شراء</button></div></div>'};
+var vHomeBefore80=vHome;
+function dash80(label){return '<div class="row" style="padding:7px 0"><span class="sp">'+esc(label)+'</span><b class="mut">—</b></div>'}
+vHome=function(){if(!can80())return vHomeBefore80();
+ var today=dsr(new Date()),from=today.slice(0,7)+'-01';
+ var r=needReport80('home',from,today),d=needReport80('home',today,today);
+ if(!r&&!d){var _h91=vHomeBefore80();try{_h91+='<div class="box mut" style="font-size:12px">جاري تحديث الأرقام من القاعدة…</div>'}catch(e){}return _h91}
+ var R=r||{},D=d||{};
+ var _drev=(d&&d.rev!=null)?d.rev:(r?(function(){var l=(R.days||[]).filter(function(x){return String(x.d).slice(0,10)===today})[0];return l?Number(l.total):0})():null);
+ function cell(l,v,ok){return (ok&&v!=null)?kv80(l,v):dash80(l)}
+ return '<div class="page"><h2>الرئيسية</h2><div class="box"><div class="mut">إجماليات كاملة من القاعدة</div>'
+ +cell('صافي مبيعات اليوم',_drev,(!!d||!!r))
+ +cell('صافي مبيعات الشهر',R.rev,!!r)
+ +cell('صافي ربح الشهر',R.profit,!!r)
+ +cell('ديون العملاء',R.customer_debt,!!r)
+ +cell('مستحق للموردين',R.supplier_debt,!!r)
+ +cell('قيمة المخزون بالتكلفة',R.stock_value,!!r)
+ +'</div><div class="box">طلبات جديدة: '+(r?n(R.new_orders):'—')+' • لم تسلم: '+(r?n(R.waiting_orders):'—')+'<br>أصناف ناقصة: '+(r?n(R.low_stock):'—')+'</div>'
+ +'<div class="box"><h2>مبيعات آخر 7 أيام</h2>'+(r?(R.days||[]).map(function(x){return kv80(x.d,x.total)}).join(''):'<div class="mut">—</div>')+'</div>'
+ +'<div class="box"><button class="btn" data-a="xnewgo">فاتورة بيع</button><button class="btn ghost" data-a="xnewbgo">فاتورة شراء</button></div></div>'
+};
 vSum=function(){var t=dsr(new Date()),r=needReport80('summary',t,t);return '<div class="page"><h2>ملخص التطبيق</h2>'+(r?'<div class="box"><div class="mut">كامل من القاعدة</div>'+kv80('مبيعات اليوم أونلاين',r.online)+kv80('مبيعات اليوم من المحل',r.shop)+kv80('الإجمالي قبل المرتجعات',r.gross_sales)+kv80('الصافي بعد المرتجعات',r.rev)+'<div>عدد فواتير اليوم: '+n(r.count)+'<br>طلبات اليوم: '+n(r.orders_today)+'</div></div>':missing80('summary',t,t))+'</div>'};
 var loadBefore80=loadAll;loadAll=function(){AG80.errors={};COMPLETE80={};INVT80.s=null;INVT80.b=null;INVT80.err={};return loadBefore80.apply(this,arguments)};
 var oldRpt80=vRpt;vRpt=function(){var sub=RR.sub;if(RR.rng)return '<div class="page"><h2>التقارير</h2>'+rrHead(true)+'<div class="empty">عدّل التاريخ وبعدها اضغط تحديث.</div></div>';if(sub==='sup'&&!COMPLETE80.supplier_balances)return '<div class="page"><h2>التقارير</h2>'+rrHead(true)+statusBox80('أرصدة الموردين لم تكتمل. اضغط تحديث قبل اعتماد الإجمالي.',true)+'</div>';if((sub==='debt'&&!COMPLETE80.customer_balances)||(['inv','items'].indexOf(sub)>=0&&!COMPLETE80.products))return '<div class="page"><h2>التقارير</h2>'+rrHead(false)+statusBox80('بيانات التقرير لم تكتمل. اضغط تحديث قبل اعتماد الإجمالي.',true)+'</div>';if(sub==='ov')return '<div class="page"><h2>التقارير</h2>'+rrHead(false)+'</div>'+vProfit();if(['debt','inv','items','card'].indexOf(sub)<0&&RR.error80)return '<div class="page"><h2>التقارير</h2>'+rrHead(true)+statusBox80((/jwt|expired|invalid claim|401|PGRST30|JWS|session|refresh/i.test(String(RR.error80))?'انتهت جلستك — سجّل الدخول من جديد.':'التقرير غير مكتمل: '+RR.error80),true)+'</div>';return oldRpt80()};
