@@ -10560,12 +10560,16 @@ function _mkRes13(x){
  var last=0,busy=false;
  function merge(force){
   var now=Date.now();
-  if(busy||(!force&&now-last<4000))return;
+  if(busy||(!force&&now-last<30000))return;
   var A95=window.__MK&&window.__MK.api;if(typeof A95!=='function')return;
   busy=true;last=now;
+  /* v574: products are already in ST.prods from boot — do not re-pull 5,000 rows on every merge,
+     and read product_units through the plain REST path (the catalog_staff80 detour is what fails for non-admin). */
+  var _raw=(typeof window.apiBefore80==='function')?window.apiBefore80:A95;
+  var _pr0=((window.ST&&ST.prods)||[]);
   Promise.all([
-   A95('/rest/v1/product_units?select=unit&limit=5000').catch(function(){window.__LOADERR='وحدات الأصناف مش متاحة — أرصدة المخزون ناقصة';return []}),
-   A95('/rest/v1/products?select=*&limit=5000').catch(function(){window.__LOADERR='أسعار الأصناف مش متاحة — أسعار الوحدات ناقصة';return []})
+   _raw('/rest/v1/product_units?select=unit&limit=5000').catch(function(e){window.__LOADERR='وحدات الأصناف مش متاحة — '+String((e&&e.message)||e||'')+' — أرصدة المخزون ناقصة';return []}),
+   (_pr0.length?Promise.resolve(_pr0):A95('/rest/v1/products?select=*&limit=5000').catch(function(e){window.__LOADERR='أسعار الأصناف مش متاحة — '+String((e&&e.message)||e||'')+' — أسعار الوحدات ناقصة';return []}))
   ]).then(function(res){
    var pu=res[0]||[],pr=res[1]||[],add={};
    pu.forEach(function(r){var k=String((r&&r.unit)||'');if(k)add[k]=(add[k]||0)+1});
