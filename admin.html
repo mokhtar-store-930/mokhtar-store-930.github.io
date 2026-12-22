@@ -11358,8 +11358,14 @@ function _mkRes13(x){
   function isCnt92(t){return !!(t&&t.getAttribute&&String(t.getAttribute('data-ch')||'').indexOf('cntu:')===0)}
   document.addEventListener('click',function(ev){if(isCnt92(ev.target)){try{window.__C92T=Date.now()}catch(e){}}else{try{window.__C92U=Date.now()}catch(e){}}},true);
   document.addEventListener('focusin',function(ev){if(isCnt92(ev.target)){try{window.__C92T=Date.now()}catch(e){}}},true);
-  var t=null;
-  function kick(){clearTimeout(t);t=setTimeout(scan,50)}
+  /* v578: scan() writes rows (innerHTML) which mutated the body and re-fired this observer,
+     so the observer kept re-arming scan forever — the count-screen shake.
+     Ignore any mutation that lands right after our own scan, and rate-limit the rest. */
+  var t=null,_lastScan=0;
+  function kick(){
+   if(Date.now()-_lastScan<500)return;
+   clearTimeout(t);t=setTimeout(function(){_lastScan=Date.now();scan()},250);
+  }
   try{new MutationObserver(kick).observe(document.body,{childList:true,subtree:true})}catch(e){}
   function onCntEv(ev){
    var el=ev.target;if(!el||!el.getAttribute)return;
