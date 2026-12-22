@@ -5097,7 +5097,7 @@ window.__WHT.search=function(v){T.q=v;paint();var i=document.getElementById('tr_
   return h?h.name:'—';
  };
  setInterval(function(){var wh=(window.__WH||{}).id;if(wh&&C.wh!==wh)load()},1500);
- setTimeout(load,3000);
+ setTimeout(load,200); /* v567: start the warehouse stock map first so the count screen never waits in the boot queue */
 })();
 </script>
 <script>
