@@ -16134,7 +16134,19 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     }catch(e){}
     return null;
   }
-  function good(v){return v!=null&&isFinite(Number(v))&&Number(v)>0}
+  function good(v){return v!=null&&isFinite(Number(v))&&Number(v)>=0}
+  /* v573: when the live report80 payload is already in memory, the snapshot guard must not
+     touch the two cards. Today's net sales is a real 0, and the old >0 test made the guard
+     treat the payload as missing and blank BOTH cards, month included. */
+  function live502(){
+    try{
+      if(typeof AG80==='undefined'||!AG80||!AG80.data)return false;
+      var td=ds(new Date()),mf=td.slice(0,7)+'-01';
+      var k=(typeof reportKey80==='function')?reportKey80('home',mf,td):('home|'+mf+'|'+td);
+      var a=AG80.data[k];
+      return !!(a&&a.rev!=null&&isFinite(Number(a.rev)));
+    }catch(e){return false}
+  }
   var blanked=false;
   function fresh(){try{var c=rd();return !!(c&&good(c.m)&&good(c.t)&&c.at&&(Date.now()-c.at)<600000)}catch(e){return false}}
   function note(on){
@@ -16153,6 +16165,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     }catch(e){}
   }
   function blank(){
+    if(live502()){note(false);return}
     if(fresh()){note(false);return}
     var bs=kp(); if(!bs)return;
     var c0=rd()||{};
@@ -16163,6 +16176,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     note(true);
   }
   function paint(){
+    if(live502()){note(false);return true}
     if(!fresh())return false;
     var bs=kp(); if(!bs)return false;
     var c=rd(); if(!c)return false;
@@ -16185,6 +16199,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
   function fixNow(scope){
     try{
       if(!scope||!scope.querySelectorAll)return;
+      if(live502()){note(false);try{fitCards(scope)}catch(e){};return}
       var c=rd()||{}, fr=fresh();
       var vm=(fr&&c.m!=null&&good(c.m))?fmt(c.m):'\u2014';
       var vt=(fr&&c.t!=null&&good(c.t))?fmt(c.t):'\u2014';
