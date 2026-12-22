@@ -16420,15 +16420,16 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
     try{
       if(!can80())return _old.apply(this,arguments);
       var today=dsr(new Date()), from=today.slice(0,7)+'-01';
-      var r=needReport80('home',from,today);
-      if(!r)return waitHome();
-      var d=needReport80('home',today,today);
-      if(!d)return waitHome();
+      var r=needReport80('home',from,today), d=needReport80('home',today,today);
+      if(!r&&!d)return waitHome();
+      var R=r||{},D=d||{};
+      var _drev=(d&&d.rev!=null)?d.rev:(r?(function(){var _l=(R.days||[]).filter(function(x){return String(x.d).slice(0,10)===today})[0];return _l?Number(_l.total):0})():null);
+      function cw(l,v,ok){return (ok&&v!=null)?kv80(l,v):kvw(l,'\u2014')}
       return '<div class="page"><h2>الرئيسية</h2><div class="box"><div class="mut">إجماليات كاملة من القاعدة</div>'+
-        kv80('صافي مبيعات اليوم',d.rev)+kv80('صافي مبيعات الشهر',r.rev)+kv80('صافي ربح الشهر',r.profit)+
-        kv80('ديون العملاء',r.customer_debt)+kv80('مستحق للموردين',r.supplier_debt)+kv80('قيمة المخزون بالتكلفة',r.stock_value)+
-        '</div><div class="box">طلبات جديدة: '+n(r.new_orders)+' • لم تسلم: '+n(r.waiting_orders)+'<br>أصناف ناقصة: '+n(r.low_stock)+
-        '</div><div class="box"><h2>مبيعات آخر 7 أيام</h2>'+(r.days||[]).map(function(x){return kv80(x.d,x.total)}).join('')+
+        cw('صافي مبيعات اليوم',_drev,(!!d||!!r))+cw('صافي مبيعات الشهر',R.rev,!!r)+cw('صافي ربح الشهر',R.profit,!!r)+
+        cw('ديون العملاء',R.customer_debt,!!r)+cw('مستحق للموردين',R.supplier_debt,!!r)+cw('قيمة المخزون بالتكلفة',R.stock_value,!!r)+
+        '</div><div class="box">طلبات جديدة: '+(r?n(R.new_orders):'\u2014')+' • لم تسلم: '+(r?n(R.waiting_orders):'\u2014')+'<br>أصناف ناقصة: '+(r?n(R.low_stock):'\u2014')+
+        '</div><div class="box"><h2>مبيعات آخر 7 أيام</h2>'+(r?(R.days||[]).map(function(x){return kv80(x.d,x.total)}).join(''):'<div class="mut">\u2014</div>')+
         '</div><div class="box"><button class="btn" data-a="xnewgo">فاتورة بيع</button><button class="btn ghost" data-a="xnewbgo">فاتورة شراء</button></div></div>';
     }catch(e){return _old.apply(this,arguments)}
   };
