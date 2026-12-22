@@ -1155,7 +1155,7 @@ function msChips(){return '<div class="chips" style="padding:0 0 8px">'+[['tr','
 function arD98(x){try{var d=new Date(String(x||'')+'T00:00:00');if(isNaN(d.getTime()))return String(x||'—');return d.toLocaleDateString('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'numeric',month:'numeric',year:'numeric'})}catch(e){return String(x||'—')}}
 function dateRow(pre,o){return '<div class="box"><div class="row" style="gap:8px"><div class="sp"><div class="mut" style="font-size:11px">من</div><input type="date" data-ch="'+pre+'f:" value="'+o.from+'"></div><div class="sp"><div class="mut" style="font-size:11px">إلى</div><input type="date" data-ch="'+pre+'t:" value="'+o.to+'"></div></div><div class="mut" style="font-size:11px;margin-top:6px;text-align:center">الفترة: من '+esc(arD98(o.from))+' إلى '+esc(arD98(o.to))+'</div></div>'}
 function loadCust(){try{window.__MKCU=loadCust}catch(e){}X.cu.err='';return rpc('admin_rep_custody',{}).then(function(r){X.cu.loaded=true;X.cu.reps=(r&&r.reps)||[];var _c76=(r&&r.collections)||[],_rp77=(r&&r.reps)||[],_keep77=[],_un77=0,_unrows77=[];(function(){var by={};_c76.forEach(function(c){if(!c){_un77++;return}var k=(c.rep_id==null||String(c.rep_id)==='')?'':String(c.rep_id);if(!k){_un77++;return}(by[k]=by[k]||[]).push(c)});Object.keys(by).forEach(function(k){var rows=by[k].slice(),rp=(_rp77.filter(function(x){return String(x.id)===k})[0])||{},C=Number(rp.custody||0),used=0;rows.sort(function(a,b){return String((b&&b.d)||'').localeCompare(String((a&&a.d)||''))});rows.forEach(function(c){var fl=null;if(typeof c.in_custody!=='undefined')fl=!!c.in_custody;else if(typeof c.held!=='undefined')fl=!!c.held;else if(typeof c.counted!=='undefined')fl=!!c.counted;if(c.settled||fl===true){_keep77.push(c);return}var amt=Number(c.amount||0);if(C>0&&used+amt<=C+0.01){used+=amt;_keep77.push(c);return}_un77++;_unrows77.push(c)});});})();window.__CUUN76=_un77;window.__CUUNROWS76=_unrows77;X.cu.cols=_keep77;X.cu.hands=(r&&r.handins)||[];render()}).catch(function(e){X.cu.loaded=true;X.cu.reps=[];X.cu.cols=[];X.cu.hands=[];X.cu.err=/admin_rep_custody|schema cache|404/i.test(e.message)?'الحفط مش متاح دلوقتي — جرّب تاني، ولو اتكرر كلّم الدعم.':tr(e.message);render()})}
-function loadTr(){try{window.__MKTRLOAD=loadTr}catch(e){}X.tr.err='';window.__TROPEN().then(function(v){X.tr.ko=+v||0;X.tr.koErr=0;render()}).catch(function(e){X.tr.ko=null;X.tr.koErr=1;window.__LOADERR='رصيد الخزنة الافتتاحي مش متاح ('+String((e&&e.message)||e||'')+')';render()});return window.__TRLED(X.tr.from,X.tr.to,500).then(function(r){X.tr.d=r;render()}).catch(function(e){X.tr.d=null;X.tr.err=tr(String(e&&e.message||e));render()})}
+function loadTr(){try{window.__MKTRLOAD=loadTr}catch(e){}if(window.__TRBUSY)return;window.__TRBUSY=1;X.tr.err='';window.__TROPEN().then(function(v){X.tr.ko=+v||0;X.tr.koErr=0;window.__TRBUSY=0;render()}).catch(function(e){X.tr.ko=null;X.tr.koErr=1;window.__TRBUSY=0;window.__LOADERR='رصيد الخزنة الافتتاحي مش متاح ('+String((e&&e.message)||e||'')+')';render()});return window.__TRLED(X.tr.from,X.tr.to,500).then(function(r){X.tr.d=r;render()}).catch(function(e){X.tr.d=null;X.tr.err=tr(String(e&&e.message||e));render()})}
 function loadEx(){return Promise.all([api('/rest/v1/expense_cats?select=*&order=name'),api('/rest/v1/expenses?select=*&d=gte.'+X.ex.from+'&d=lte.'+X.ex.to+'&order=d.desc,created_at.desc&limit=2000')]).then(function(r){X.ex.cats=r[0]||[];X.ex.rows=r[1]||[];X.ex.loaded=true;render()}).catch(function(e){X.ex.loaded=true;X.ex.err=/expense_cats|schema cache/i.test(e.message)?'الشاشة دي مش متاحة دلوقتي — كلّم الدعم.':tr(e.message);render()})}
 function vMoney(){if(!can53('treasury.view'))return '<div class="page"><h2>الخزنة</h2><div class="empty">الخزنة مش من صلاحيات حسابك.</div></div>';var b='';
  if(X.ms==='tr'){var d=X.tr.d;
@@ -8915,7 +8915,18 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   try{new MutationObserver(_trNote).observe(document.body,{childList:true,subtree:true})}catch(e){}
   setTimeout(_trNote,300);
   window.__TRLED=function(from,to,lim){var o={p_from:from||null,p_to:to||null,p_limit:lim||500};var f=(typeof rpcB==='function')?rpcB:null;if(!f)return ledger(o);return f('treasury_ledger',o).catch(function(){return ledger(o)})};
-  window.__TROPEN=function(){var f=(typeof rpcB==='function')?rpcB:null;if(!f)return build().then(function(C){return openSum(C)});return f('treasury_ledger',{p_from:null,p_to:null,p_limit:1}).then(function(r){return Number((r&&r.ob_sum)||0)}).catch(function(){return build().then(function(C){return openSum(C)})})};
+  /* v577: the opening balance is a constant between writes — memoise it and dedupe the in-flight call
+   so a render cannot start another treasury_ledger round. */
+  var __TRO={v:null,at:0,busy:null};
+  window.__TROPEN=function(){
+   var _now=Date.now();
+   if(__TRO.v!==null&&_now-__TRO.at<60000)return Promise.resolve(__TRO.v);
+   if(__TRO.busy)return __TRO.busy;
+   var f=(typeof rpcB==='function')?rpcB:null;
+   var p=(!f)?build().then(function(C){return openSum(C)}):f('treasury_ledger',{p_from:null,p_to:null,p_limit:1}).then(function(r){return Number((r&&r.ob_sum)||0)}).catch(function(){return build().then(function(C){return openSum(C)})});
+   __TRO.busy=p.then(function(v){__TRO.v=v;__TRO.at=Date.now();__TRO.busy=null;return v},function(e){__TRO.busy=null;throw e});
+   return __TRO.busy;
+  };
   var rpcB=window.rpc;
   window.rpc=function(name,args){
    try{
