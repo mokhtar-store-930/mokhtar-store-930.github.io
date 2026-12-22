@@ -2173,12 +2173,12 @@ var ACCESS_GROUPS=[["home", "الرئيسية", [["home.view", "الرئيسية
 var DEF53={manager:function(){var a=[];ACCESS_GROUPS.forEach(function(g){if(g[0]!=='admin')g[2].forEach(function(p){a.push(p[0])})});return a},storekeeper:['products.view','products.manage','stock.adjust','stock.count','stock.history'],accountant:['sales.history','treasury.view','expenses.manage','receipts.create','payments.create','custody.manage','statements.view','customers.view','reports.ov','reports.rep','reports.debt','reports.sup','reports.best','reports.slow','reports.cust','reports.inv','reports.items','reports.buy','reports.void','reports.loss','reports.price','reports.card'],orderclerk:['orders.view','orders.manage','customers.view','sales.history'],cashier:['sales.create','products.view','customers.view','shifts.own']};
 function rk53(r){return Object.keys(r||{}).filter(function(k){return k!=='sales.discount'&&k!=='sales.credit'})}
 function rules53(p){var r0=rules53b(p),o2={};Object.keys(r0).forEach(function(k){o2[k]=r0[k]});['reports.buy','reports.void','reports.loss','reports.price'].forEach(function(k){o2[k]=false});return o2}
-function rules53b(p){var r=(p&&p.access_rules)||{};if(!p||rk53(r).length)return r;var d=DEF53[p.role];if(!d)return r;if(typeof d==='function')d=d();var o={};d.forEach(function(k){o[k]=true});['sales.discount','sales.credit'].forEach(function(k){if(k in r)o[k]=r[k]});return o}
+function rules53b(p){var r=(p&&p.access_rules)||{};if(!p)return r;if(rk53(r).length)return r;var pm=(Object.prototype.toString.call(p.perms)==='[object Array]')?p.perms.filter(function(k){return typeof k==='string'&&k}):[];var d=DEF53[p.role];if(typeof d==='function'){try{d=d()}catch(e){d=null}}if(!d&&!pm.length)return r;var o={};(d||[]).forEach(function(k){o[k]=true});pm.forEach(function(k){o[k]=true});['sales.discount','sales.credit'].forEach(function(k){if(k in r)o[k]=r[k]});return o}
 function isDef53(p){return !!(p&&rk53(p.access_rules).length===0&&DEF53[p.role])}
 function can53(k){k=String(k).split('#')[0];if(String((typeof ST!=='undefined'&&ST.role)||'')==='cashier'&&/^purchases\./.test(k))return false;if(/^sales\./.test(k)&&String((typeof ST!=='undefined'&&ST.role)||'')==='storekeeper')return false;if(String((typeof ST!=='undefined'&&ST.role)||'')==='orderclerk'&&k!=='sales.history'&&(/^sales\./.test(k)||/^purchases\./.test(k)))return false;if(window.__FULL&&(k==='sales.create'||k==='purchases.create'))return true;if((k==='drafts.view'||k==='reports.buy'||k==='reports.void'||k==='reports.loss'||k==='reports.price')&&(ST.role==='admin'||ST.role==='manager'))return true;return ST.role==='admin'||!!(ST.prof&&ST.prof.active!==false&&rules53(ST.prof)[k])}
 function any53(prefix){return ST.role==='admin'||Object.keys(rules53(ST.prof)).some(function(k){return k.indexOf(prefix+'.')===0&&can53(k)})}
 var ACCESS_COARSE={accounts:['sales','treasury','receipts','payments','expenses','custody','statements'],inventory:['purchases','stock','suppliers'],products:['products'],customers:['customers','statements'],orders:['orders'],banners:['banners','offers','coupons']};
-has=function(p){return ST.role==='admin'||(ACCESS_COARSE[p]||[]).some(any53)};
+has=function(p){if(ST.role==='admin')return true;try{if((ACCESS_COARSE[p]||[]).some(any53))return true}catch(e){}try{var pm=(ST.prof&&ST.prof.perms)||[];if(pm.indexOf(p)>=0)return true;var pre=ACCESS_COARSE[p]||[];for(var i=0;i<pm.length;i++){for(var j=0;j<pre.length;j++){if(String(pm[i]).indexOf(pre[j]+'.')===0)return true}}}catch(e){}return false};
 function tree53(e){var r=rules53(e);if(ST.d53&&ST.d53.u===String(e.id)){Object.keys(ST.d53).forEach(function(k){if(k!=='u')r[k]=ST.d53[k]})}try{ST.base53={u:String(e.id),r:Object.assign({},r)}}catch(x){}return '<div class="box" style="border:2px solid #1e2380;margin-top:12px"><h3>صلاحيات المستخدم بالتفصيل</h3><div class="mut">المدير العام وحده يحددها. الصلاحية تسمح ببيانات الوظيفة اللازمة لتشغيلها. صلاحيات التقارير قد تتيح بيانات الفواتير المستخدمة فيها.</div>'+(isDef53(e)?'<div class="mut" style="margin-top:6px;font-weight:bold">دي الصلاحيات الافتراضية للوظيفة ولسه ما اتحفظتش للمستخدم. عدّل اللي تحبه واضغط حفظ الصلاحيات لتثبيتها.</div>':'')+(e.role==='admin'?'<p>مدير النظام عنده كل الصلاحيات. حساب الإدارة لا يمكن تقييده من هنا.</p>':'')+ACCESS_GROUPS.map(function(g){var locked=g[0]==='admin'||e.role==='admin'||['customer','rep'].indexOf(e.role)>=0;return '<details open style="border-bottom:1px solid #ddd;padding:10px 0"><summary style="cursor:pointer;font-weight:bold">'+g[1]+' <small class="mut">('+g[2].filter(function(p){return e.role==='admin'||r[p[0]]}).length+'/'+g[2].length+')</small></summary>'+g[2].map(function(p){return '<label style="display:flex;gap:9px;align-items:center;padding:9px 0"><input class="access53" type="checkbox" value="'+p[0]+'" style="width:auto" onchange="__MK_A.acct53(this)" '+((e.role==='admin'||r[p[0]])?'checked ':'')+(locked?'disabled ':'')+'>'+p[1]+'</label>'}).join('')+(g[0]==='admin'?'<div class="mut">إدارة الحسابات والأكواد والإعدادات والأمان للمدير العام فقط.</div>':'')+'</details>'}).join('')+(['rep','customer'].indexOf(e.role)>=0?'<p class="mut">حساب العميل والمندوب يحتفظ بوظائفه الخاصة. هذه الصلاحيات تخص الأدوار الإدارية فقط؛ غيّر الوظيفة أولاً لتفعيلها.</p>':'')+(ST.msg53?'<div class="box" style="border-color:#15803d;color:#15803d;font-weight:700;font-size:12.5px">'+esc(ST.msg53)+'</div>':'')+(ST.err53?'<div class="err">'+esc(ST.err53)+'</div>':'')+'<button class="btn" style="margin-top:12px" data-a="accesssave53" '+(ST.busy?'disabled':'')+'>حفظ الصلاحيات فقط</button></div>'}
 function upd53(){try{Array.prototype.forEach.call(document.querySelectorAll('details'),function(d){var cbs=d.querySelectorAll('.access53');if(!cbs.length)return;var on=0;Array.prototype.forEach.call(cbs,function(c){if(c.checked)on++});var sm=d.querySelector('summary small');if(sm)sm.textContent='('+on+'/'+cbs.length+')'})}catch(e){}}
 function busy53(on){try{var b=document.querySelector('[data-a="accesssave53"]');if(b){b.disabled=!!on;b.textContent=on?'جاري الحفظ…':'حفظ الصلاحيات فقط'}}catch(e){}}
@@ -10632,7 +10632,8 @@ function _mkRes13(x){
   var _rr=window.__MK.render;
   if(typeof _rr==='function')window.__MK.render=function(){var r=_rr.apply(this,arguments);try{if(document.querySelector('[data-a="unflag95"]'))merge(false)}catch(e){}return r};
  }catch(e){}
- setTimeout(function(){merge(true)},2600);
+ /* v579: only fetch the unit-usage map when the units screen is actually open (it used to run at boot on every screen) */
+ setTimeout(function(){try{if(document.querySelector('[data-a="unflag95"]'))merge(true)}catch(e){}},2600);
 }catch(e){}})();
 </script>
 <script>
@@ -17171,4 +17172,19 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
  }catch(e){}
 })();
 
+</script>
+<script>
+/* v579: warm the budget calculation right after an admin/manager signs in, so the first open is
+   not a cold ~6 s call. Same range, same function, no numbers touched. */
+(function(){try{
+  setTimeout(function(){
+    try{
+      var c=window.__CAN53;
+      if(typeof window.rpc!=='function')return;
+      if(typeof c==='function'&&!c('treasury.view'))return;
+      var t=dsr(new Date());
+      window.rpc('budget_period',{p_from:t.slice(0,7)+'-01',p_to:t}).catch(function(){});
+    }catch(e){}
+  },4000);
+}catch(e){}})();
 </script>
