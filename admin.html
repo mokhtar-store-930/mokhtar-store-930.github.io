@@ -8837,23 +8837,33 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
    out.sort(function(p,q){return (p.t-q.t)||String(p.d).localeCompare(String(q.d))});
    return out;
   }
+  /* v575: the treasury screen re-asked treasury_ledger on every render — 17 calls per open,
+     each a full history scan. Memoise per (from,to,limit) and dedupe the in-flight call. */
+  var __LGC={},__LGB={};
   function ledger(args){
     args=args||{};
     var f0=args.p_from?String(args.p_from).slice(0,10):'';
     var t0=args.p_to?String(args.p_to).slice(0,10):ds3(new Date());
     var l0=Number(args.p_limit||500)||500;
+    var _k=f0+'|'+t0+'|'+l0;
+    if(__LGC[_k])return Promise.resolve(__LGC[_k]);
+    if(__LGB[_k])return __LGB[_k];
     var rp=(typeof window.rpc==='function')?window.rpc:null;
     if(!rp)return ledgerOld(args);
-    return rp('treasury_ledger',{p_from:f0||null,p_to:t0,p_limit:l0}).then(function(j){
+    var _p=rp('treasury_ledger',{p_from:f0||null,p_to:t0,p_limit:l0}).then(function(j){
       if(!j||j.closing==null)throw new Error('no_ledger');
-      return {balance_all:Number(j.balance_all||0),opening:Number(j.opening||0),
+      var _res={balance_all:Number(j.balance_all||0),opening:Number(j.opening||0),
               total_in:Number(j.total_in||0),total_out:Number(j.total_out||0),
               closing:Number(j.closing||0),rows:j.rows||[],from:f0,to:t0,limit:l0,
               obN:Number(j.obN||0),obD:j.obD||''};
+      __LGC[_k]=_res;delete __LGB[_k];return _res;
     }).catch(function(e){
+      delete __LGB[_k];
       try{window.__LOADERR='\u0643\u0634\u0641 \u0627\u0644\u062e\u0632\u064a\u0646\u0629: \u062a\u0639\u0630\u0651\u0631 \u0627\u0644\u062a\u062c\u0645\u064a\u0639 \u0645\u0646 \u0627\u0644\u0633\u064a\u0631\u0641\u0631 \u2014 '+String((e&&e.message)||e)}catch(x){}
       return ledgerOld(args);
     });
+    __LGB[_k]=_p;
+    return _p;
   }
   function ledgerOld(args){
    args=args||{};
@@ -10568,8 +10578,8 @@ function _mkRes13(x){
   var _raw=(typeof window.apiBefore80==='function')?window.apiBefore80:A95;
   var _pr0=((window.ST&&ST.prods)||[]);
   Promise.all([
-   _raw('/rest/v1/product_units?select=unit&limit=5000').catch(function(e){window.__LOADERR='وحدات الأصناف مش متاحة — '+String((e&&e.message)||e||'')+' — أرصدة المخزون ناقصة';return []}),
-   (_pr0.length?Promise.resolve(_pr0):A95('/rest/v1/products?select=*&limit=5000').catch(function(e){window.__LOADERR='أسعار الأصناف مش متاحة — '+String((e&&e.message)||e||'')+' — أسعار الوحدات ناقصة';return []}))
+   A95('/rest/v1/product_units?select=unit&limit=4999').catch(function(e){window.__LOADERR='وحدات الأصناف مش متاحة — '+String((e&&e.message)||e||'')+' — أرصدة المخزون ناقصة';return []}),
+   (_pr0.length?Promise.resolve(_pr0):A95('/rest/v1/products?select=*&limit=4999').catch(function(e){window.__LOADERR='أسعار الأصناف مش متاحة — '+String((e&&e.message)||e||'')+' — أسعار الوحدات ناقصة';return []}))
   ]).then(function(res){
    var pu=res[0]||[],pr=res[1]||[],add={};
    pu.forEach(function(r){var k=String((r&&r.unit)||'');if(k)add[k]=(add[k]||0)+1});
@@ -16720,6 +16730,8 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
       if(h.length<400){dbg('short');return} if(h.length>MAX){dbg('big');return}
       if(LAST[k]===h){dbg('same');return}
       if(PREV[k]!==h){PREV[k]=h;dbg('wait');return}
+      /* v575: do not re-stamp an unchanged snapshot — a new `at` made paint() swap the whole page again */
+      try{var _old=localStorage.getItem(k);if(_old){var _oo=null;try{_oo=JSON.parse(_old)}catch(e0){};if(_oo&&_oo.h===h){LAST[k]=h;dbg('same');return}}}catch(e1){}
       try{localStorage.setItem(k,JSON.stringify({h:h,at:Date.now()}))}
       catch(e1){
         try{
