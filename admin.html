@@ -865,12 +865,27 @@ function vHome(){try{window.T253&&window.T253('vHome')}catch(e){}var t=cashFlow(
  var mOK=false,tOK=false,mRev=null,tRev=null,mProf=null;
  try{
   var _td0=dsr(new Date()),_mf0=_td0.slice(0,7)+'-01';
-  var _rh0=AG80.data[reportKey80('home',_mf0,_td0)];
-  var _dh0=AG80.data[reportKey80('home',_td0,_td0)];
+  var _hk0=reportKey80('home',_mf0,_td0),_dk0=reportKey80('home',_td0,_td0);
+  /* v572: the two home cards no longer wait for can80(). The report80 RPC enforces access
+     on the server, so calling it directly is safe. One attempt per key per 20s and never
+     after a recorded error, so this can never become a retry loop. */
+  try{
+   window.__HK572=window.__HK572||{};
+   var _want=[[_hk0,_mf0],[_dk0,_td0]];
+   for(var _i0=0;_i0<_want.length;_i0++){
+    var _k0=_want[_i0][0];
+    if(AG80.data[_k0]||AG80.busy[_k0]||AG80.errors[_k0])continue;
+    var _t0=window.__HK572[_k0]||0;
+    if(Date.now()-_t0<20000)continue;
+    window.__HK572[_k0]=Date.now();
+    try{fetchReport80('home',_want[_i0][1],_td0).catch(function(){})}catch(e){}
+   }
+  }catch(e){}
+  var _rh0=AG80.data[_hk0];
+  var _dh0=AG80.data[_dk0];
   if(_rh0&&_rh0.rev!=null){mOK=true;mRev=_rh0.rev;mProf=_rh0.profit}
-  try{if(can80()){needReport80('home',_mf0,_td0);needReport80('home',_td0,_td0)}}catch(e){}
   if(_dh0&&_dh0.rev!=null){tOK=true;tRev=_dh0.rev}
-  else if(_rh0){var _l0=(_rh0.days||[]).filter(function(x){return String(x.d).slice(0,10)===_td0})[0];tOK=true;tRev=_l0?Number(_l0.total):0}
+  if(!tOK&&_rh0){var _l0=(_rh0.days||[]).filter(function(x){return String(x.d).slice(0,10)===_td0})[0];if(_l0){tOK=true;tRev=Number(_l0.total||0)}}
  }catch(e){}
  function kp(ic,lb,v,cl,go){return '<div class="kpi" style="background:'+cl+'" '+(go?'data-a="xgo" data-v="'+go+'"':'')+'><span class="ki">'+ic+'</span><small>'+lb+'</small><b>'+v+'</b></div>'}
  function tile(ic,lb,go,act){return '<button class="tile" data-a="'+(act||'xgo')+'" data-v="'+go+'"><span>'+ic+'</span>'+lb+'</button>'}
