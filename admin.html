@@ -427,7 +427,33 @@ if(document.body)startObs();else document.addEventListener('DOMContentLoaded',st
  .app.desktop-nav61 .tg{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media screen and (min-width:1600px){.app.desktop-nav61 .tg{grid-template-columns:repeat(8,minmax(0,1fr))}}
-</style><style>.chips{flex-wrap:wrap!important;overflow:visible!important}</style><script>window.__UL=function(u){try{var l=(window.__UN&&window.__UN.list)||[];for(var i=0;i<l.length;i++){if(l[i]&&l[i].code===u&&l[i].name)return l[i].name}if(window._RETU216&&_RETU216.name){var m=_RETU216.name(u);if(m&&m!==u)return m}}catch(e){}return u==='c'?'كرتونة':u==='h'?'لفه':'قطعة'};</script><script>(function(){var FIN=['admin','manager','accountant'];var MG=['admin','manager'];function scrub(){try{var r=(window.__MK_ST||{}).role;if(!r)return;if(FIN.indexOf(r)<0){var bs=document.querySelectorAll('.page > .box');for(var i=0;i<bs.length;i++){var b=bs[i];if(b.textContent&&b.textContent.indexOf('قيمة المخزون بالتكلفة')>=0){b.style.display='none'}}}if(MG.indexOf(r)<0){var d=document.querySelectorAll('[data-a=dupopen]');for(var j=0;j<d.length;j++){d[j].style.display='none';d[j].setAttribute('data-off','1')}var c=document.querySelectorAll('[data-a=route53]');for(var k=0;k<c.length;k++){var t=(c[k].textContent||'').trim();if(t.indexOf('عهدة المناديب')>=0){c[k].style.display='none'}}}}catch(e){}}document.addEventListener('click',function(e){var el=e.target&&e.target.closest?e.target.closest('[data-a=dupopen]'):null;try{var r=(window.__MK_ST||{}).role;if(el&&MG.indexOf(r)<0){e.preventDefault();e.stopPropagation();window.__MK.toast('مش من صلاحياتك');}}catch(x){}},true);setInterval(scrub,700);})();</script></head><body><div class="app"></div><script>window.__MKMODE="admin"</script><script id="fix335-qrlazy">
+</style><style>.chips{flex-wrap:wrap!important;overflow:visible!important}</style><script>window.__UL=function(u){try{var l=(window.__UN&&window.__UN.list)||[];for(var i=0;i<l.length;i++){if(l[i]&&l[i].code===u&&l[i].name)return l[i].name}if(window._RETU216&&_RETU216.name){var m=_RETU216.name(u);if(m&&m!==u)return m}}catch(e){}return u==='c'?'كرتونة':u==='h'?'لفه':'قطعة'};</script><script>(function(){var FIN=['admin','manager','accountant'];var MG=['admin','manager'];function scrub(){try{var r=(window.__MK_ST||{}).role;if(!r)return;if(FIN.indexOf(r)<0){var bs=document.querySelectorAll('.page > .box');for(var i=0;i<bs.length;i++){var b=bs[i];if(b.textContent&&b.textContent.indexOf('قيمة المخزون بالتكلفة')>=0){b.style.display='none'}}}if(MG.indexOf(r)<0){var d=document.querySelectorAll('[data-a=dupopen]');for(var j=0;j<d.length;j++){d[j].style.display='none';d[j].setAttribute('data-off','1')}var c=document.querySelectorAll('[data-a=route53]');for(var k=0;k<c.length;k++){var t=(c[k].textContent||'').trim();if(t.indexOf('عهدة المناديب')>=0){c[k].style.display='none'}}}}catch(e){}}document.addEventListener('click',function(e){var el=e.target&&e.target.closest?e.target.closest('[data-a=dupopen]'):null;try{var r=(window.__MK_ST||{}).role;if(el&&MG.indexOf(r)<0){e.preventDefault();e.stopPropagation();window.__MK.toast('مش من صلاحياتك');}}catch(x){}},true);setInterval(scrub,700);})();</script></head><body><div class="app"></div><script id="v581paintguard">
+/* v581: a full-page re-render that produces exactly the same HTML must not rewrite the DOM.
+   On the treasury screen the page was being rebuilt ~8 times in 12 s with byte-identical
+   HTML, which wiped and re-inserted the treasury panels -> the flicker the user recorded. */
+(function(){
+ if(window.__PG581)return; window.__PG581=1;
+ try{
+  var d=Object.getOwnPropertyDescriptor(Element.prototype,'innerHTML');
+  if(!d||!d.set)return;
+  var S={skip:0,apply:0};
+  Object.defineProperty(Element.prototype,'innerHTML',{
+   configurable:true,enumerable:!!d.enumerable,
+   get:function(){return d.get.call(this)},
+   set:function(v){
+    try{
+     if(this&&this.nodeType===1&&this.classList&&this.classList.contains('app')){
+      var s=(v==null?'':String(v));
+      if(this.__pg581===s){S.skip++;window.__PG581st=S;return}
+      this.__pg581=s;S.apply++;window.__PG581st=S;
+     }
+    }catch(e){}
+    return d.set.call(this,v);
+   }
+  });
+ }catch(e){}
+})();
+</script><script>window.__MKMODE="admin"</script><script id="fix335-qrlazy">
 /* patch335: the QR generator loads on first use instead of on every page load */
 (function(){try{
  if(window.__QR335)return;window.__QR335=1;
@@ -16721,7 +16747,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
 (function(){
   if(window.__S541)return; window.__S541=1;
   var PFX='ov_s541:', MAX=350000, FRESH=600000, DROP=3600000;
-  var TABS={sale:1,buy:1,cust:1,prod:1,money:1,rpt:1};
+  var TABS={sale:1,buy:1};
   var DBG={n:0,why:'',at:0,ok:0};
   var LAST={},PREV={},PAINTED={};
   function dbg(w){try{DBG.n++;DBG.why=w;DBG.at=Date.now();window.__S541st=DBG}catch(e){}}
