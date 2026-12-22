@@ -1525,10 +1525,10 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
  function b64(u){u=String(u).replace(/-/g,'+').replace(/_/g,'/');var p=u+'='.repeat((4-u.length%4)%4);var raw=atob(p);var a=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)a[i]=raw.charCodeAt(i);return a}
  function supported(){try{return ('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window)&&!!navigator.serviceWorker.ready}catch(e){return false}}
  function perm(){try{return Notification.permission}catch(e){return 'denied'}}
- var SUB=null;
+ var SUB=null;var PUSHK='mk_push_on';
  function saveSub(sub){try{var j=sub.toJSON?sub.toJSON():{};var k=j.keys||{};}catch(e){var j={},k={}}
   return rpc('push_sub_save',{p_endpoint:sub.endpoint,p_p256dh:(k&&k.p256dh)||'',p_auth:(k&&k.auth)||'',p_ua:String(navigator.userAgent||'').slice(0,180),p_aud:'customer'})
-   .then(function(){SUB=sub;try{paint()}catch(e){};return sub})}
+   .then(function(){SUB=sub;try{localStorage.setItem(PUSHK,'1')}catch(e){};try{paint()}catch(e){};return sub})}
  function askPerm(){return new Promise(function(ok){var done=false;function fin(v){if(done)return;done=true;ok(v)}
    try{var r=Notification.requestPermission(fin);if(r&&r.then)r.then(fin).catch(function(){fin('denied')})}catch(e){fin('denied')}})}
  function enable(){
@@ -1547,8 +1547,8 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   }).then(function(s){if(s)toast('تم ✅ هتوصلك إشعارات المتجر على الموبايل');return s})
    .catch(function(e){toast('تعذر تشغيل الإشعارات: '+((e&&e.message)||e));return null});
  }
- function disable(){try{return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(s){if(!s)return null;return rpc('push_sub_del',{p_endpoint:s.endpoint}).then(function(){return s.unsubscribe()}).then(function(){SUB=null;paint();toast('اتقفلت الإشعارات على الجهاز ده')})})}catch(e){return Promise.resolve(null)}}
- function state(){if(!supported())return 'no';if(perm()==='denied')return 'denied';if(SUB)return 'on';if(perm()==='granted')return 'ready';return 'ask'}
+ function disable(){try{return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription()}).then(function(s){if(!s)return null;return rpc('push_sub_del',{p_endpoint:s.endpoint}).then(function(){return s.unsubscribe()}).then(function(){SUB=null;try{localStorage.removeItem(PUSHK)}catch(e){};paint();toast('اتقفلت الإشعارات على الجهاز ده')})})}catch(e){return Promise.resolve(null)}}
+ function state(){if(!supported())return 'no';if(perm()==='denied')return 'denied';if(SUB)return 'on';if(perm()==='granted'){var mk=false;try{mk=!!localStorage.getItem(PUSHK)}catch(e){};if(mk)return 'on';return 'ready'}return 'ask'}
  function label(){var s=state();return s==='on'?'🔔 الإشعارات شغالة (مسجل)':s==='denied'?'🔔 الإشعارات مقفولة من المتصفح':s==='no'?'🔔 الجهاز مش بيدعم الإشعارات':'🔔 شغّل إشعارات الموبايل'}
  function style(){if(document.getElementById('ovp451css'))return;var s=document.createElement('style');s.id='ovp451css';
   s.textContent='#ovp451card{background:linear-gradient(135deg,#1e2380,#3b2ea8);color:#fff;margin:10px;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 2px 8px #0002}'
@@ -1563,6 +1563,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   +'#ovphelp button{width:100%;margin-top:14px;padding:12px;border:0;border-radius:12px;background:#1e2380;color:#fff;font-family:inherit;font-weight:800;font-size:15px}'
   +'#ovp451row{width:100%;margin-top:8px;border:0;border-radius:12px;padding:13px;font-family:inherit;font-weight:800;font-size:14px;background:#0b5a3f;color:#fff}'
   +'#ovp451row.off{background:#334155}'
+  +'#ovp451row,#ovp451card,#ovp451row *{animation:none!important;transition:none!important}'
   +'#ovpann{position:fixed;inset:0;background:#f5f7fc;z-index:9998;overflow:auto;direction:rtl;font-family:inherit}'
   +'#ovpann .hd{position:sticky;top:0;background:#0a0c26;color:#fff;padding:14px;display:flex;align-items:center;gap:10px;font-weight:800}'
   +'#ovpann .hd button{background:#ffffff22;color:#fff;border:0;border-radius:10px;padding:8px 12px;font-family:inherit;font-weight:800}'
@@ -1626,6 +1627,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
  function moreRow(){
   style();
   var app=document.querySelector('.app');if(!app)return;
+  if(state()==='on'){var _on=document.getElementById('ovp451row');if(_on)_on.remove();return}
   var anchor=document.getElementById('al443row');
   if(!anchor){
    var els=[].slice.call(app.querySelectorAll('b,span,strong,div,button,a'));
@@ -1642,7 +1644,7 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   }
   if(!rowEl)return;
   var old=document.getElementById('ovp451row');
-  if(old&&old.previousSibling===rowEl){try{old.textContent=label();old.className=(rowEl.className||'')+(state()==='on'?'':' off')}catch(e){};return}
+  if(old){try{old.textContent=label();old.className=(rowEl.className||'')+(state()==='on'?'':' off');if(old.previousSibling!==rowEl&&rowEl.parentNode){rowEl.parentNode.insertBefore(old,rowEl.nextSibling)}}catch(e){};return}
   if(old)old.remove();
   var b=document.createElement('button');b.id='ovp451row';b.type='button';
   b.className=(rowEl.className||'')+(state()==='on'?'':' off');
