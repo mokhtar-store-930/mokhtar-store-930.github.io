@@ -970,6 +970,13 @@ function cntPaint(pid){try{
   var bt=bar.querySelector('[data-a="xapply"]');if(bt){var dis=!!(ST.busy||!filled);if(bt.disabled!==dis)bt.disabled=dis}}
 }catch(e){}}
 function vCount(){try{window.T253&&window.T253('vCount')}catch(e){}if(X.csub==='log')return vCountLog();
+ /* v569: while the warehouse stock map is loading, do not build the full product list on every render */
+ var _cwh0=((window.__WH||{}).id)||'';
+ if(_cwh0&&window.__WHSOK&&!window.__WHSOK()){
+  var _C0=window.__CNT||{};
+  var _m0=_C0.err?('أرصدة المخزن مش متاحة — '+String(window.__LOADERR||'جرّب تحديث الصفحة')):'جاري تحميل الأرصدة…';
+  return '<div class="page"><h2>جرد المخزون</h2><div class="mut" style="margin-bottom:8px">المخزن: <b>'+esc(WHNM())+'</b></div><div class="box"><div class="mut" style="padding:16px 0;text-align:center">'+esc(_m0)+'</div></div></div>';
+ }
  var _cwh=((window.__WH||{}).id)||'';if(X.cntWh!==_cwh){X.cnt={};X.cntWh=_cwh}
  var q=X.cnq.trim().toLowerCase();var l=ST.prods.filter(function(p){return(X.cc==='الكل'||(p.cat||'عام')===X.cc)&&(!q||(p.name||'').toLowerCase().indexOf(q)>=0||(p.barcode&&String(p.barcode).toLowerCase().indexOf(q)>=0))});
  var filled=Object.keys(X.cnt).filter(function(k){return X.cnt[k]!==''&&X.cnt[k]!==undefined&&X.cnt[k]!==null&&isFinite(Number(X.cnt[k]))}).length;
