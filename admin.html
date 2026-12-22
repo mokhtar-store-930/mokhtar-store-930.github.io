@@ -941,7 +941,7 @@ var XB={rtoggle:function(){ST.rup=!ST.rup;ST.err='';render()},
  uf:function(d){ST.uf=d.v;render()},
  uedit:function(d){ST.eu=ST.users.filter(function(u){return u.id===d.id})[0];ST.d53=null;ST.err='';ST.euFk=false;render()},
  closeu:function(d,ev){if(ev.target.getAttribute('data-a')==='closeu'){ST.eu=null;ST.d53=null;render()}},
- usave:function(){var e=ST.eu;var perms=[].slice.call(R.querySelectorAll('.xp')).filter(function(x){return x.checked}).map(function(x){return x.value});var b={p_id:e.id,p_name:val('x_name'),p_phone:val('x_phone')};if(e.role==='rep')b.p_commission=__NUMP(val('x_comm'));if(['manager','accountant','storekeeper','cashier','orderclerk'].indexOf(e.role)>=0){b.p_perms=perms;b.p_role=val('x_role')||e.role}rpc('admin_user_update',b).then(function(){ST.eu=null;toast('تم الحفظ');return loadUsers()}).catch(fail)},
+ usave:function(){var e=ST.eu;var perms=[].slice.call(R.querySelectorAll('.xp')).filter(function(x){return x.checked}).map(function(x){return x.value});var b={p_id:e.id,p_name:val('x_name'),p_phone:val('x_phone')};if(e.role==='rep')b.p_commission=__NUMP(val('x_comm'));if(['manager','accountant','storekeeper','cashier','orderclerk'].indexOf(e.role)>=0){b.p_perms=perms;b.p_role=val('x_role')||e.role;try{var _F2C={"sales.create":"accounts","sales.history":"accounts","sales.return":"accounts","sales.return_invoice":"accounts","sales.edit":"accounts","sales.cancel":"accounts","purchases.create":"inventory","purchases.history":"inventory","purchases.return":"inventory","purchases.return_invoice":"inventory","purchases.edit":"inventory","purchases.cancel":"inventory","suppliers.manage":"inventory","treasury.view":"accounts","expenses.manage":"accounts","receipts.create":"accounts","payments.create":"accounts","custody.manage":"accounts","products.view":"inventory","products.manage":"inventory","stock.adjust":"inventory","stock.count":"inventory","stock.history":"inventory","customers.view":"customers","customers.manage":"customers","statements.view":"customers","orders.view":"orders","orders.manage":"orders"};var _ar={};Object.keys(_F2C).forEach(function(k){_ar[k]=perms.indexOf(_F2C[k])>=0});b.p_access_rules=_ar}catch(x){}}rpc('admin_user_update',b).then(function(){ST.eu=null;toast('تم الحفظ');return loadUsers()}).catch(fail)},
  upw:function(){var p=val('x_pw');if(p.length<6){ST.err='كلمة السر 6 حروف على الأقل';return render()}rpc('admin_user_set_password',{p_id:ST.eu.id,p_pass:p}).then(function(){ST.err='';ST.eu=null;toast('تم تغيير كلمة السر');render()}).catch(fail)},
  ublk:function(){var e=ST.eu,ban=!uBanned(e),id=e.id;
   var msg=ban?'تم حظر المستخدم':'تم إلغاء الحظر';
@@ -10632,7 +10632,6 @@ function _mkRes13(x){
   var _rr=window.__MK.render;
   if(typeof _rr==='function')window.__MK.render=function(){var r=_rr.apply(this,arguments);try{if(document.querySelector('[data-a="unflag95"]'))merge(false)}catch(e){}return r};
  }catch(e){}
- /* v579: only fetch the unit-usage map when the units screen is actually open (it used to run at boot on every screen) */
  setTimeout(function(){try{if(document.querySelector('[data-a="unflag95"]'))merge(true)}catch(e){}},2600);
 }catch(e){}})();
 </script>
@@ -17174,8 +17173,7 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
 
 </script>
 <script>
-/* v579: warm the budget calculation right after an admin/manager signs in, so the first open is
-   not a cold ~6 s call. Same range, same function, no numbers touched. */
+/* v580: warm the budget calculation right after an admin/manager signs in so the first open is not a cold call. */
 (function(){try{
   setTimeout(function(){
     try{
