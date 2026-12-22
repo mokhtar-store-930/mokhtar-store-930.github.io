@@ -9332,13 +9332,19 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
   function fetchPU(p){
    var C=mapOf(),k=String(p.id);
    if(C.map[k]!==undefined)return C.map[k];
-   if(!C.busy[k]&&typeof api==='function'){
-    C.busy[k]=1;
-    api('/rest/v1/product_units?select=unit,pieces,price,active&product_id=eq.'+encodeURIComponent(p.id)).then(function(r){
-     C.map[k]=(r||[]).filter(function(x){return x.active!==false});
-     delete C.busy[k];
+   /* v576: this used to fire one request PER PRODUCT and call render() on every reply.
+      With 154 products on the count screen that was ~154 requests and ~154 full re-renders
+      (the ~900 mutations/s shake). One table read fills the whole map, then a single render. */
+   if(C.all!==1&&typeof api==='function'){
+    C.all=1;
+    api('/rest/v1/product_units?select=unit,pieces,price,active,product_id&limit=4999').then(function(rows){
+     var by={};
+     (rows||[]).forEach(function(r){if(!r||r.active===false)return;var pid=String(r.product_id);(by[pid]=by[pid]||[]).push(r)});
+     Object.keys(by).forEach(function(pid){C.map[pid]=by[pid]});
+     try{((window.ST&&ST.prods)||[]).forEach(function(pp){var kk=String(pp.id);if(C.map[kk]===undefined)C.map[kk]=[]})}catch(e){}
+     C.all=2;
      try{render()}catch(e){}
-    }).catch(function(){window.__LOADERR='وحدات الأصناف مش متاحة — أرصدة المخزون ناقصة';C.map[k]=null;delete C.busy[k]});
+    }).catch(function(e){C.all=0;window.__LOADERR='وحدات الأصناف مش متاحة — '+String((e&&e.message)||e||'')+' — أرصدة المخزون ناقصة'});
    }
    return undefined;
   }
