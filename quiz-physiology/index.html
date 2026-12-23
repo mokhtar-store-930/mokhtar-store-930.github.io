@@ -176,8 +176,9 @@ function grade(){
 }
 
 function copyWrong(){
+  if(!window._wrong) grade();
   const w = window._wrong || [];
-  const txt = w.length ? ('My wrong answers:\n' + w.join('\n')) : 'Answer some questions first, then press "Show my result".';
+  const txt = w.length ? ('My wrong answers:\n' + w.join('\n')) : 'No wrong answers — all correct!';
   navigator.clipboard.writeText(txt).then(()=>alert('Copied! Paste it to your teacher.')).catch(()=>prompt('Copy this:', txt));
 }
 
