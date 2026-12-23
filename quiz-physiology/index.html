@@ -18,18 +18,20 @@ h1{margin:0;font-size:19px}
 label.opt{display:block;padding:10px 12px;border:1px solid #2c3b5c;border-radius:9px;margin:7px 0;cursor:pointer;transition:.15s}
 label.opt:hover{background:#1b2947}
 label.opt input{margin-right:9px}
-label.opt.correct{border-color:var(--ok);background:rgba(34,197,94,.12)}
-label.opt.wrong{border-color:var(--bad);background:rgba(239,68,68,.12)}
+label.opt.correct{border-color:var(--ok);background:rgba(34,197,94,.14)}
+label.opt.correct:after{content:" ✓";color:var(--ok);font-weight:700}
+label.opt.wrong{border-color:var(--bad);background:rgba(239,68,68,.14)}
+label.opt.wrong:after{content:" ✕";color:var(--bad);font-weight:700}
+label.opt.locked{cursor:default}
 .exp{display:none;margin-top:10px;font-size:14px;color:#cbd5e1;border-left:3px solid var(--acc);padding-left:10px}
 .exp.show{display:block}
-textarea{width:100%;min-height:90px;background:#0d1526;color:var(--txt);border:1px solid #2c3b5c;border-radius:9px;padding:10px;font-size:15px;font-family:inherit}
+.exp b.ok{color:var(--ok)}
+.exp b.no{color:var(--bad)}
 .bar{position:fixed;bottom:0;left:0;right:0;background:#0f172a;border-top:1px solid #24314d;padding:12px 16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;z-index:6}
 button{background:var(--acc);color:#111;border:0;border-radius:9px;padding:11px 18px;font-weight:700;font-size:15px;cursor:pointer}
 button.ghost{background:transparent;color:var(--txt);border:1px solid #3b4a6b}
 #score{font-weight:700}
-.essay .model{display:none;margin-top:10px;background:#0d1526;border-radius:9px;padding:10px;font-size:14px;color:#cbd5e1;border-left:3px solid #38bdf8}
-.essay .model.show{display:block}
-.pad{height:90px}
+.pad{height:100px}
 </style>
 </head>
 <body>
@@ -42,22 +44,24 @@ button.ghost{background:transparent;color:var(--txt);border:1px solid #3b4a6b}
 <div class="bar">
   <button onclick="grade()">Show my result</button>
   <button class="ghost" onclick="copyWrong()">Copy my wrong answers</button>
+  <button class="ghost" onclick="restart()">Restart</button>
   <span id="score"></span>
 </div>
 <script>
 const MCQ = [
  ["Which blood specimen is the preferred method for routine clinical laboratory tests?",["Arterial","Venous","Capillary","Mixed venous"],1,"Venous blood is preferred because it is easy to obtain in adequate volume for haematological and biochemical tests."],
- ["Arterial blood is mainly used for:",["Blood groups","Arterial blood gases and blood pH","Serum proteins","Bleeding time"],1,"Arterial samples are needed for blood gases and pH because they reflect lung function before the tissues use oxygen."],
- ["Capillary blood is preferred in:",["Adults with good veins","Infants, elderly with fragile veins and severely burned patients","Patients with polycythemia","Pregnant women only"],1,"Capillary sampling is used where venous access is difficult, but it carries a greater risk of contamination."],
+ ["Arterial blood is mainly used for:",["Blood groups","Arterial blood gases and blood pH","Serum proteins","Bleeding time"],1,"Arterial samples reflect lung function before the tissues use oxygen, so they are used for blood gases and pH."],
+ ["Capillary blood is preferred in:",["Adults with good veins","Infants, elderly with fragile veins and severely burned patients","Patients with polycythemia","Pregnant women only"],1,"Capillary sampling is used when venous access is difficult; it carries a greater risk of contamination."],
  ["Serum differs from plasma in that serum lacks:",["Albumin","Fibrinogen and all clotting factors","Glucose","Sodium"],1,"Serum = plasma minus fibrinogen and all the clotting factors."],
- ["The Sahli hemoglobinometer is used for:",["Quantitative determination of hemoglobin","Measurement of hematocrit","ESR","Bleeding time"],0,"Sahli's hemometer measures hemoglobin quantitatively in gm%."],
+ ["The Sahli hemoglobinometer is used for:",["Quantitative determination of hemoglobin","Measurement of hematocrit","ESR","Bleeding time"],0,"Sahli's hemometer measures hemoglobin quantitatively in gm percent."],
  ["In Sahli's method, hemoglobin is converted into:",["Oxyhemoglobin","Acid hematin","Carboxyhemoglobin","Methaemoglobin"],1,"Hydrochloric acid converts hemoglobin into brown acid hematin, which is compared with a standard."],
  ["Normal hemoglobin in an adult male is:",["10-12 gm%","12-14 gm%","14-18 gm%","19-21 gm%"],2,"Normal adult male Hb is 14-18 gm%, average 15 gm%."],
  ["Normal hemoglobin in a newly born infant is:",["12 gm%","15 gm%","19 gm%","22 gm%"],2,"Newly born infants have about 19 gm% Hb, the highest value in the table."],
- ["Hematocrit value equals:",["PCV × total blood volume","PCV ÷ total blood volume × 100","Hb ÷ RBC count × 10","Hb ÷ Hct × 100"],1,"HV (PCV) = packed cell volume ÷ total blood volume × 100."],
+ ["Hematocrit value equals:",["PCV x total blood volume","PCV / total blood volume x 100","Hb / RBC count x 10","Hb / Hct x 100"],1,"HV (PCV) = packed cell volume divided by total blood volume, times 100."],
  ["Normal hematocrit value in an adult male is:",["30-35%","40-45%","50-55%","37-40%"],1,"Adult male 40-45%, adult female 37-40%, infant 53-55%."],
+ ["Normal hematocrit value in an infant is:",["40-45%","37-40%","53-55%","25-30%"],2,"Infants have the highest HV, about 53-55%, because fetal blood is concentrated."],
  ["Hematocrit is higher in venous than arterial blood because of:",["Plasma skimming","Chloride shift","Rouleaux formation","Hyperkalemia"],1,"The chloride shift makes RBCs swell in venous blood, so HV is higher."],
- ["Hematocrit is greater in large vessels than small vessels due to:",["Chloride shift","Plasma skimming and concentration of RBCs","Dehydration","Leukemia"],1,"Plasma skimming in small vessels changes the RBC concentration, so HV is greater in large vessels."],
+ ["Hematocrit is greater in large vessels than small vessels due to:",["Chloride shift","Plasma skimming and concentration of RBCs","Dehydration","Leukemia"],1,"Plasma skimming in small vessels changes RBC concentration, so HV is greater in large vessels."],
  ["Hematocrit decreases in all of the following except:",["Anemia","Hydration","After fluid transfusion","Polycythemia"],3,"Polycythemia increases HV; anemia, hydration and fluid transfusion decrease it."],
  ["Which is NOT a clinical use of hematocrit?",["Diagnosis of anemia","Follow up of treatment","Determination of renal blood flow","Measuring blood glucose"],3,"HV is used for diagnosis, follow up, blood volume and renal blood flow - not blood glucose."],
  ["The globin part of hemoglobin is formed by:",["The kidney","The liver","The stomach","Bone marrow"],1,"The liver stores iron and vitamin B12 and forms the globin part of Hb."],
@@ -69,13 +73,13 @@ const MCQ = [
  ["Maturation factors of RBCs are:",["Iron and copper","Vitamin B12 and folic acid","Vitamin K and calcium","Erythropoietin and iron"],1,"Maturation factors are vitamin B12 plus folic acid; deficiency gives macrocytic anemia."],
  ["Mean corpuscular hemoglobin (MCH) is measured in:",["Cubic microns","Picograms","Percent","Millimeters"],1,"MCH is the amount of Hb in one RBC, in picograms (10^-12 gm)."],
  ["Normal MCH is:",["15-20 pg","25-32 pg","32-38 pg","80-95 pg"],1,"Normal MCH is 25-32 pg. Less than 25 is hypochromic, more than 32 is hyperchromic."],
- ["MCH is calculated as hemoglobin divided by RBC count in millions multiplied by:",["2","10","100","1000"],1,"MCH = Hb (gm) ÷ RBC count (millions) × 10."],
+ ["MCH is calculated as hemoglobin divided by RBC count in millions multiplied by:",["2","10","100","1000"],1,"MCH = Hb (gm) / RBC count (millions) x 10."],
  ["An MCH of 22 pg indicates:",["Hypochromic anemia","Hyperchromic anemia","Macrocytic anemia","Normal MCH"],0,"Below 25 pg means hypochromic anemia."],
  ["Normal MCV is:",["25-32 cubic microns","80-95 cubic microns","32-38 cubic microns","100-120 cubic microns"],1,"Normal MCV is 80-95 cubic microns."],
  ["An MCV of 117 cubic microns indicates:",["Microcytic anemia","Macrocytic anemia","Normocytic anemia","Iron deficiency"],1,"Above 95 cubic microns means macrocytic anemia (B12 or folate deficiency)."],
- ["MCHC measures the hemoglobin concentration in:",["One single RBC","100 ml of packed red cells","100 ml of whole blood","Plasma"],1,"MCHC = Hb ÷ hematocrit × 100, i.e. Hb in 100 ml of packed cells, not blood."],
+ ["MCHC measures the hemoglobin concentration in:",["One single RBC","100 ml of packed red cells","100 ml of whole blood","Plasma"],1,"MCHC = Hb / hematocrit x 100, i.e. Hb in 100 ml of packed cells, not blood."],
  ["Normal MCHC is:",["25-32%","32-38%","40-45%","53-55%"],1,"Normal MCHC is 32-38%. Below 32% is hypochromic, above 38% is hyperchromic."],
- ["If Hb is 7 gm% and RBC count is 3 million, the MCH is:",["2.3 pg","23.3 pg","70 pg","233 pg"],1,"MCH = 7 ÷ 3 × 10 = 23.3 pg, which indicates hypochromic anemia."],
+ ["If Hb is 7 gm% and RBC count is 3 million, the MCH is:",["2.3 pg","23.3 pg","70 pg","233 pg"],1,"MCH = 7 / 3 x 10 = 23.3 pg, which indicates hypochromic anemia."],
  ["In the osmotic fragility test, normally hemolysis begins at:",["0.9% NaCl","0.65% NaCl","0.45% NaCl","0.35% NaCl"],2,"Hemolysis starts at 0.45% and is complete at 0.35% NaCl."],
  ["In hereditary spherocytosis, hemolysis starts at:",["0.45% NaCl","0.7% NaCl","0.35% NaCl","0.9% NaCl"],1,"In hereditary spherocytosis hemolysis starts at 0.7% and is complete at 0.5%."],
  ["RBCs sediment in a vertical tube because:",["Their specific gravity is lower than plasma","Their specific gravity is greater than plasma","They are positively charged","Plasma proteins are absent"],1,"RBCs are denser than plasma, so they sediment downwards."],
@@ -93,12 +97,12 @@ const MCQ = [
  ["Blood group A has in its plasma:",["Anti-A","Anti-B","Both anti-A and anti-B","No agglutinin"],1,"Group A has agglutinogen A on RBCs and anti-B in plasma."],
  ["Rh factor is present in what percentage of people?",["15%","50%","85%","100%"],2,"85% are Rh positive and 15% are Rh negative."],
  ["Anti-Rh antibodies are formed by:",["Naturally in all Rh negative people","Transfusion of Rh positive blood to an Rh negative person, or an Rh negative mother with an Rh positive fetus","Vaccination","Rh positive people only"],1,"Anti-Rh is formed only by transfusion or pregnancy; it is incomplete IgG that crosses the placenta."],
- ["In erythroblastosis fetalis, the fetal RBCs are destroyed by:",["Fetal antibodies","Maternal anti-Rh antibodies crossing the placenta","Complement in the fetus","Bilirubin"],1,"Maternal anti-Rh IgG crosses the placenta and hemolyses fetal RBCs."],
+ ["In erythroblastosis fetalis, the fetal RBCs are destroyed by:",["Fetal antibodies","Maternal anti-Rh antibodies crossing the placenta","Complement in the fetus","Bilirubin"],1,"Maternal anti-Rh IgG crosses the placenta and haemolyses fetal RBCs."],
  ["Kernicterus is caused by deposition of:",["Iron in the liver","Bilirubin in the brain","Calcium in the kidney","Hemoglobin in the tubules"],1,"Excess bilirubin crosses the fetal blood brain barrier and damages the brain (kernicterus)."],
  ["A dangerous transfusion reaction in an Rh negative patient usually occurs on:",["The first transfusion","The second transfusion of Rh positive blood","Any transfusion of Rh negative blood","Plasma transfusion"],1,"Antibodies take time to reach maximum concentration, so the reaction appears on the second exposure."],
  ["Blood transfusion is indicated when hemoglobin falls to:",["10-12 gm%","8-10 gm%","6-8 gm% or less","14-18 gm%"],2,"Severe anemia with Hb 6-8 gm% or less is an indication for transfusion."],
  ["Tetany after blood transfusion is due to:",["Hyperkalemia","Hypocalcemia","Hypokalemia","Hypernatremia"],1,"Citrate in stored blood binds calcium, causing tetany."],
- ["Hyperkalemia after massive hemolysis may cause:",["Cardiac arrest","Hypertension","Polyuria","Jaundice only"],0,"Potassium released from hemolysed RBCs can cause cardiac arrest."],
+ ["Hyperkalemia after massive hemolysis may cause:",["Cardiac arrest","Hypertension","Polyuria","Jaundice only"],0,"Potassium released from haemolysed RBCs can cause cardiac arrest."],
  ["The palpatory method of measuring blood pressure measures:",["Only systolic pressure","Only diastolic pressure","Both pressures","Mean pressure"],0,"The palpatory method measures systolic pressure only and is less accurate."],
  ["The auscultatory method measures:",["Only systolic","Only diastolic","Both systolic and diastolic","Pulse rate only"],2,"Auscultation of Korotkoff sounds gives both systolic and diastolic readings."],
  ["Pulse pressure equals:",["Systolic + diastolic","Systolic - diastolic","Diastolic - systolic","Mean - systolic"],1,"Pulse pressure = systolic - diastolic, normally about 40 mmHg."],
@@ -115,65 +119,83 @@ const MCQ = [
  ["The aortic auscultatory area is at:",["2nd left intercostal space","2nd right costo-sternal junction","Lower sternum","Apex of the heart"],1,"Aortic area = 2nd right costo-sternal junction; pulmonary area = 2nd left intercostal space."],
 ];
 
-const ESSAY = [
- ["Define hematocrit (HV) and give its normal values in adult male, adult female and infant.", "HV (PCV) = packed cell volume ÷ total blood volume × 100. Normal: adult male 40-45%, adult female 37-40%, infant 53-55%."],
- ["Explain the two physiological changes in hematocrit value.", "1) HV is greater in venous than arterial blood due to the chloride shift (CO2 enters RBC, bicarbonate leaves, chloride enters, water follows and RBCs swell). 2) HV is greater in large than small vessels due to plasma skimming and concentration of RBCs."],
- ["Mention the role of the stomach in erythropoiesis.", "HCl converts ferric to ferrous iron so it can be absorbed in the duodenum. Parietal cells secrete intrinsic factor, which protects vitamin B12 from enzymes and transports it to the ileum for absorption."],
- ["Classify anemia according to RBC size and colour with one example of each.", "Normocytic normochromic: hemolytic, aplastic, acute hemorrhagic. Microcytic hypochromic: iron deficiency. Macrocytic: vitamin B12 deficiency (pernicious) and folic acid deficiency."],
- ["Calculate the MCH of a patient with RBC count 4 million/mm3 and Hb 10 gm%, then comment on the result.", "MCH = Hb ÷ RBC count in millions × 10 = 10 ÷ 4 × 10 = 25 pg, which is at the lower limit of normal; a value below 25 pg indicates hypochromic anemia."],
- ["Describe the osmotic fragility test and its clinical importance.", "A series of NaCl dilutions is used. In hypotonic solutions water enters RBCs and they swell and haemolyse. Normally haemolysis starts at 0.45% and is complete at 0.35%. In hereditary spherocytosis it starts at 0.7% and is complete at 0.5%, so the test helps diagnose causes of haemolysis."],
- ["Give the causes of a prolonged coagulation time.", "Haemophilia (factors VIII, IX, XI), vitamin K deficiency (factors II, VII, IX, X) as in liver disease and obstructive jaundice, and administration of anticoagulants."],
- ["Explain why group O is a universal donor and group AB a universal recipient, and why the donor's agglutinin is not the main problem.", "Group O RBCs carry no agglutinogen so no agglutination occurs; group AB plasma has no agglutinin. The donor's agglutinin is markedly diluted and neutralized by the recipient's blood, so the reaction depends mainly on the donor's agglutinogen and the recipient's agglutinin."],
- ["Describe erythroblastosis fetalis and its consequences.", "An Rh negative mother sensitized by an Rh positive fetus forms anti-Rh IgG that crosses the placenta in a later pregnancy and haemolyses fetal RBCs, causing anemia, jaundice and, if bilirubin crosses the blood brain barrier, kernicterus (brain damage). Severe haemolysis may cause intrauterine death."],
- ["List the dangers of blood transfusion.", "Incompatibility (agglutination blocking capillaries, heart or brain vessels; haemolysis causing jaundice and renal failure; hypotension from histamine; hyperkalaemia causing cardiac arrest), tetany from hypocalcaemia, heart failure from overload, allergy, and transmission of diseases."],
- ["Define pulse pressure and mean systemic pressure and give the formula of each.", "Pulse pressure = systolic - diastolic (normally about 40 mmHg). Mean systemic pressure = diastolic BP + 1/3 pulse pressure (about 93 mmHg with 120/80)."],
- ["What is the auscultatory gap and how can it be avoided?", "It is a period of diminished or absent Korotkoff sounds during manual BP measurement, causing underestimation of systolic pressure; it is related to carotid atherosclerosis, arterial stiffness and venous congestion. It is avoided by palpating the radial pulse while inflating until it disappears, or by determining systolic pressure by the palpatory method and raising the cuff 20-30 mmHg above it."],
- ["Compare the first and second heart sounds.", "S1: sudden closure of AV valves with vibration of pulmonary and aortic walls, best heard at mitral and tricuspid areas, soft low pitched (lub). S2: sudden closure of semilunar valves, best heard at aortic and pulmonary areas, sharp high pitched (dup)."],
- ["Mention the four auscultatory areas of the heart.", "Mitral: apex, left 5th intercostal space in the midclavicular line. Tricuspid: lower part of the sternum. Aortic: 2nd right costo-sternal junction. Pulmonary: 2nd left intercostal space near the sternum."],
-];
-
 const root = document.getElementById('quiz');
 let html = '';
 MCQ.forEach((q,i)=>{
-  html += `<div class="q"><div class="qt"><span class="num">${i+1}.</span>${q[0]}</div>`;
+  html += `<div class="q" id="q${i}"><div class="qt"><span class="num">${i+1}.</span>${q[0]}</div>`;
   q[1].forEach((o,j)=>{
-    html += `<label class="opt" id="o${i}_${j}"><input type="radio" name="q${i}" value="${j}"> ${String.fromCharCode(65+j)}. ${o}</label>`;
+    html += `<label class="opt" id="o${i}_${j}"><input type="radio" name="q${i}" value="${j}" onchange="answer(${i},${j})"> ${String.fromCharCode(65+j)}. ${o}</label>`;
   });
-  html += `<div class="exp" id="e${i}"><b>Answer:</b> ${String.fromCharCode(65+q[2])} — ${q[3]}</div></div>`;
-});
-html += `<div class="q" style="border-color:#38bdf8"><div class="qt">Essay questions (answer in your own words, then check the model answer)</div></div>`;
-ESSAY.forEach((q,i)=>{
-  html += `<div class="q essay"><div class="qt"><span class="num">E${i+1}.</span>${q[0]}</div>
-  <textarea placeholder="Write your answer here..."></textarea>
-  <div style="margin-top:8px"><button class="ghost" onclick="this.nextElementSibling.classList.toggle('show')">Show model answer</button></div>
-  <div class="model"><b>Model answer:</b> ${q[1]}</div></div>`;
+  html += `<div class="exp" id="e${i}"></div></div>`;
 });
 root.innerHTML = html;
-document.getElementById('cnt').textContent = MCQ.length + ' MCQs + ' + ESSAY.length + ' essay questions';
+document.getElementById('cnt').textContent = MCQ.length + ' MCQs';
+
+const state = {};   // i -> chosen index
+function answer(i, j){
+  if(state[i] !== undefined) return;      // already answered: keep it locked
+  state[i] = j;
+  const q = MCQ[i];
+  const exp = document.getElementById('e'+i);
+  const ok = (j === q[2]);
+  q[1].forEach((o,k)=>{
+    const el = document.getElementById('o'+i+'_'+k);
+    el.classList.add('locked');
+    if(k === q[2]) el.classList.add('correct');
+    else if(k === j) el.classList.add('wrong');
+    el.querySelector('input').disabled = true;
+  });
+  exp.innerHTML = (ok ? '<b class="ok">Correct ✓</b> ' : '<b class="no">Not correct ✕</b> ')
+    + '<b>Answer: ' + String.fromCharCode(65+q[2]) + '</b> — ' + q[3];
+  exp.classList.add('show');
+  updateScore();
+}
+
+function updateScore(){
+  const done = Object.keys(state).length;
+  let right = 0;
+  for(const k in state){ if(state[k] === MCQ[k][2]) right++; }
+  const s = document.getElementById('score');
+  s.textContent = done ? `${right} / ${done} correct` : '';
+  s.style.color = done ? (right/done >= 0.7 ? '#22c55e' : (right/done >= 0.5 ? '#facc15' : '#ef4444')) : '';
+}
 
 function grade(){
-  let right=0, wrong=[];
+  const done = Object.keys(state).length;
+  let right = 0, wrong = [];
   MCQ.forEach((q,i)=>{
-    const sel=document.querySelector(`input[name=q${i}]:checked`);
-    document.getElementById('e'+i).classList.add('show');
-    q[1].forEach((o,j)=>{
-      const el=document.getElementById('o'+i+'_'+j);
-      el.classList.remove('correct','wrong');
-      if(j===q[2]) el.classList.add('correct');
-      if(sel && +sel.value===j && j!==q[2]) el.classList.add('wrong');
-    });
-    if(sel && +sel.value===q[2]) right++;
-    else wrong.push(`${i+1}- ${sel?String.fromCharCode(65+(+sel.value)):'No answer'} (correct: ${String.fromCharCode(65+q[2])})`);
+    if(state[i] === q[2]) right++;
+    else if(state[i] !== undefined) wrong.push(`${i+1}- ${String.fromCharCode(65+state[i])} (correct: ${String.fromCharCode(65+q[2])})`);
+    else wrong.push(`${i+1}- not answered (correct: ${String.fromCharCode(65+q[2])})`);
   });
-  const pct=Math.round(right/MCQ.length*100);
-  document.getElementById('score').innerHTML = `${right} / ${MCQ.length} correct — ${pct}%`;
-  document.getElementById('score').style.color = pct>=70?'#22c55e':(pct>=50?'#facc15':'#ef4444');
+  const pct = Math.round(right/MCQ.length*100);
+  const s = document.getElementById('score');
+  s.innerHTML = `${right} / ${MCQ.length} correct — ${pct}%` + (done < MCQ.length ? ` (${MCQ.length-done} not answered)` : '');
+  s.style.color = pct>=70?'#22c55e':(pct>=50?'#facc15':'#ef4444');
   window._wrong = wrong;
 }
+
 function copyWrong(){
   const w = window._wrong || [];
-  const txt = w.length? ('My wrong answers:\n'+w.join('\n')) : 'Press "Show my result" first.';
-  navigator.clipboard.writeText(txt).then(()=>alert('Copied! Paste it to your teacher.')).catch(()=>prompt('Copy this:',txt));
+  const txt = w.length ? ('My wrong answers:\n' + w.join('\n')) : 'Answer some questions first, then press "Show my result".';
+  navigator.clipboard.writeText(txt).then(()=>alert('Copied! Paste it to your teacher.')).catch(()=>prompt('Copy this:', txt));
+}
+
+function restart(){
+  for(const k in state) delete state[k];
+  window._wrong = null;
+  document.getElementById('score').textContent = '';
+  MCQ.forEach((q,i)=>{
+    document.getElementById('e'+i).classList.remove('show');
+    document.getElementById('e'+i).innerHTML = '';
+    q[1].forEach((o,k)=>{
+      const el = document.getElementById('o'+i+'_'+k);
+      el.classList.remove('correct','wrong','locked');
+      const inp = el.querySelector('input');
+      inp.disabled = false; inp.checked = false;
+    });
+  });
+  window.scrollTo({top:0, behavior:'smooth'});
 }
 </script>
 </body>
