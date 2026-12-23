@@ -23,15 +23,7 @@
   #play p{margin:0;font-size:15px;color:#e5e7eb;text-align:center;line-height:1.7;padding:0 24px}
   #play small{color:#94a3b8;font-size:12px}
   #bottom{padding:10px 14px 14px;background:#0b0b0b}
-  #bar{height:6px;background:#1f2937;border-radius:99px;overflow:hidden;margin-bottom:10px}
-  #fill{height:100%;width:0;background:var(--acc);transition:width .2s linear}
-  .row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-  .row .time{font-size:12px;color:#94a3b8;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
-  .spacer{flex:1}
-  button.s{background:#1f2937;color:#e5e7eb;border:1px solid #374151;border-radius:8px;padding:7px 11px;font-size:13px;cursor:pointer}
-  button.s.on{background:var(--acc);color:#111;border-color:var(--acc);font-weight:700}
-  select{background:#1f2937;color:#e5e7eb;border:1px solid #374151;border-radius:8px;padding:7px 9px;font-size:13px}
-  #quiz{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:11px 14px;
+  #quiz{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px 14px;
         border-radius:10px;border:1px solid rgba(250,204,21,.55);background:rgba(250,204,21,.08);
         color:var(--acc);font-size:14px;font-weight:700;text-decoration:none;text-align:center}
   #quiz:active{background:rgba(250,204,21,.2)}
@@ -42,105 +34,42 @@
 <body>
 <div id="wrap">
   <div id="top">
-    <b id="part">الجزء 1 من 10</b>
+    <b>شرح كامل</b>
     <span class="t">Practical Physiology 1 Revision — Dr. Neveen Makram Aziz</span>
   </div>
 
   <div id="stage">
-    <video id="v" playsinline preload="metadata" poster=""></video>
+    <video id="v" playsinline controls preload="metadata" src="https://github.com/mokhtar-store-930/mokhtar-store-930.github.io/releases/download/physiology-1/physiology-1-revision.mp4"></video>
     <div id="play">
       <div class="btn"></div>
       <p><b>شرح كامل بالعربي</b><br><small>Practical Physiology 1 Revision — 37 صفحة</small></p>
-      <p style="font-size:13px;color:#94a3b8">اضغط للتشغيل — المقاطع بتكمل ورا بعض تلقائي</p>
+      <p style="font-size:13px;color:#94a3b8">اضغط للتشغيل</p>
     </div>
-    <div id="err"></div>
+    <div id="err">تعذر تحميل الفيديو. تأكد من الإنترنت وأعد التحميل.</div>
   </div>
 
   <div id="bottom">
-    <div id="bar"><div id="fill"></div></div>
-    <div class="row">
-      <button class="s" id="back10">−10 ث</button>
-      <button class="s" id="fwd10">+10 ث</button>
-      <span class="time" id="time">0:00 / 0:00</span>
-      <span class="spacer"></span>
-      <select id="speed">
-        <option value="1">1x</option>
-        <option value="1.25">1.25x</option>
-        <option value="1.5">1.5x</option>
-        <option value="0.9">0.9x</option>
-      </select>
-      <button class="s" id="fs">شاشة كاملة</button>
-    </div>
     <a id="quiz" href="https://mokhtar-store-930.github.io/quiz-physiology/" target="_blank" rel="noopener">كويز الملف — ٦٨ سؤال <small>يفتح في تاب جديد</small></a>
   </div>
 </div>
 
 <script>
-const SEGS = [
-  "video/physiology-1/seg_00.mp4",
-  "video/physiology-1/seg_01.mp4",
-  "video/physiology-1/seg_02.mp4",
-  "video/physiology-1/seg_03.mp4",
-  "video/physiology-1/seg_04.mp4",
-  "video/physiology-1/seg_05.mp4",
-  "video/physiology-1/seg_06.mp4",
-  "video/physiology-1/seg_07.mp4",
-  "video/physiology-1/seg_08.mp4",
-  "video/physiology-1/seg_09.mp4"
-];
 const v = document.getElementById('v');
-const playOverlay = document.getElementById('play');
-const fill = document.getElementById('fill');
-const timeEl = document.getElementById('time');
-const partEl = document.getElementById('part');
+const playEl = document.getElementById('play');
 const errEl = document.getElementById('err');
-let i = 0, started = false;
 
-function fmt(s){ if(!isFinite(s)) return '0:00'; s=Math.floor(s); const m=Math.floor(s/60), r=s%60; return m+':'+(r<10?'0':'')+r; }
+playEl.addEventListener('click', () => {
+  playEl.classList.add('hide');
+  const p = v.play();
+  if (p && p.catch) p.catch(() => {});
+});
 
-function load(idx, autoplay){
-  i = idx;
-  v.src = SEGS[i];
-  partEl.textContent = 'الجزء ' + (i+1) + ' من ' + SEGS.length;
-  fill.style.width = '0%';
-  if(autoplay){ v.play().catch(()=>{}); }
-}
+v.addEventListener('playing', () => playEl.classList.add('hide'));
 
-v.addEventListener('loadedmetadata', ()=>{ timeEl.textContent = '0:00 / ' + fmt(v.duration); });
-v.addEventListener('timeupdate', ()=>{
-  if(v.duration){ fill.style.width = (v.currentTime / v.duration * 100) + '%'; }
-  timeEl.textContent = fmt(v.currentTime) + ' / ' + fmt(v.duration);
+v.addEventListener('error', () => {
+  playEl.classList.add('hide');
+  errEl.style.display = 'flex';
 });
-v.addEventListener('ended', ()=>{
-  if(i < SEGS.length - 1){ load(i+1, true); }
-  else { partEl.textContent = 'خلص الفيديو ✓'; }
-});
-v.addEventListener('error', ()=>{
-  errEl.style.display='flex';
-  errEl.textContent = 'تعذر تحميل الجزء ' + (i+1) + '. تأكد من الإنترنت وأعد التحميل.';
-});
-v.addEventListener('play', ()=>{ playOverlay.classList.add('hide'); started = true; });
-
-playOverlay.addEventListener('click', ()=>{
-  if(!started){ load(0, true); } else { v.play().catch(()=>{}); }
-});
-document.getElementById('fwd10').onclick = ()=>{ v.currentTime = Math.min(v.currentTime+10, v.duration||0); };
-document.getElementById('back10').onclick = ()=>{ v.currentTime = Math.max(0, v.currentTime-10); };
-document.getElementById('speed').onchange = (e)=>{ v.playbackRate = parseFloat(e.target.value); };
-document.getElementById('fs').onclick = ()=>{
-  const el = document.getElementById('wrap');
-  if(document.fullscreenElement){ document.exitFullscreen(); }
-  else if(el.requestFullscreen){ el.requestFullscreen(); }
-};
-// remember position across reloads (per segment index)
-window.addEventListener('beforeunload', ()=>{
-  try{ localStorage.setItem('phys_seg', i); localStorage.setItem('phys_t', v.currentTime); }catch(e){}
-});
-try{
-  const s = parseInt(localStorage.getItem('phys_seg')||'-1');
-  if(s >= 0 && s < SEGS.length){ load(s, false); }
-  else { load(0, false); }
-}catch(e){ load(0, false); }
 </script>
 </body>
 </html>
