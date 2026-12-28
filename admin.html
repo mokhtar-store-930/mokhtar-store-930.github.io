@@ -17360,3 +17360,74 @@ html body .mkmeta>.mklv>*{white-space:nowrap!important;font-size:11px!important;
 html body .mkmeta>.mklv{width:auto!important}
 html body .mkmeta>.mklv *{font-size:10px!important;white-space:nowrap!important;padding-left:4px!important;padding-right:4px!important;max-width:100%!important;box-sizing:border-box!important}
 </style>
+<style id="mkline96css">
+html body .mkline96{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}
+html body .mkline96 input#pos_scan{width:100%!important;margin:0!important;box-sizing:border-box}
+html body .mkline96 #pos_unit{margin:0!important;padding:3px 4px!important;min-height:34px!important;display:flex;gap:4px;align-items:center;border:2px solid #f59e0b;border-radius:10px;outline-offset:2px}
+html body .mkline96 #pos_unit .chip{min-height:30px!important;padding:2px 6px!important;font-size:12px!important;line-height:1.1!important}
+html body .mkline96 #pos_unit .mut{display:none!important}
+html body .mkline96 .mkq96 [data-puq]{width:66px!important;text-align:center!important;padding:6px 4px!important;margin:0!important}
+html body .mkline96 .mkq96 .mut{display:none!important}
+html body .mkline96 button[data-a="scan"]{padding:6px 8px!important;font-size:14px!important;line-height:1!important;min-height:0!important;order:9;opacity:.7}
+html body .mkchips96 [data-puqchips]{margin-top:4px!important}
+html body .mkchips96 .chip{font-size:11px!important;padding:2px 8px!important;min-height:26px!important}
+</style>
+<script>
+(function(){
+ if(window.__MKLINE96)return; window.__MKLINE96=1;
+ function t(h){
+  try{
+   var iS=h.indexOf('<input id="pos_scan"');
+   if(iS<0) return h;
+   var iE=h.indexOf('>',iS)+1; var scanTag=h.slice(iS,iE);
+   var camMark='الكاميرا</button></div>';
+   var camEnd=h.indexOf(camMark);
+   if(camEnd<0) return h;
+   camEnd+=camMark.length;
+   var lblS=h.lastIndexOf('<label class="lbl">امسح الباركود', iS);
+   var start = lblS>=0? lblS : iS;
+   var wS=h.indexOf('<div data-puqwrap="pos:');
+   var addS=h.indexOf('<button class="btn" data-a="posadd"');
+   var widget='';
+   if(wS>=0&&addS>wS){ widget=h.slice(wS,addS); h=h.slice(0,wS)+h.slice(addS); }
+   h=h.replace('<label class="lbl">الكمية بكل وحدة</label>','');
+   var uS=h.indexOf('<div id="pos_unit"');
+   var uMark='Enter للكمية</span></div>';
+   var uE=h.indexOf(uMark);
+   var unitHtml='';
+   if(uS>=0&&uE>uS){
+     var uEnd=uE+uMark.length;
+     var unitStr=h.slice(uS,uEnd);
+     h=h.slice(0,uS)+h.slice(uEnd);
+     unitHtml=unitStr.replace('<span class="mut"> Enter للكمية</span>','').replace('style="border:2px solid #f59e0b;padding:8px;border-radius:12px;margin:8px 0;outline-offset:3px"','');
+   }
+   var unitSel='p';
+   var mon=unitHtml.match(/class="chip on" data-a="posunit" data-u="([a-z])"/);
+   if(mon) unitSel=mon[1];
+   var mp=widget.match(/data-puqwrap="pos:([^"]+)"/);
+   var pid=mp?mp[1]:'';
+   var qty='';
+   if(pid){
+     var re=new RegExp('<input[^>]*data-puq="pos:'+pid+':'+unitSel+'"[^>]*>');
+     var mq=widget.match(re);
+     if(mq) qty=mq[0];
+   }
+   var chips='';
+   var cS=widget.indexOf('<div data-puqchips=');
+   if(cS>=0) chips=widget.slice(cS);
+   var row='<div class="mkline96">'
+     +'<div style="flex:1 1 46%;min-width:110px;max-width:64%">'+scanTag+'</div>'
+     +(unitHtml?'<div class="mku96">'+unitHtml+'</div>':'')
+     +(qty?'<div class="mkq96">'+qty+'</div>':'')
+     +'<button class="btn ghost" data-a="scan" data-t="pos" title="الكاميرا" style="order:9">📷</button>'
+     +'</div>'
+     +(chips?'<div class="mkchips96">'+chips+'</div>':'');
+   return h.slice(0,start)+row+h.slice(camEnd);
+  }catch(e){return h}
+ }
+ var P=window.posPanel;
+ if(typeof P==='function'){ window.posPanel=function(){ return t(P.apply(this,arguments)); }; }
+ var PK=window.posPick;
+ if(typeof PK==='function'){ window.posPick=function(){ var r=PK.apply(this,arguments); try{setTimeout(function(){ var g=document.getElementById('pos_unit'); if(g&&window.POS&&POS.selected){g.focus();} },60);}catch(e){} return r; }; }
+})();
+</script>
