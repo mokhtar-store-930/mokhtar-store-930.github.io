@@ -17509,3 +17509,25 @@ html body .mkrow97>.mkq97{flex:0 0 auto!important}
  html body .mkrow97>#pos_unit .chip{font-size:11px!important;padding:2px 4px!important}
 }
 </style>
+<script>
+(function(){
+ if(window.__MKENTER99)return; window.__MKENTER99=1;
+ window.addEventListener('keydown',function(e){
+  try{
+   if(e.key!=='Enter')return;
+   var t=e.target; if(!t||!t.closest)return;
+   var g=t.closest('#pos_unit'); if(!g)return;
+   var on=g.querySelector('.chip.on');
+   var u=on?on.getAttribute('data-u'):null;
+   var any=document.querySelector('[data-puq^="pos:"]'); if(!any)return;
+   var pid=String(any.getAttribute('data-puq')).split(':')[1];
+   var sel=u?('[data-puq="pos:'+pid+':'+u+'"]'):null;
+   var inp=sel?document.querySelector(sel):null;
+   if(!inp)inp=document.querySelector('[data-puq="pos:'+pid+':p"]');
+   if(!inp)return;
+   e.preventDefault(); e.stopPropagation();
+   inp.focus(); if(inp.select)try{inp.select()}catch(_){}
+  }catch(_){}
+ },true);
+})();
+</script>
