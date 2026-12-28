@@ -17294,7 +17294,7 @@ document.addEventListener('click',function(){setTimeout(mkbuyFixCards2,150)},tru
   for(var i=0;i<metas.length;i++){
    var m=metas[i];
    ap(m,'display','grid');
-   ap(m,'grid-template-columns','1fr minmax(104px,max-content)');
+   ap(m,'grid-template-columns','1fr 110px');
    ap(m,'grid-template-rows','repeat(4,auto)');
    ap(m,'grid-template-areas','"cust tot" "wh tot" "date lv" "pay lv"');
    ap(m,'gap','6px');
@@ -17333,4 +17333,10 @@ document.addEventListener('click',function(){setTimeout(mkbuyFixCards2,150)},tru
 .mkmeta>.mklv{width:auto!important}
 .mkmeta>.mklv>*{white-space:nowrap!important;width:auto!important;min-width:0!important;font-size:12px!important;padding:0 8px!important;overflow:visible!important}
 .mkmeta>.mktot{justify-self:start!important}
+</style>
+
+<style id="mkpos8css">
+html body .mkwinhead .mkwtabs{gap:8px!important}
+html body .mkwinhead .mkwtabs .pill{width:auto!important;min-width:34px!important;padding:0 12px!important;white-space:nowrap!important;font-size:12px!important;overflow:visible!important}
+html body .mkmeta>.mklv>*{white-space:nowrap!important;font-size:11px!important;padding:0 6px!important;width:auto!important;min-width:0!important;overflow:hidden!important;text-overflow:clip!important}
 </style>
