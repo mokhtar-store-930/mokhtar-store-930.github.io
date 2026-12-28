@@ -17567,3 +17567,24 @@ html body .mkrow97 .mkq97 [data-puqwrap]{align-items:flex-end!important}
  html body .mkrow97 .mkq97 [data-puqwrap]>div>div.mut{font-size:9px!important}
 }
 </style>
+<script>
+(function(){
+ if(window.__MKBLK103)return; window.__MKBLK103=1;
+ function hide(){
+  try{
+   var c=document.querySelector('[data-a="poscancel"]');
+   if(!c)return;
+   var box=c.closest('.box'); if(!box)return;
+   var el=c;
+   while(el&&el.parentNode&&el.parentNode!==box) el=el.parentNode;
+   if(el&&el.parentNode===box&&el!==box){ el.style.display='none'; }
+  }catch(_){}
+ }
+ var busy=false;
+ function run(){ if(busy)return; busy=true; hide(); busy=false; }
+ try{ new MutationObserver(run).observe(document.body,{childList:true,subtree:true}); }catch(_){}
+ setInterval(run,400);
+ document.addEventListener('click',function(){ setTimeout(run,40); setTimeout(run,250); },true);
+ run();
+})();
+</script>
