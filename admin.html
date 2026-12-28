@@ -17640,7 +17640,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
 </style>
 <script id="mkfix106js">
 (function(){
- if(window.__MKFIX106v6)return; window.__MKFIX106v6=1;
+ if(window.__MKFIX106v7)return; window.__MKFIX106v7=1;
 
  /* 0) خريطة وحدات الصنف: لازم تحتوي القطعة والكرتونة عشان posAdd يقبل الوحدة المختارة */
  function normMap(){
@@ -17746,6 +17746,24 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
  setInterval(fixRows,500);
  try{new MutationObserver(fixRows).observe(document.body,{childList:true,subtree:true})}catch(e){}
  fixRows();
+
+ /* 6) الصنف الجديد يظهر فوق في أول القائمة */
+ document.addEventListener('click',function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest('[data-a="posadd"]'):null;
+  if(!b)return;
+  var MK=window.__MK||{};
+  function items(){return (MK.X&&MK.X.nv&&MK.X.nv.items)||[]}
+  var n0=items().length;
+  setTimeout(function(){
+   try{
+    var it=items();
+    if(it.length>n0&&it.length>1){
+     it.unshift(it.pop());
+     if(MK.render)MK.render();
+    }
+   }catch(e){}
+  },700);
+ },true);
  var st=document.createElement('style'); st.id='mkfix106css';
  st.textContent=[
   'html body .page.mkwin .mkitems .box{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;padding:6px 10px!important;height:auto!important;max-height:none!important}',
