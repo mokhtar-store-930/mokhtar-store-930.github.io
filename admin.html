@@ -17273,9 +17273,21 @@ function mkbuyFixCards2(){try{
 (function(){try{new MutationObserver(function(){mkbuyFixCards2()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
 document.addEventListener('click',function(){setTimeout(mkbuyFixCards2,150)},true);setInterval(mkbuyFixCards2,1500)})();
 </script>
-<script id="mklayout3">
+
+
+<style id="mkpos4css">
+.mkmeta>.mkcust,.mkmeta>.mkwh,.mkmeta>.mkdt,.mkmeta>.mkpay{min-height:44px!important}
+.mkmeta>.mkcust>.box{display:flex!important;align-items:center!important;gap:6px!important;padding:2px 6px!important;min-height:44px!important;overflow:hidden!important}
+.mkmeta>.mkcust>.box>#cq{flex:1 1 auto!important;min-width:0!important;height:34px!important;margin:0!important}
+.mkmeta>.mkcust>.box>.lbl{display:none!important}
+.mkmeta>.mkcust>.box>.row{display:none!important}
+.mkmeta>.mkcust.mkncexp>.box{flex-wrap:wrap!important;align-items:flex-start!important;height:auto!important}
+.mkmeta>.mkcust.mkncexp>.box>.row{display:flex!important;width:100%!important;margin-top:4px!important;gap:6px!important}
+.mkmeta>.mkcust>.box>button.mkncbtn{flex:0 0 auto!important;height:34px!important;min-width:34px!important;padding:0 8px!important;margin:0!important;line-height:1!important}
+</style>
+<script id="mklayout4">
 (function(){
- if(window.__mkMeta3)return; window.__mkMeta3=1;
+ if(window.__mkMeta4)return; window.__mkMeta4=1;
  function ap(el,p,v){try{el.style.setProperty(p,v,'important')}catch(e){}}
  function run(){
   var metas=document.querySelectorAll('.page.mkwin>.mkmeta');
@@ -17283,13 +17295,15 @@ document.addEventListener('click',function(){setTimeout(mkbuyFixCards2,150)},tru
    var m=metas[i];
    ap(m,'display','grid');
    ap(m,'grid-template-columns','1fr 94px');
-   ap(m,'grid-template-rows','repeat(4,44px)');
+   ap(m,'grid-template-rows','repeat(4,auto)');
    ap(m,'grid-template-areas','"cust tot" "wh tot" "date lv" "pay lv"');
    ap(m,'gap','6px');
    var map={mkcust:'cust',mkwh:'wh',mkdt:'date',mkpay:'pay',mktot:'tot',mklv:'lv'};
    for(var j=0;j<m.children.length;j++){var c=m.children[j];for(var k in map){if(c.classList.contains(k)){ap(c,'grid-area',map[k]);}}}
    var tot=m.querySelector('.mktot'); if(tot){ap(tot,'height','94px');ap(tot,'width','94px');ap(tot,'align-self','start');}
    var lv=m.querySelector('.mklv'); if(lv){ap(lv,'display','flex');ap(lv,'flex-direction','column');ap(lv,'justify-content','flex-start');ap(lv,'align-items','stretch');ap(lv,'gap','4px');ap(lv,'padding','0');}
+   var cust=m.querySelector('.mkcust');
+   if(cust){var box=cust.querySelector('.box'); if(box && !box.querySelector('.mkncbtn')){var b=document.createElement('button');b.className='mkncbtn pill';b.type='button';b.textContent='+';b.title='عميل جديد';b.addEventListener('click',function(ev){ev.preventDefault();ev.stopPropagation();cust.classList.toggle('mkncexp');});var cq=box.querySelector('#cq');if(cq&&cq.nextSibling){box.insertBefore(b,cq.nextSibling);}else{box.appendChild(b);}}}
   }
  }
  var t=null; function soon(){if(t)return;t=setTimeout(function(){t=null;run();},120);}
