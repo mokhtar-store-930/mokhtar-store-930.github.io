@@ -17294,7 +17294,7 @@ document.addEventListener('click',function(){setTimeout(mkbuyFixCards2,150)},tru
   for(var i=0;i<metas.length;i++){
    var m=metas[i];
    ap(m,'display','grid');
-   ap(m,'grid-template-columns','1fr 110px');
+   ap(m,'grid-template-columns','1fr 116px');
    ap(m,'grid-template-rows','repeat(4,auto)');
    ap(m,'grid-template-areas','"cust tot" "wh tot" "date lv" "pay lv"');
    ap(m,'gap','6px');
@@ -17340,3 +17340,18 @@ html body .mkwinhead .mkwtabs{gap:8px!important}
 html body .mkwinhead .mkwtabs .pill{width:auto!important;min-width:34px!important;padding:0 12px!important;white-space:nowrap!important;font-size:12px!important;overflow:visible!important}
 html body .mkmeta>.mklv>*{white-space:nowrap!important;font-size:11px!important;padding:0 6px!important;width:auto!important;min-width:0!important;overflow:hidden!important;text-overflow:clip!important}
 </style>
+
+<script id="mkpos9js">
+(function(){
+ if(window.__mkPill9)return; window.__mkPill9=1;
+ function fix(){
+  var ps=document.querySelectorAll('.mkwinhead .mkwtabs .pill');
+  for(var i=0;i<ps.length;i++){var p=ps[i];
+   try{p.style.setProperty('width','auto','important');p.style.setProperty('min-width','34px','important');p.style.setProperty('padding','0 12px','important');p.style.setProperty('white-space','nowrap','important');p.style.setProperty('font-size','12px','important');p.style.setProperty('overflow','visible','important');}catch(e){}
+  }
+  var tabs=document.querySelectorAll('.mkwinhead .mkwtabs');
+  for(var j=0;j<tabs.length;j++){try{tabs[j].style.setProperty('gap','8px','important');}catch(e){}}
+ }
+ fix(); setInterval(fix,1200);
+})();
+</script>
