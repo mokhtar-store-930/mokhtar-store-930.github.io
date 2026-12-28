@@ -17640,7 +17640,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
 </style>
 <script id="mkfix106js">
 (function(){
- if(window.__MKFIX106v7)return; window.__MKFIX106v7=1;
+ if(window.__MKFIX106v8)return; window.__MKFIX106v8=1;
 
  /* 0) خريطة وحدات الصنف: لازم تحتوي القطعة والكرتونة عشان posAdd يقبل الوحدة المختارة */
  function normMap(){
@@ -17753,16 +17753,20 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
   if(!b)return;
   var MK=window.__MK||{};
   function items(){return (MK.X&&MK.X.nv&&MK.X.nv.items)||[]}
-  var n0=items().length;
-  setTimeout(function(){
+  var n0=items().length,tries=0;
+  var iv=setInterval(function(){
    try{
     var it=items();
     if(it.length>n0&&it.length>1){
+     clearInterval(iv);
      it.unshift(it.pop());
      if(MK.render)MK.render();
+     return;
     }
+    if(it.length>n0){clearInterval(iv);return}
    }catch(e){}
-  },700);
+   if(++tries>25)clearInterval(iv);
+  },150);
  },true);
  var st=document.createElement('style'); st.id='mkfix106css';
  st.textContent=[
