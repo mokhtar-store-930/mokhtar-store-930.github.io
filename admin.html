@@ -17638,3 +17638,128 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
  html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:0 0 84px !important; }
 }
 </style>
+<script id="mkfix106js">
+(function(){
+ if(window.__MKFIX106v6)return; window.__MKFIX106v6=1;
+
+ /* 0) خريطة وحدات الصنف: لازم تحتوي القطعة والكرتونة عشان posAdd يقبل الوحدة المختارة */
+ function normMap(){
+  try{
+   var C=window.__PU95; if(!C||!C.map)return;
+   var prods=(window.ST&&ST.prods)||[];
+   prods.forEach(function(p){
+    var k=String(p.id),rows=C.map[k];
+    if(!rows)return;
+    var per=Number(p.per||1),has={};
+    rows.forEach(function(r){if(r&&r.unit)has[r.unit]=1});
+    if(per>1){
+     if(!has.p)rows.push({unit:'p',pieces:1,product_id:p.id});
+     if(!has.c)rows.push({unit:'c',pieces:per,product_id:p.id});
+    }
+   });
+  }catch(e){}
+ }
+ normMap(); setInterval(normMap,700);
+ try{
+  var U4=window.__U4;
+  if(U4&&typeof U4.unitsOf==='function'&&!U4.__p106){
+   var orig=U4.unitsOf;
+   U4.unitsOf=function(p){
+    var l=orig.apply(this,arguments);
+    if(l===null||l===undefined)return l;
+    try{
+     var per=Number(p&&p.per||1),has={};
+     l.forEach(function(x){has[x.unit]=1});
+     if(per>1){ if(!has.c)l.push({unit:'c',pieces:per}); if(!has.p)l.push({unit:'p',pieces:1}); }
+     l.sort(function(a,b){return Number(b.pieces||0)-Number(a.pieces||0)});
+    }catch(e){}
+    return l;
+   };
+   U4.__p106=1;
+  }
+ }catch(e){}
+ function pidNow(){
+  var w=document.querySelector('[data-puqwrap^="pos:"]');
+  if(w)return w.getAttribute('data-puqwrap').split(':')[1];
+  var b=document.querySelector('[data-pid95]');
+  return b?b.getAttribute('data-pid95'):null;
+ }
+ function syncUnit(code){
+  var pid=pidNow(); if(!pid)return;
+  var inputs=[].slice.call(document.querySelectorAll('[data-puq^="pos:'+pid+':"]'));
+  inputs.forEach(function(inp){
+   var u=inp.getAttribute('data-puq').split(':')[2];
+   if(u===code)return;
+   if(String(inp.value||'')!==''){
+    inp.value='';
+    try{inp.dispatchEvent(new Event('input',{bubbles:true}))}catch(e){}
+    try{window.__PUQ.set('pos',pid,u,'')}catch(e){}
+   }
+  });
+  setTimeout(function(){
+   var t=document.querySelector('[data-puq="pos:'+pid+':'+code+'"]');
+   if(t){t.focus();try{t.select()}catch(e){}}
+  },90);
+ }
+ document.addEventListener('click',function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest('[data-mkunit],[data-a="posunit"]'):null;
+  if(!b)return;
+  var code=b.getAttribute('data-mkunit')||b.getAttribute('data-u');
+  if(code)syncUnit(code);
+ },false);
+
+ /* 4) لو الإضافة فشلت (خطأ مخزون) نرجّع الشاشة لوضع البحث بدل ما تفضل متعلقة */
+ document.addEventListener('click',function(ev){
+  var b=ev.target&&ev.target.closest?ev.target.closest('[data-a="posadd"]'):null;
+  if(!b)return;
+  var MK=window.__MK||{};
+  function tot(){var e=document.querySelector('.mkwtot b');return e?e.textContent:''}
+  var t0=tot();
+  setTimeout(function(){
+   try{
+    var t1=tot();
+    if(t1===t0&&MK.A&&typeof MK.A.poscancel==='function')MK.A.poscancel();
+   }catch(e){}
+  },1000);
+ },true);
+
+ /* 5) صف الصنف: نكسر الأنماط المضمّنة القديمة (display:block!important) عشان السطر يبقى واحد */
+ function fixRows(){
+  try{
+   var boxes=document.querySelectorAll('.mkitems .box');
+   for(var i=0;i<boxes.length;i++){
+    var b=boxes[i];
+    b.style.setProperty('display','flex','important');
+    b.style.setProperty('flex-wrap','wrap','important');
+    b.style.setProperty('align-items','center','important');
+    b.style.setProperty('gap','8px','important');
+    b.style.setProperty('padding','6px 10px','important');
+    b.style.setProperty('height','auto','important');
+    b.style.setProperty('max-height','none','important');
+    var segs=b.querySelectorAll('.seg');
+    for(var j=0;j<segs.length;j++){segs[j].style.setProperty('width','auto','important');segs[j].style.setProperty('margin','0','important');segs[j].style.setProperty('display','inline-flex','important')}
+    var rowsEl=b.querySelectorAll('.row');
+    for(var k=0;k<rowsEl.length;k++){rowsEl[k].style.setProperty('display','contents','important');rowsEl[k].style.setProperty('margin','0','important')}
+   }
+  }catch(e){}
+ }
+ setInterval(fixRows,500);
+ try{new MutationObserver(fixRows).observe(document.body,{childList:true,subtree:true})}catch(e){}
+ fixRows();
+ var st=document.createElement('style'); st.id='mkfix106css';
+ st.textContent=[
+  'html body .page.mkwin .mkitems .box{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;padding:6px 10px!important;height:auto!important;max-height:none!important}',
+  'html body .page.mkwin .mkitems .box>.row{display:contents!important}',
+  'html body .page.mkwin .mkitems .box>b.sp{flex:1 1 50%!important;min-width:0!important;font-size:19px!important;font-weight:800!important;line-height:1.35!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;margin:0!important}',
+  'html body .page.mkwin .mkitems .box>small{flex:1 1 100%!important;order:9!important;font-size:11px!important;opacity:.75}',
+  'html body .page.mkwin .mkitems .box .seg{width:auto!important;flex:0 0 auto!important;margin:0!important;display:inline-flex!important}',
+  'html body .page.mkwin .mkitems .box .seg button{padding:6px 10px!important;font-size:12px!important}',
+  'html body .page.mkwin .mkitems .box input[data-ch]{flex:0 0 76px!important;width:76px!important;max-width:76px!important;min-width:0!important;text-align:center!important}',
+  'html body .page.mkwin .mkitems .box input.sp{flex:0 0 96px!important;width:96px!important;max-width:96px!important;text-align:center!important}',
+  'html body .page.mkwin .mkitems .box .pill{flex:0 0 auto!important;margin:0!important}',
+  '@media (max-width:700px){html body .page.mkwin .mkitems .box{gap:6px!important}html body .page.mkwin .mkitems .box>b.sp{flex:1 1 100%!important;font-size:17px!important}html body .page.mkwin .mkitems .box input[data-ch]{flex:0 0 60px!important;width:60px!important;max-width:60px!important}html body .page.mkwin .mkitems .box input.sp{flex:0 0 72px!important;width:72px!important;max-width:72px!important}}'
+ ].join('\n');
+ document.head.appendChild(st);
+})();
+
+</script>
