@@ -17294,7 +17294,7 @@ document.addEventListener('click',function(){setTimeout(mkbuyFixCards2,150)},tru
   for(var i=0;i<metas.length;i++){
    var m=metas[i];
    ap(m,'display','grid');
-   ap(m,'grid-template-columns','1fr 116px');
+   ap(m,'grid-template-columns','1fr 126px');
    ap(m,'grid-template-rows','repeat(4,auto)');
    ap(m,'grid-template-areas','"cust tot" "wh tot" "date lv" "pay lv"');
    ap(m,'gap','6px');
@@ -17355,3 +17355,8 @@ html body .mkmeta>.mklv>*{white-space:nowrap!important;font-size:11px!important;
  fix(); setInterval(fix,1200);
 })();
 </script>
+
+<style id="mkpos10css">
+html body .mkmeta>.mklv{width:auto!important}
+html body .mkmeta>.mklv *{font-size:10px!important;white-space:nowrap!important;padding-left:4px!important;padding-right:4px!important;max-width:100%!important;box-sizing:border-box!important}
+</style>
