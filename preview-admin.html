@@ -17251,4 +17251,31 @@ b.total, .total, .box b.total { white-space: nowrap !important; overflow: visibl
 <style id="mkbuyfix1">html.mkbuycard1 .page.mkwin>.mkitems>.mktblhead{display:none!important}html.mkbuycard1 .page.mkwin>.mkitems>.box{display:block!important;height:auto!important;max-height:none!important;grid-template-columns:none!important;grid-auto-flow:row!important;margin:8px 0!important;padding:12px!important}html.mkbuycard1 .page.mkwin>.mkitems{flex:1 1 0!important;min-height:0!important;overflow-y:auto!important}html.mkbuycard1 .page.mkwin>.mkentry{height:clamp(120px,17vh,150px)!important}</style>
 <script id="mkbuymark1">(function(){function t(){try{var b=!!document.querySelector(".page.mkwin #b_sup");var r=document.documentElement;if(r.classList.contains("mkbuycard1")!==b)r.classList.toggle("mkbuycard1",b)}catch(e){}}try{new MutationObserver(t).observe(document.body,{childList:true,subtree:true})}catch(e){}document.addEventListener("input",t,true);document.addEventListener("change",t,true);setInterval(t,1500);t()})();</script>
 <style id="mkbuyfix2">html.mkbuycard1 .page.mkwin>.mkitems{padding-bottom:66px!important}html.mkbuycard1 .page.mkwin>.mkitems>.box{padding:10px!important}html.mkbuycard1 .page.mkwin>.mkitems>.box>.row{display:flex!important;flex-wrap:wrap!important;gap:6px!important;align-items:center!important}html.mkbuycard1 .page.mkwin>.mkitems>.box .seg{width:auto!important;display:inline-flex!important}html.mkbuycard1 .page.mkwin>.mkitems>.box .seg .on{padding:6px 12px!important}</style>
-<style id="mkbuyfix3">html.mkbuycard1 .page.mkwin>.mkitems>.box{display:grid!important;height:auto!important;max-height:none!important;min-height:0!important;grid-auto-rows:auto!important;grid-template-columns:1fr 58px 44px 66px 66px!important;align-items:center!important;column-gap:6px!important;row-gap:4px!important;padding:8px 10px!important;margin:6px 0!important}html.mkbuycard1 .page.mkwin>.mkitems>.box>.row{display:contents!important}html.mkbuycard1 .page.mkwin>.mkitems>.box input{width:100%!important;min-width:0!important;padding:6px 4px!important;font-size:12px!important}html.mkbuycard1 .page.mkwin>.mkitems>.box .seg{width:auto!important;margin:0!important}html.mkbuycard1 .page.mkwin>.mkitems>.box .seg .on{padding:6px 8px!important;font-size:11px!important}html.mkbuycard1 .page.mkwin>.mkitems>.box .mut{font-size:10px!important}</style>
+<script id="mkbuycards1">
+function mkbuyFixCards(){try{
+ var pg=document.querySelector('.page.mkwin');if(!pg)return;
+ if(!pg.querySelector('#b_sup'))return;
+ var r=document.documentElement;if(!r.classList.contains('mkbuycard1'))r.classList.add('mkbuycard1');
+ var it=pg.querySelector('.mkitems');if(!it)return;
+ var head=it.querySelector('.mktblhead');if(head)head.style.setProperty('display','none','important');
+ var cards=it.querySelectorAll('.box');
+ for(var i=0;i<cards.length;i++){var c=cards[i];
+  c.style.setProperty('display','block','important');
+  c.style.setProperty('height','auto','important');
+  c.style.setProperty('max-height','none','important');
+  c.style.setProperty('padding','10px','important');
+  c.style.setProperty('margin','6px 0','important');
+  var rows=c.querySelectorAll('.row');
+  for(var j=0;j<rows.length;j++){rows[j].style.setProperty('display','flex','important');rows[j].style.setProperty('flex-wrap','wrap','important');rows[j].style.setProperty('gap','6px','important');rows[j].style.setProperty('align-items','center','important');}
+  var ins=c.querySelectorAll('input');
+  for(var k=0;k<ins.length;k++){ins[k].style.setProperty('width','auto','important');ins[k].style.setProperty('min-width','0','important');ins[k].style.setProperty('max-width','120px','important');}
+  var seg=c.querySelector('.seg');if(seg){seg.style.setProperty('width','auto','important');seg.style.setProperty('margin','0','important')}
+ }
+ it.style.setProperty('padding-bottom','64px','important');
+ if(cards.length){var en=pg.querySelector('.mkentry');if(en)en.style.setProperty('height','clamp(110px,16vh,140px)','important');}
+}catch(e){}}
+(function(){try{new MutationObserver(function(){mkbuyFixCards()}).observe(document.body,{childList:true,subtree:true})}catch(e){}
+document.addEventListener('input',function(){setTimeout(mkbuyFixCards,60)},true);
+document.addEventListener('click',function(){setTimeout(mkbuyFixCards,120)},true);
+setInterval(mkbuyFixCards,1200);setTimeout(mkbuyFixCards,300)})();
+</script>
