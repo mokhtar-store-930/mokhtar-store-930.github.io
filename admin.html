@@ -15383,6 +15383,30 @@ A_().ps_lbl=function(){
 })();
 
 </script>
+
+<script id="mkfix108js">
+(function(){
+ if(window.__MKSW108)return; window.__MKSW108=1;
+ if(!('serviceWorker' in navigator))return;
+ var CUR='/sw.js?app=admin';
+ var ORIGIN=location.origin;
+ navigator.serviceWorker.getRegistrations().then(function(rs){
+   var stale=[];
+   rs.forEach(function(r){
+     var w=r.active||r.waiting||r.installing; if(!w)return;
+     var u=w.scriptURL||'';
+     try{
+       var p=new URL(u).pathname;
+       if(p==='/sw.js' && u.indexOf('app=admin')<0 && r.scope===ORIGIN+'/') stale.push(r);
+     }catch(e){}
+   });
+   return Promise.all(stale.map(function(r){return r.unregister().catch(function(){})}));
+ }).then(function(){
+   return navigator.serviceWorker.register(CUR,{scope:'/'}).catch(function(){});
+ });
+})();
+
+</script>
 </body></html>';
     w.document.write(html); w.document.close();
   }).catch(function(e){toastPS('مش قادر أجيب الباركود')});
