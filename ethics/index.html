@@ -1,80 +1,134 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>شرح كتاب Ethics كامل — ١٠ محاضرات</title>
+<title>أخلاقيات طب الأسنان — شرح كامل</title>
 <style>
-:root{--bg:#0a0e18;--card:#121a2b;--line:#1e2a40;--gold:#e8b64c;--txt:#e8eef8;--dim:#93a3bd}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--txt);font-family:"Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;line-height:1.6}
-.wrap{max-width:1080px;margin:0 auto;padding:18px 14px 60px}
-h1{font-size:clamp(20px,4.2vw,30px);margin:10px 0 4px;font-weight:800}
-.sub{color:var(--dim);font-size:clamp(13px,2.6vw,15px);margin:0 0 16px}
-.player{position:relative;border-radius:14px;overflow:hidden;background:#000;box-shadow:0 10px 30px rgba(0,0,0,.45);border:1px solid var(--line)}
-video{display:block;width:100%;height:auto;aspect-ratio:16/9;background:#000}
-.bar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:14px 0 6px}
-.bar .meta{color:var(--dim);font-size:13px}
-.bar a{color:var(--gold);text-decoration:none;font-size:14px;border:1px solid var(--line);padding:7px 12px;border-radius:10px;background:var(--card)}
-h2{font-size:clamp(16px,3.4vw,20px);margin:26px 0 10px}
-.grid{display:grid;grid-template-columns:1fr;gap:8px}
-@media(min-width:720px){.grid{grid-template-columns:1fr 1fr}}
-.ch{display:flex;align-items:center;gap:12px;text-align:right;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:11px 13px;color:var(--txt);font:inherit;cursor:pointer;transition:.15s}
-.ch:hover{border-color:var(--gold);transform:translateY(-1px)}
-.ch.on{border-color:var(--gold);background:#182238}
-.ch .num{flex:0 0 30px;height:30px;border-radius:9px;background:#1b2740;color:var(--gold);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
-.ch.on .num{background:var(--gold);color:#0a0e18}
-.ch .txt{flex:1;display:flex;flex-direction:column;min-width:0}
-.ch b{font-size:15px;font-weight:700}
-.ch i{font-style:normal;color:var(--dim);font-size:12px;direction:ltr;text-align:right}
-.ch .tm{color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
-.note{margin-top:22px;color:var(--dim);font-size:13px;border-top:1px solid var(--line);padding-top:14px}
+  :root{--navy:#090e1a;--navy2:#111c31;--gold:#e8b64c;--gold2:#f0ce86;--ink:#f0f5fc;--mut:#8092b0}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1200px 600px at 50% -10%,#15243c 0%,#090e1a 60%);color:var(--ink);
+       font-family:"Noto Kufi Arabic","Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.7}
+  .wrap{max-width:1080px;margin:0 auto;padding:28px 18px 70px}
+  header h1{font-size:clamp(22px,3.2vw,34px);margin:6px 0 4px;font-weight:700}
+  header p{margin:0;color:var(--mut);font-size:15px}
+  .bar{height:4px;width:120px;background:var(--gold);border-radius:3px;margin:16px 0 22px}
+  .player{position:relative;background:#000;border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.55);border:1px solid #1d2b44}
+  video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+  .now{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:16px 0 10px}
+  .now .cur{font-weight:700;font-size:17px}
+  .now .cur span{color:var(--gold)}
+  .btns{display:flex;gap:8px;flex-wrap:wrap}
+  button{background:#15243c;color:var(--ink);border:1px solid #24344f;border-radius:10px;padding:9px 15px;
+          font-family:inherit;font-size:14px;cursor:pointer;transition:.15s}
+  button:hover{border-color:var(--gold);color:var(--gold2)}
+  button:disabled{opacity:.4;cursor:default}
+  button.primary{background:var(--gold);color:#1a1200;border-color:var(--gold);font-weight:700}
+  h2{font-size:18px;margin:26px 0 10px}
+  ul.ch{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+  ul.ch li{display:flex;align-items:center;gap:12px;background:linear-gradient(90deg,#111c31,#0d1526);
+            border:1px solid #1c2a42;border-radius:12px;padding:12px 14px;cursor:pointer;transition:.15s}
+  ul.ch li:hover{border-color:#3a527a}
+  ul.ch li.active{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset}
+  ul.ch li .num{width:34px;height:34px;flex:0 0 34px;border-radius:9px;background:#1a2740;color:var(--gold);
+                 display:grid;place-items:center;font-weight:700;font-size:14px}
+  ul.ch li.active .num{background:var(--gold);color:#1a1200}
+  ul.ch li .ttl{flex:1;font-size:15px}
+  ul.ch li .ttl em{display:block;font-style:normal;color:var(--mut);font-size:12.5px;direction:ltr;text-align:right}
+  ul.ch li .dur{color:var(--mut);font-size:13px;direction:ltr}
+  footer{margin-top:26px;color:var(--mut);font-size:13px}
 </style>
 </head>
 <body>
 <div class="wrap">
-<h1>شرح كتاب Ethics كامل</h1>
-<p class="sub">١٠ محاضرات · شرح بالعربي مع المصطلح الإنجليزي · أمثلة على طريقة سؤال الامتحان</p>
-<div class="player"><video id="v" controls preload="metadata" playsinline poster="poster.jpg">
-<source id="src" src="ethics-final-1.mp4" type="video/mp4">
-المتصفح بتاعك مش بيدعم تشغيل الفيديو.</video></div>
-<div class="bar"><span class="meta">المدة: 49:24 · 10 محاضرات · جزء ١ و٢ بيتشغلوا ورا بعض لوحدهم</span>
-<a href="ethics-final-1.mp4" download>تحميل الجزء ١</a>
-<a href="ethics-final-2.mp4" download>تحميل الجزء ٢</a></div>
-<h2>المحاضرات</h2>
-<div class="grid" id="chs">
-<button class="ch" data-part="1" data-t="0.00" data-g="0.00"><span class="num">1</span><span class="txt"><b>مقدمة في الأخلاقيات</b><i>Introduction to Ethics</i></span><span class="tm">0:00</span></button>
-<button class="ch" data-part="1" data-t="272.26" data-g="272.26"><span class="num">2</span><span class="txt"><b>المهنية</b><i>Professionalism</i></span><span class="tm">4:32</span></button>
-<button class="ch" data-part="1" data-t="534.26" data-g="534.26"><span class="num">3</span><span class="txt"><b>القانون الأخلاقي والأكواد</b><i>Ethical Law and Codes</i></span><span class="tm">8:54</span></button>
-<button class="ch" data-part="1" data-t="887.92" data-g="887.92"><span class="num">4</span><span class="txt"><b>ممارسة أخلاقيات طب الأسنان وكود الأخلاق</b><i>Practice of Dental Ethics and Code of Dental Ethics</i></span><span class="tm">14:48</span></button>
-<button class="ch" data-part="1" data-t="1223.99" data-g="1223.99"><span class="num">5</span><span class="txt"><b>اتخاذ القرار الأخلاقي والمعضلات</b><i>Ethical Decision Making and Dilemmas</i></span><span class="tm">20:24</span></button>
-<button class="ch" data-part="1" data-t="1679.26" data-g="1679.26"><span class="num">6</span><span class="txt"><b>أخلاقيات العمل</b><i>Business Ethics</i></span><span class="tm">27:59</span></button>
-<button class="ch" data-part="2" data-t="98.68" data-g="1777.94"><span class="num">7</span><span class="txt"><b>الجانب الطبي القانوني: الموافقة</b><i>Medico-Legal Aspect: Consent</i></span><span class="tm">29:38</span></button>
-<button class="ch" data-part="2" data-t="357.63" data-g="2036.89"><span class="num">8</span><span class="txt"><b>أخلاقيات البحث العلمي</b><i>Research Ethics</i></span><span class="tm">33:57</span></button>
-<button class="ch" data-part="2" data-t="714.14" data-g="2393.40"><span class="num">9</span><span class="txt"><b>حقوق المريض وواجباته</b><i>Patient Rights and Responsibilities</i></span><span class="tm">39:53</span></button>
-<button class="ch" data-part="2" data-t="910.84" data-g="2590.10"><span class="num">10</span><span class="txt"><b>مشاكل أخلاقية والتواصل الرقمي</b><i>Ethical Issues and Digital Communication</i></span><span class="tm">43:10</span></button>
+  <header>
+    <h1>أخلاقيات طب الأسنان — الشرح الكامل</h1>
+    <p>عشر محاضرات · الشرح بالعربي مع المصطلح الإنجليزي · كل عنصر بيتقرا بالإنجليزي وبعدها الشرح بالعربي</p>
+    <div class="bar"></div>
+  </header>
+
+  <div class="player"><video id="v" controls preload="metadata" playsinline></video></div>
+
+  <div class="now">
+    <div class="cur">المحاضرة <span id="curNum">1</span> — <span id="curTtl">—</span></div>
+    <div class="btns">
+      <button id="prev">المحاضرة السابقة</button>
+      <button id="next" class="primary">المحاضرة التالية</button>
+      <button id="auto" aria-pressed="true">التشغيل التلقائي: مفعّل</button>
+    </div>
+  </div>
+
+  <h2>المحاضرات</h2>
+  <ul class="ch" id="list">
+      <li data-i="0"><span class="num">01</span><span class="ttl">مقدمة في الأخلاقيات<em>Introduction to Ethics</em></span><span class="dur">14:08</span></li>
+      <li data-i="1"><span class="num">02</span><span class="ttl">المهنية<em>Professionalism</em></span><span class="dur">10:31</span></li>
+      <li data-i="2"><span class="num">03</span><span class="ttl">القانون الأخلاقي والأكواد<em>Ethical Law and Codes</em></span><span class="dur">12:30</span></li>
+      <li data-i="3"><span class="num">04</span><span class="ttl">ممارسة أخلاقيات طب الأسنان وكود الأخلاق<em>Practice of Dental Ethics</em></span><span class="dur">9:22</span></li>
+      <li data-i="4"><span class="num">05</span><span class="ttl">اتخاذ القرار الأخلاقي والمعضلات<em>Ethical Decision Making</em></span><span class="dur">14:36</span></li>
+      <li data-i="5"><span class="num">06</span><span class="ttl">أخلاقيات العمل<em>Business Ethics</em></span><span class="dur">3:44</span></li>
+      <li data-i="6"><span class="num">07</span><span class="ttl">الجانب الطبي القانوني: الموافقة<em>Medico-Legal: Consent</em></span><span class="dur">10:30</span></li>
+      <li data-i="7"><span class="num">08</span><span class="ttl">أخلاقيات البحث العلمي<em>Research Ethics</em></span><span class="dur">12:19</span></li>
+      <li data-i="8"><span class="num">09</span><span class="ttl">حقوق المريض وواجباته<em>Patient Rights & Responsibilities</em></span><span class="dur">7:01</span></li>
+      <li data-i="9"><span class="num">10</span><span class="ttl">المشاكل الأخلاقية والتواصل الرقمي<em>Ethical Issues & Digital Communication</em></span><span class="dur">12:57</span></li>
+  </ul>
+
+  <footer>إجمالي مدة الشرح: 107:38 · 396 عنصر</footer>
 </div>
-<p class="note">دوس على أي محاضرة تنقلك لبدايتها. كل محاضرة تبدأ بكارت عنوان باسمها، والسلايد بتتقفل في نفس لحظة ما الشرح بتاعها يخلص.</p>
-</div>
+
 <script>
-var v=document.getElementById('v'),src=document.getElementById('src'),btns=[].slice.call(document.querySelectorAll('.ch'));
-var PARTS={1:{file:'ethics-final-1.mp4',off:0},2:{file:'ethics-final-2.mp4',off:1679.26}};
-var cur=1,want=null;
-function load(part,t,play){
-  if(part===cur){ if(t!==null)v.currentTime=t; if(play)v.play(); return; }
-  cur=part; want={t:t,play:play}; src.src=PARTS[part].file; v.load();
-}
-v.addEventListener('loadedmetadata',function(){ if(want){ v.currentTime=want.t||0; if(want.play)v.play(); want=null; } });
-v.addEventListener('ended',function(){ if(cur===1){ load(2,0,true); } });
-btns.forEach(function(b){b.addEventListener('click',function(){
-  var p=parseInt(b.dataset.part),t=parseFloat(b.dataset.t);
-  load(p,t,true); window.scrollTo({top:0,behavior:'smooth'});
-});});
-v.addEventListener('timeupdate',function(){
-  var g=v.currentTime+PARTS[cur].off,i=-1;
-  for(var k=0;k<btns.length;k++){if(g>=parseFloat(btns[k].dataset.g))i=k;}
-  btns.forEach(function(b,j){b.classList.toggle('on',j===i);});
-});
+  // ==== إعدادات الروابط ====
+  // حط لينك الـGitHub Release هنا (بآخر / )، مثال:
+  // const BASE = "https://github.com/mokhtar-store-930/ethics/releases/download/v1/";
+  const BASE = "https://github.com/mokhtar-store-930/mokhtar-store-930.github.io/releases/download/ethics-v1/";
+  const FILES = ["L01.mp4","L02.mp4","L03.mp4","L04.mp4","L05.mp4","L06.mp4","L07.mp4","L08.mp4","L09.mp4","L10.mp4"];
+  // ========================
+
+  const LEC = [{"code": "L01", "ar": "مقدمة في الأخلاقيات", "en": "Introduction to Ethics", "dur": 848.0, "time": "14:08"}, {"code": "L02", "ar": "المهنية", "en": "Professionalism", "dur": 631.4, "time": "10:31"}, {"code": "L03", "ar": "القانون الأخلاقي والأكواد", "en": "Ethical Law and Codes", "dur": 750.3, "time": "12:30"}, {"code": "L04", "ar": "ممارسة أخلاقيات طب الأسنان وكود الأخلاق", "en": "Practice of Dental Ethics", "dur": 562.3, "time": "9:22"}, {"code": "L05", "ar": "اتخاذ القرار الأخلاقي والمعضلات", "en": "Ethical Decision Making", "dur": 875.6, "time": "14:36"}, {"code": "L06", "ar": "أخلاقيات العمل", "en": "Business Ethics", "dur": 224.2, "time": "3:44"}, {"code": "L07", "ar": "الجانب الطبي القانوني: الموافقة", "en": "Medico-Legal: Consent", "dur": 629.5, "time": "10:30"}, {"code": "L08", "ar": "أخلاقيات البحث العلمي", "en": "Research Ethics", "dur": 738.9, "time": "12:19"}, {"code": "L09", "ar": "حقوق المريض وواجباته", "en": "Patient Rights & Responsibilities", "dur": 421.2, "time": "7:01"}, {"code": "L10", "ar": "المشاكل الأخلاقية والتواصل الرقمي", "en": "Ethical Issues & Digital Communication", "dur": 776.8, "time": "12:57"}];
+  const v = document.getElementById('v');
+  const list = document.getElementById('list');
+  const items = [...list.querySelectorAll('li')];
+  const curNum = document.getElementById('curNum');
+  const curTtl = document.getElementById('curTtl');
+  const btnPrev = document.getElementById('prev');
+  const btnNext = document.getElementById('next');
+  const btnAuto = document.getElementById('auto');
+  let auto = true, idx = 0;
+
+  function srcFor(i){ return (BASE || "") + FILES[i]; }
+
+  function load(i, play){
+    if(i < 0 || i >= LEC.length) return;
+    idx = i;
+    const wasPlaying = play !== undefined ? play : !v.paused;
+    v.src = srcFor(i);
+    v.load();
+    curNum.textContent = i + 1;
+    curTtl.textContent = LEC[i].ar + " — " + LEC[i].en;
+    items.forEach((li,k)=>li.classList.toggle('active', k===i));
+    items[i].scrollIntoView({block:'nearest', behavior:'smooth'});
+    btnPrev.disabled = i === 0;
+    btnNext.disabled = i === LEC.length - 1;
+    document.title = LEC[i].ar + " — أخلاقيات طب الأسنان";
+    if(wasPlaying) v.play().catch(()=>{});
+    try{ history.replaceState(null,'','#'+LEC[i].code); }catch(e){}
+  }
+
+  btnPrev.onclick = ()=> load(idx-1, true);
+  btnNext.onclick = ()=> load(idx+1, true);
+  btnAuto.onclick = ()=>{
+    auto = !auto;
+    btnAuto.textContent = "التشغيل التلقائي: " + (auto ? "مفعّل" : "موقوف");
+    btnAuto.setAttribute('aria-pressed', auto);
+  };
+  items.forEach(li=> li.onclick = ()=> load(+li.dataset.i, true));
+
+  v.addEventListener('ended', ()=>{
+    if(auto && idx < LEC.length - 1) load(idx+1, true);
+  });
+
+  // اختيار المحاضرة من الهاش لو موجود
+  const start = LEC.findIndex(l => '#'+l.code === location.hash);
+  load(start >= 0 ? start : 0, false);
 </script>
 </body>
 </html>
