@@ -599,7 +599,21 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
           if (cl.indexOf('mkdt') > -1) { imp(c, 'grid-column', '2 / 3'); imp(c, 'grid-row', 'auto'); return; }
           imp(c, 'grid-column', '1 / 2'); imp(c, 'grid-row', 'auto');
         });
-        var dtv = meta.querySelector('.mkdtv'); if (dtv) { imp(dtv, 'font-size', '11px'); imp(dtv, 'line-height', '1.1'); }
+        var dtv = meta.querySelector('.mkdtv');
+        if (dtv) {
+          imp(dtv, 'font-size', '11px'); imp(dtv, 'line-height', '1.1');
+          imp(dtv, 'white-space', 'nowrap'); imp(dtv, 'overflow', 'hidden'); imp(dtv, 'text-overflow', 'ellipsis');
+          if (win.getBoundingClientRect().width <= 520) {
+            var dtIn = meta.querySelector('#mkdate');
+            var raw = dtIn && dtIn.value ? String(dtIn.value) : '';
+            var mm = raw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+            if (mm) {
+              var short = mm[3] + '/' + mm[2] + ' ' + mm[4] + ':' + mm[5];
+              if ((dtv.textContent || '').trim() !== short) dtv.textContent = short;
+              imp(dtv, 'font-size', '10.5px');
+            }
+          }
+        }
         /* put the date in the same row as the warehouse, whatever grid areas the app assigns */
         try {
           var row2 = meta.querySelector('.mkrow2');
