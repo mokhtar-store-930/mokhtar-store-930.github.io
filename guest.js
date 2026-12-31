@@ -484,7 +484,7 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
 (function () {
   if (window.__INVLINES && window.__INVL_V) return;
   window.__INVLINES = 1;
-  window.__INVL_V = 'v15-meta-reset';
+  window.__INVL_V = 'v17-css-only-safe';
   var D = document, W = window;
 
   var st = D.createElement('style');
@@ -759,6 +759,8 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
       try { compactHeader(win); } catch (e) {}
       try { fixPanel(); } catch (e) {}
       try { wireKeys(); } catch (e) {}
+      /* CSS-only containment: the app's own row is the only row. No dense copies. */
+      return;
       var bag = kind === 'nb' ? nb : nv;
       if (!bag || !bag.items || !bag.items.length) return;
       /* when the app draws its own line rows (desktop), they win: never two rows for one item */
