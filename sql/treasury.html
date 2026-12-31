@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>أورفكس ١ — تسريع كشف الخزنة</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#0b1020; color:#e8ecf7; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif; }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 18px 14px 60px; }
+  h1 { font-size: 22px; line-height: 1.6; margin: 6px 0 10px; font-weight: 800; }
+  .note { font-size: 17px; line-height: 1.9; background:#131a30; border:1px solid #26304d; border-radius:14px; padding:14px 16px; margin-bottom:14px; }
+  .note b { color:#7ee0b8; }
+  .warn { color:#ffd479; }
+  button { display:block; width:100%; font-size:20px; font-weight:800; font-family:inherit; color:#06210f;
+           background:#22d3ee; border:0; border-radius:16px; padding:18px 16px; margin: 6px 0 16px; cursor:pointer; }
+  button:active { transform: scale(.995); }
+  button.ok { background:#7ee0b8; }
+  pre { direction: ltr; text-align: left; unicode-bidi: plaintext; background:#070b16; color:#d7e2ff;
+        border:1px solid #26304d; border-radius:14px; padding:14px; margin:0;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 14px; line-height:1.65;
+        white-space: pre; overflow-x:auto; -webkit-overflow-scrolling: touch; }
+  .hint { font-size:14px; color:#9aa6c4; margin-top:10px; line-height:1.8; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>تسريع كشف الخزنة — أورفكس ١</h1>
+  <div class="note">
+    البلوك ده بيخلي <b>كشف الخزنة</b> أسرع، وبيتأكد الأول إن الأرقام <b>ما اتغيرتش</b>: بيقارن النسخة الجديدة بالقديمة على 3 حالات، ولو أي رقم اختلف <b>بيتوقف ومبيعملش أي تغيير</b>.<br>
+    <span class="warn">آمن يتنفذ مرة واحدة</span> — وفيه بلوك <b>رجوع (ROLLBACK)</b> في آخر الكود لو حبيت ترجّع كل حاجة زي ما كانت.
+  </div>
+  <button id="cp" type="button">انسخ كل الكود</button>
+  <pre id="code">-- ============================================================================
+-- Orvix 1 — treasury_ledger أسرع، مع إثبات إن الأرقام ما اتغيرتش
+-- بلوك واحد بالترتيب ده:
+--   (1) يبني النسخة الجديدة باسم مؤقت _tl_inner_v2 (مش بتلمس الشغال)
+--   (2) يقارنها بالقديمة على 3 حالات ويحفظ النتيجة
+--   (3) يعرض جدول المقارنة — شوفه قبل أي حاجة
+--   (4) لو أي حالة مختلفة: يتوقف فورًا ويقول أول مفتاح اختلف، ومفيش أي تغيير
+--   (5) لو كلها متطابقة: يستبدل الدالة، والقديمة تتحفظ كـ _tl_inner_backup_20261231
+--   (6) يعرض جدول المقارنة تاني في الآخر
+-- الغلاف treasury_ledger مش بيتلمس — بينادي _tl_inner بالاسم فبياخد الجديدة لوحده.
+-- ملاحظة: المقارنة بتشغّل الدالة القديمة 3 مرات، فممكن تاخد لحد دقيقة.
+-- ============================================================================
+
+-- (1) النسخة الجديدة باسم مؤقت
+create or replace function public._tl_inner_v2(p_from date default null, p_to date default null, p_limit integer default 500)
+returns jsonb
+language sql
+stable security definer
+set search_path to 'public','auth','extensions'
+set work_mem to '32MB'
+set plan_cache_mode to 'force_custom_plan'
+as $fn$
+with fr as (
+  select coalesce(p_from, date '1900-01-01') f,
+         coalesce(p_to, current_date) t,
+         coalesce(nullif(p_limit,0),500) lim
+),
+ob as (
+  select coalesce(sum(amount),0) s, count(*) n,
+         coalesce(string_agg(coalesce(d::text,''), ', ' order by d),'') dts
+    from public.opening_balance_entries
+   where kind = 'k' and (party_id is null or party_id = 0)
+),
+/* الرصيد الافتتاحي: لو الفترة بتبدأ من 1900 مفيش "قبل الفترة" أصلاً — منقفش نمسح كل الجداول */
+pre as (
+  select case when (select f from fr) &lt;= date '1900-01-01' then 0::numeric
+         else (
+           select coalesce(sum(q.a),0) from (
+             select s.paid a from public.sales s
+              where not coalesce(s.cancelled,false) and coalesce(s.paid,0) &gt; 0
+                and ((s.d is not null and s.d &lt; (select f from fr)) or (s.d is null and s.created_at::date &lt; (select f from fr)))
+                and not exists (select 1 from public.rep_collections rc where rc.sale_no = s.no and coalesce(rc.sale_no,'') &lt;&gt; '')
+                and not (s.order_id is not null and exists (select 1 from public.orders o where o.id = s.order_id and o.rep_id is not null and coalesce(o.status,'') not in ('delivered','cancelled','problem','returned')))
+             union all
+             select h.amount from public.rep_handins h
+              where coalesce(h.amount,0) &lt;&gt; 0 and h.created_at::date &lt; (select f from fr)
+             union all
+             select case when p.kind='c' then p.amount else -p.amount end from public.payments p
+              where not coalesce(p.cancelled,false) and p.cancelled_at is null and coalesce(p.amount,0) &lt;&gt; 0
+                and ((p.d is not null and p.d &lt; (select f from fr)) or (p.d is null and p.created_at::date &lt; (select f from fr)))
+             union all
+             select -b.paid from public.buys b
+              where not coalesce(b.cancelled,false) and coalesce(b.paid,0) &gt; 0
+                and ((b.d is not null and b.d &lt; (select f from fr)) or (b.d is null and b.created_at::date &lt; (select f from fr)))
+             union all
+             select -e.amount from public.expenses e
+              where coalesce(e.amount,0) &lt;&gt; 0
+                and ((e.d is not null and e.d &lt; (select f from fr)) or (e.d is null and e.created_at::date &lt; (select f from fr)))
+             union all
+             select case when r.kind='s' then -r.total else r.total end from public.returns r
+              where not coalesce(r.cancelled,false) and r.cancelled_at is null and coalesce(r.total,0) &lt;&gt; 0
+                and (r.refund = 'cash' or r.kind = 'c')
+                and ((r.d is not null and r.d &lt; (select f from fr)) or (r.d is null and r.created_at::date &lt; (select f from fr)))
+           ) q
+         ) end s
+),
+op as (select (select s from ob) + (select s from pre) s),
+/* الإجماليات: جمع مباشر لكل مصدر بدل بناء كل الحركات في جدول وسيط ثم جمعها */
+tot as (
+  select coalesce(sum(q.a),0) sall,
+         coalesce(sum(case when q.a &gt; 0 then q.a else 0 end),0) tin,
+         coalesce(sum(case when q.a &lt; 0 then -q.a else 0 end),0) tout,
+         count(*) n
+    from (
+      select s.paid a from public.sales s
+       where not coalesce(s.cancelled,false) and coalesce(s.paid,0) &gt; 0
+         and not exists (select 1 from public.rep_collections rc where rc.sale_no = s.no and coalesce(rc.sale_no,'') &lt;&gt; '')
+         and not (s.order_id is not null and exists (select 1 from public.orders o where o.id = s.order_id and o.rep_id is not null and coalesce(o.status,'') not in ('delivered','cancelled','problem','returned')))
+         and ((s.d is not null and s.d &gt;= (select f from fr) and s.d &lt;= (select t from fr))
+              or (s.d is null and s.created_at::date &gt;= (select f from fr) and s.created_at::date &lt;= (select t from fr)))
+      union all
+      select h.amount from public.rep_handins h
+       where coalesce(h.amount,0) &lt;&gt; 0
+         and h.created_at::date &gt;= (select f from fr) and h.created_at::date &lt;= (select t from fr)
+      union all
+      select case when p.kind='c' then p.amount else -p.amount end from public.payments p
+       where not coalesce(p.cancelled,false) and p.cancelled_at is null and coalesce(p.amount,0) &lt;&gt; 0
+         and ((p.d is not null and p.d &gt;= (select f from fr) and p.d &lt;= (select t from fr))
+              or (p.d is null and p.created_at::date &gt;= (select f from fr) and p.created_at::date &lt;= (select t from fr)))
+      union all
+      select -b.paid from public.buys b
+       where not coalesce(b.cancelled,false) and coalesce(b.paid,0) &gt; 0
+         and ((b.d is not null and b.d &gt;= (select f from fr) and b.d &lt;= (select t from fr))
+              or (b.d is null and b.created_at::date &gt;= (select f from fr) and b.created_at::date &lt;= (select t from fr)))
+      union all
+      select -e.amount from public.expenses e
+       where coalesce(e.amount,0) &lt;&gt; 0
+         and ((e.d is not null and e.d &gt;= (select f from fr) and e.d &lt;= (select t from fr))
+              or (e.d is null and e.created_at::date &gt;= (select f from fr) and e.created_at::date &lt;= (select t from fr)))
+      union all
+      select case when r.kind='s' then -r.total else r.total end from public.returns r
+       where not coalesce(r.cancelled,false) and r.cancelled_at is null and coalesce(r.total,0) &lt;&gt; 0
+         and (r.refund = 'cash' or r.kind = 'c')
+         and ((r.d is not null and r.d &gt;= (select f from fr) and r.d &lt;= (select t from fr))
+              or (r.d is null and r.created_at::date &gt;= (select f from fr) and r.created_at::date &lt;= (select t from fr)))
+    ) q
+),
+/* آخر الحركات فقط: بنجيب آخر (lim) صف بالترتيب المطلوب، مش بنرتّب كل التاريخ */
+tail as (
+  select u.* from (
+    select 'sale'::text k, s.paid a, coalesce(s.d, s.created_at::date) d, coalesce(s.no,'') ref,
+           coalesce(c.name,'') party, s.created_at t
+      from public.sales s
+      left join public.customers c on c.id = s.customer_id
+     where not coalesce(s.cancelled,false) and coalesce(s.paid,0) &gt; 0
+       and not exists (select 1 from public.rep_collections rc where rc.sale_no = s.no and coalesce(rc.sale_no,'') &lt;&gt; '')
+       and not (s.order_id is not null and exists (select 1 from public.orders o where o.id = s.order_id and o.rep_id is not null and coalesce(o.status,'') not in ('delivered','cancelled','problem','returned')))
+       and ((s.d is not null and s.d &gt;= (select f from fr) and s.d &lt;= (select t from fr))
+            or (s.d is null and s.created_at::date &gt;= (select f from fr) and s.created_at::date &lt;= (select t from fr)))
+    union all
+    select 'deposit', h.amount, h.created_at::date, 'توريد #'||h.id, '', h.created_at
+      from public.rep_handins h
+     where coalesce(h.amount,0) &lt;&gt; 0
+       and h.created_at::date &gt;= (select f from fr) and h.created_at::date &lt;= (select t from fr)
+    union all
+    select case when p.kind='c' then 'receipt' else 'pay' end,
+           case when p.kind='c' then p.amount else -p.amount end,
+           coalesce(p.d, p.created_at::date), coalesce(p.no,''),
+           coalesce(c2.name, sb.name, ''), p.created_at
+      from public.payments p
+      left join public.customers c2 on p.kind='c' and c2.id = p.party_id
+      left join public.suppliers sb on p.kind &lt;&gt; 'c' and sb.id = p.party_id
+     where not coalesce(p.cancelled,false) and p.cancelled_at is null and coalesce(p.amount,0) &lt;&gt; 0
+       and ((p.d is not null and p.d &gt;= (select f from fr) and p.d &lt;= (select t from fr))
+            or (p.d is null and p.created_at::date &gt;= (select f from fr) and p.created_at::date &lt;= (select t from fr)))
+    union all
+    select 'buy', -b.paid, coalesce(b.d, b.created_at::date), coalesce(b.no,''), coalesce(sb2.name,''), b.created_at
+      from public.buys b
+      left join public.suppliers sb2 on sb2.id = b.supplier_id
+     where not coalesce(b.cancelled,false) and coalesce(b.paid,0) &gt; 0
+       and ((b.d is not null and b.d &gt;= (select f from fr) and b.d &lt;= (select t from fr))
+            or (b.d is null and b.created_at::date &gt;= (select f from fr) and b.created_at::date &lt;= (select t from fr)))
+    union all
+    select 'expense', -e.amount, coalesce(e.d, e.created_at::date), coalesce(e.no,''), coalesce(e.cat,''), e.created_at
+      from public.expenses e
+     where coalesce(e.amount,0) &lt;&gt; 0
+       and ((e.d is not null and e.d &gt;= (select f from fr) and e.d &lt;= (select t from fr))
+            or (e.d is null and e.created_at::date &gt;= (select f from fr) and e.created_at::date &lt;= (select t from fr)))
+    union all
+    select case when r.kind='s' then 'sret' else 'bret' end,
+           case when r.kind='s' then -r.total else r.total end,
+           coalesce(r.d, r.created_at::date), coalesce(r.no,''), '', r.created_at
+      from public.returns r
+     where not coalesce(r.cancelled,false) and r.cancelled_at is null and coalesce(r.total,0) &lt;&gt; 0
+       and (r.refund = 'cash' or r.kind = 'c')
+       and ((r.d is not null and r.d &gt;= (select f from fr) and r.d &lt;= (select t from fr))
+            or (r.d is null and r.created_at::date &gt;= (select f from fr) and r.created_at::date &lt;= (select t from fr)))
+  ) u
+  order by u.t desc, u.d desc, u.ref desc, u.k desc, u.party desc, u.a desc
+  limit (select lim from fr)
+),
+base as (select (select sall from tot) - coalesce((select sum(a) from tail),0) s),
+bal as (
+  select z.*, (select s from op) + (select s from base)
+         + sum(z.a) over (order by z.t, z.d, z.ref, z.k, z.party, z.a) b
+    from (select * from tail order by t asc, d asc, ref asc, k asc, party asc, a asc) z
+),
+rows_out as (
+  select coalesce(jsonb_agg(jsonb_build_object('kind',k,'amt',a,'d',d,'ref',ref,'party',party,'bal',b)
+                            order by t, d, ref, k, party, a),'[]'::jsonb) j
+    from bal
+)
+select jsonb_build_object(
+  'opening',     (select s from op),
+  'total_in',    (select tin from tot),
+  'total_out',   (select tout from tot),
+  'closing',     (select s from op) + (select sall from tot),
+  'balance_all', (select s from op) + (select sall from tot),
+  'count',       (select n from tot),
+  'ob_sum',      (select s from ob),
+  'obN',         (select n from ob),
+  'obD',         (select dts from ob),
+  'from',        (select f from fr),
+  'to',          (select t from fr),
+  'limit',       (select lim from fr),
+  'rows',        (select j from rows_out)
+)
+$fn$;
+
+-- (2) المقارنة (بتتحسب مرة واحدة) — القديم ضد الجديد
+create temp table zz_tl_verdict as
+with cases(name, oldv, newv) as (
+  values
+    ('كل التاريخ، حد 200', public._tl_inner(null, null, 200), public._tl_inner_v2(null, null, 200)),
+    ('من 2026-01-01 لـ 2026-12-31، حد 200', public._tl_inner('2026-01-01'::date, '2026-12-31'::date, 200), public._tl_inner_v2('2026-01-01'::date, '2026-12-31'::date, 200)),
+    ('كل التاريخ، حد 5', public._tl_inner(null, null, 5), public._tl_inner_v2(null, null, 5))
+)
+select c.name as case_name,
+       (c.oldv = c.newv) as identical,
+       (select k from jsonb_object_keys(c.oldv) k where (c.oldv-&gt;k) is distinct from (c.newv-&gt;k) limit 1) as diff_key,
+       (select left((c.oldv-&gt;k)::text, 300) from jsonb_object_keys(c.oldv) k where (c.oldv-&gt;k) is distinct from (c.newv-&gt;k) limit 1) as old_value,
+       (select left((c.newv-&gt;k)::text, 300) from jsonb_object_keys(c.oldv) k where (c.oldv-&gt;k) is distinct from (c.newv-&gt;k) limit 1) as new_value
+  from cases c;
+
+-- (3) شوف الجدول ده الأول
+select case_name as "الحالة", identical as "متطابقة", diff_key as "أول مفتاح مختلف",
+       old_value as "قيمة القديم", new_value as "قيمة الجديد"
+  from zz_tl_verdict;
+
+-- (4) الاستبدال مشروط بالمطابقة الكاملة
+do $do$
+declare dk text; ov text; nv text;
+begin
+  if exists (select 1 from zz_tl_verdict where identical is not true) then
+    select diff_key, old_value, new_value into dk, ov, nv from zz_tl_verdict where identical is not true limit 1;
+    raise exception 'النتائج مختلفة — مفيش أي تغيير. أول مفتاح مختلف: % | القديم: % | الجديد: %', coalesce(dk,'?'), coalesce(ov,'-'), coalesce(nv,'-');
+  end if;
+
+  alter function public._tl_inner(date, date, integer) rename to _tl_inner_backup_20261231;
+  alter function public._tl_inner_v2(date, date, integer) rename to _tl_inner;
+  raise notice 'النسخة الجديدة مطابقة 100%% واتفعّلت. القديمة محفوظة كـ _tl_inner_backup_20261231';
+end $do$;
+
+-- (6) نفس الجدول تاني، عشان يبقى آخر حاجة ظاهرة على الشاشة
+select case_name as "الحالة", identical as "متطابقة", diff_key as "أول مفتاح مختلف",
+       old_value as "قيمة القديم", new_value as "قيمة الجديد"
+  from zz_tl_verdict;
+
+-- ============================================================================
+-- ROLLBACK (لو حبيت ترجع للأول): شغّل البلوك ده لوحده
+-- ----------------------------------------------------------------------------
+-- drop function if exists public._tl_inner(date, date, integer);
+-- alter function public._tl_inner_backup_20261231(date, date, integer) rename to _tl_inner;
+-- ============================================================================
+</pre>
+  <div class="hint">الصقه في Supabase → SQL Editor → Run. المقارنة بتاخد لحد دقيقة، استنى لما تخلص.</div>
+</div>
+<script>
+(function(){
+  var btn=document.getElementById('cp'), pre=document.getElementById('code');
+  function done(){ btn.textContent='تم النسخ ✓'; btn.classList.add('ok'); setTimeout(function(){ btn.textContent='انسخ كل الكود'; btn.classList.remove('ok'); }, 2500); }
+  btn.addEventListener('click', function(){
+    var txt=pre.innerText;
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done, function(){ fallback(txt); });
+    } else { fallback(txt); }
+  });
+  function fallback(txt){
+    try{
+      var r=document.createRange(); r.selectNodeContents(pre);
+      var s=window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      document.execCommand('copy'); s.removeAllRanges(); done();
+    }catch(e){ alert('حدد الكود يدويًا وانسخه'); }
+  }
+})();
+</script>
+</body>
+</html>
