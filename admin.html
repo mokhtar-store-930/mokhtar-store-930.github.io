@@ -17953,7 +17953,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
   /* ---------- زرار وشاشة الإعداد ---------- */
   var OPEN = false;
   function host() { return document.getElementById('mkscale_host'); }
-  function paint() {
+  function ensureBtn() {
     var r = role();
     if (r !== 'admin' && r !== 'owner' && r !== 'manager') return;
     var h = host();
@@ -17965,14 +17965,16 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
       b.id = 'mkscale_btn';
       b.textContent = '⚖️ الميزان';
       b.style.cssText = 'background:#0a0c26;color:#fff;border:0;border-radius:22px;padding:9px 14px;font-size:13px;box-shadow:0 3px 10px rgba(0,0,0,.25)';
-      b.onclick = function () { OPEN = !OPEN; draw(); };
+      b.onclick = function () { OPEN = !OPEN; if (!OPEN) { var p0 = document.getElementById('mkscale_panel'); if (p0) p0.remove(); } else draw(); };
       h.appendChild(b);
     }
-    if (OPEN) draw(); else { var p = document.getElementById('mkscale_panel'); if (p) p.remove(); }
   }
+  function paint() { ensureBtn(); }
 
   function draw() {
+    if (window.__MKS_DRAWING) return; window.__MKS_DRAWING = 1; setTimeout(function(){window.__MKS_DRAWING=0},60);
     var old = document.getElementById('mkscale_panel'); if (old) old.remove();
+    if (!OPEN) return;
     var d = document.createElement('div');
     d.id = 'mkscale_panel';
     d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9990;overflow:auto;padding:14px';
@@ -18032,9 +18034,8 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
     });
   }
 
-  var obs = new MutationObserver(function () { if (READY) paint(); });
-  try { obs.observe(document.body, { childList: true, subtree: false }); } catch (e) {}
-  setInterval(function () { if (READY) paint(); }, 2500);
+  /* لا مراقب DOM هنا: أي إعادة رسم أثناء فتح الشاشة كانت بتعمل حلقة لا نهائية */
+  setInterval(function () { if (READY && !OPEN) ensureBtn(); }, 3000);
   load();
 })();
 
