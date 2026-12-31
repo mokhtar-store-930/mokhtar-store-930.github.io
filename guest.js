@@ -410,6 +410,7 @@ function reportHtml(){
 function injectReport(){
  try{
   if(!(W.RR&&W.RR.sub==='exp'))return;
+  if(!(W.ST&&W.ST.tab==='rpt'))return;
   var host=D.querySelector('#app')||D.body;
   var pg=host.querySelector('.page');
   if(!pg)return;
@@ -461,6 +462,7 @@ D.addEventListener('change',function(e){
 function injectExpChip(){
  try{
   if(!W.RR)return;
+  if(!(W.ST&&W.ST.tab==='rpt'))return;
   var wrap=null;
   var cands=D.querySelectorAll('.page .chips');
   for(var ci=0;ci<cands.length;ci++){ if(cands[ci].querySelector('[data-rsub],[data-rrsub]')||cands[ci].children.length>2){wrap=cands[ci];break} }
