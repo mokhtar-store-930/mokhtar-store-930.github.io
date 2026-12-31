@@ -368,4 +368,91 @@ if(SESS&&SESS.access_token){refresh().then(function(){return gate()})}else{showP
 window.__PRICE={lookup:lookup,gate:gate,login:login,state:function(){return {sess:!!SESS,info:INFO,cfg:CFG,cur:cur?cur.product.id:null}}};
 })();
 </script>
+
+<script id="mkscalep1">
+/* ===== ميزان الباركود في شاشة الاستعلام ===== */
+(function () {
+  if (window.__MKSCALEP1) return; window.__MKSCALEP1 = 1;
+  var SB = 'https://zoexikmlibhtibyngwcy.supabase.co';
+  var KEY = 'sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6';
+  var CFG = { enabled: false, scales: [] }, READY = false;
+
+  function sess() { try { return JSON.parse(localStorage.getItem('mk_price_sess') || 'null'); } catch (e) { return null; } }
+  function hdr() { var s = sess(), t = s && s.access_token, h = { apikey: KEY }; if (t) h.Authorization = 'Bearer ' + t; return h; }
+
+  function load() {
+    fetch(SB + '/rest/v1/app_flags?select=k,v&k=eq.scales_v1', { headers: hdr(), cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (rows) {
+        var row = rows && rows[0];
+        if (row && row.v) { try { CFG = (typeof row.v === 'object') ? row.v : JSON.parse(row.v); } catch (e) {} }
+        READY = true;
+      }).catch(function () { READY = true; });
+  }
+
+  function parse(code) {
+    code = String(code || '').replace(/\s/g, '');
+    if (!code) return null;
+    var list = CFG.scales || [];
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i]; if (!s || !s.prefix) continue;
+      if (code.indexOf(String(s.prefix)) !== 0) continue;
+      var rest = code.slice(String(s.prefix).length);
+      var cl = Number(s.codeLen || 0), wl = Number(s.weightLen || 0), dec = Number(s.dec || 3);
+      if (cl <= 0 || wl <= 0) return { error: 'إعداد الميزان «' + (s.name || s.prefix) + '» ناقص.' };
+      if (!/^\d+$/.test(rest)) return { error: 'الباركود فيه حروف — مش باركود ميزان.' };
+      if (rest.length !== cl + wl) return { error: 'طول الباركود مش مطابق لميزان «' + (s.name || s.prefix) + '» (متوقع ' + (cl + wl) + ' رقم، لقيت ' + rest.length + ').' };
+      var w = Number(rest.slice(cl)) / Math.pow(10, dec);
+      if (!isFinite(w) || w <= 0) return { error: 'الوزن في الباركود مش صحيح.' };
+      return { scale: s, itemCode: rest.slice(0, cl), weight: w, unit: s.unit || 'كجم' };
+    }
+    return null;
+  }
+  window.__MKSCALEP_PARSE = parse;
+
+  function box(msg, ok) {
+    var b = document.getElementById('mks_p');
+    if (!b) {
+      b = document.createElement('div'); b.id = 'mks_p';
+      b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:14px;z-index:9999;padding:10px 16px;border-radius:14px;font-size:16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.18)';
+      document.body.appendChild(b);
+    }
+    b.style.background = ok ? '#0a0c26' : '#c0262d';
+    b.style.color = '#fff';
+    b.textContent = msg;
+    clearTimeout(box._t);
+    box._t = setTimeout(function () { if (b && b.parentNode) b.parentNode.removeChild(b); }, 6000);
+  }
+
+  function shownPrice() {
+    var el = document.getElementById('price');
+    if (!el) return null;
+    var m = (el.textContent || '').replace(/,/g, '').match(/[\d.]+/);
+    return m ? Number(m[0]) : null;
+  }
+
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter' && ev.keyCode !== 13) return;
+    var t = ev.target;
+    if (!t || t.id !== 'bc') return;
+    var code = String(t.value || '').trim();
+    if (!code || !READY || !CFG.enabled) return;
+    var p = parse(code);
+    if (!p) return;
+    ev.preventDefault(); ev.stopPropagation();
+    if (p.error) { box(p.error, false); return; }
+    t.value = '';
+    try { window.__PRICE.lookup(p.itemCode); } catch (e) {}
+    setTimeout(function () {
+      var pr = shownPrice();
+      if (pr && isFinite(pr)) box('⚖️ ' + p.weight + ' ' + p.unit + ' × ' + pr + ' = ' + (Math.round(p.weight * pr * 100) / 100) + ' ج', true);
+      else box('⚖️ وزن ' + p.weight + ' ' + p.unit + ' — الصنف ' + p.itemCode, true);
+    }, 2000);
+  }, true);
+
+  load();
+  setInterval(load, 120000);
+})();
+
+</script>
 </body></html>
