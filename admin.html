@@ -17830,7 +17830,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
 (function () {
   if (window.__MKSCALE1) return; window.__MKSCALE1 = 1;
   var CFG = { enabled: false, scales: [] };
-  var READY = false;
+  var READY = false, JSONB = false;
 
   function api() { try { return window.__MK && window.__MK.api; } catch (e) { return null; } }
   function rpc() { try { return window.__MK && window.__MK.rpc; } catch (e) { return null; } }
@@ -17841,16 +17841,21 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
   function load() {
     var A = api();
     if (!A) { setTimeout(load, 700); return; }
-    Promise.resolve(A('/rest/v1/app_flags?select=v&k=eq.scales_v1')).then(function (r) {
-      var row = r && r[0];
-      if (row && row.v) { try { CFG = JSON.parse(row.v) || CFG; } catch (e) {} }
+    Promise.resolve(A('/rest/v1/app_flags?select=k,v&k=in.(scales_v1,units_v1)')).then(function (r) {
+      var rows = r || [];
+      for (var i = 0; i < rows.length; i++) { if (rows[i] && typeof rows[i].v === 'object' && rows[i].v !== null) JSONB = true; }
+      var row = rows.filter(function (x) { return x && x.v !== undefined; })[0];
+      var mine = rows.filter(function (x) { return x && x.k === 'scales_v1'; })[0];
+      if (mine && mine.v) {
+        try { CFG = (typeof mine.v === 'object') ? mine.v : (JSON.parse(mine.v) || CFG); } catch (e) {}
+      }
       READY = true; paint();
     }).catch(function () { READY = true; paint(); });
   }
 
   function save(next) {
     var A = api(); if (!A) return Promise.reject('no api');
-    var v = JSON.stringify(next);
+    var v = JSONB ? next : JSON.stringify(next);
     return Promise.resolve(A('/rest/v1/app_flags?k=eq.scales_v1', { method: 'PATCH', body: { v: v }, prefer: 'return=representation' }))
       .then(function (r) {
         if (r && r.length) return true;
@@ -17860,10 +17865,12 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
   }
 
   /* ---------- تحليل باركود الميزان ---------- */
+  var ACTIVE = null;
   function parse(code) {
     code = String(code || '').replace(/\s/g, '');
     if (!code) return null;
-    var list = (CFG.scales || []);
+    var all = (CFG.scales || []);
+    var list = ACTIVE ? all.filter(function (x) { return String(x.id) === String(ACTIVE); }) : all;
     for (var i = 0; i < list.length; i++) {
       var s = list[i]; if (!s || !s.prefix) continue;
       if (code.indexOf(s.prefix) !== 0) continue;
@@ -17936,6 +17943,34 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
     });
   }
 
+  /* ---------- زرار لكل ميزان في شاشة الفاتورة ---------- */
+  function chips() {
+    var inp = document.getElementById('pos_scan');
+    if (!inp || !inp.parentNode) return;
+    var list = (CFG.scales || []);
+    var row = document.getElementById('mks_chips');
+    if (!CFG.enabled || !list.length) { if (row) row.remove(); return; }
+    if (!row) {
+      row = document.createElement('div'); row.id = 'mks_chips';
+      row.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin:6px 0';
+      inp.parentNode.insertBefore(row, inp);
+    }
+    var want = list.map(function (x) { return String(x.id || x.prefix) + ':' + String(x.label || x.name || ''); }).join('|') + '#' + String(ACTIVE);
+    if (row.getAttribute('data-sig') === want) return;
+    row.setAttribute('data-sig', want);
+    row.innerHTML = '';
+    list.forEach(function (x) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      var on = ACTIVE && String(ACTIVE) === String(x.id);
+      b.textContent = (on ? '● ' : '') + (x.label || x.name || ('ميزان ' + x.prefix));
+      b.style.cssText = 'border:1px solid ' + (on ? '#0a0c26' : '#bbb') + ';background:' + (on ? '#0a0c26' : '#fff') + ';color:' + (on ? '#fff' : '#111') + ';border-radius:16px;padding:6px 12px;font-size:12px';
+      b.onclick = function () { ACTIVE = (ACTIVE && String(ACTIVE) === String(x.id)) ? null : x.id; row.removeAttribute('data-sig'); chips(); };
+      row.appendChild(b);
+    });
+  }
+  window.__MKS_CHIPS = chips;
+
   /* ---------- اعتراض Enter في خانة الفاتورة ---------- */
   document.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter') return;
@@ -17982,6 +18017,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
       return '<div class="box" style="margin-bottom:8px" data-si="' + i + '">' +
         '<div style="font-weight:700;margin-bottom:6px">ميزان ' + (i + 1) + '</div>' +
         '<label class="lbl">الاسم</label><input data-f="name" value="' + esc(s.name || '') + '" style="width:100%">' +
+        '<label class="lbl">اسم الزرار (اللي هيظهر في الفاتورة)</label><input data-f="label" value="' + esc(s.label || s.name || '') + '" style="width:100%">' +
         '<label class="lbl">بادئة الباركود</label><input data-f="prefix" value="' + esc(s.prefix || '') + '" style="width:100%">' +
         '<div style="display:flex;gap:6px;margin-top:6px">' +
         '<div style="flex:1"><label class="lbl">أرقام كود الصنف</label><input data-f="codeLen" type="number" value="' + (s.codeLen || 5) + '"></div>' +
@@ -18007,7 +18043,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
     d.querySelector('#mkscale_x').onclick = d.querySelector('#mkscale_close').onclick = function () { OPEN = false; d.remove(); };
     d.querySelector('#mkscale_add').onclick = function () {
       collect(d);
-      CFG.scales.push({ name: 'ميزان ' + (CFG.scales.length + 1), prefix: '20', codeLen: 5, weightLen: 5, dec: 3, unit: 'كجم' });
+      CFG.scales.push({ id: 's' + Date.now(), name: 'ميزان ' + (CFG.scales.length + 1), label: 'ميزان ' + (CFG.scales.length + 1), prefix: '20', codeLen: 5, weightLen: 5, dec: 3, unit: 'كجم' });
       draw();
     };
     Array.prototype.forEach.call(d.querySelectorAll('[data-del]'), function (b) {
@@ -18017,7 +18053,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
       collect(d);
       var msg = d.querySelector('#mkscale_msg');
       msg.textContent = 'جاري الحفظ…';
-      save(CFG).then(function () { msg.textContent = 'تم الحفظ ✓'; paint(); })
+      save(CFG).then(function () { msg.textContent = 'تم الحفظ ✓'; paint(); try { chips(); } catch (e) {} })
         .catch(function (e) { msg.textContent = 'الحفظ فشل: ' + String((e && e.message) || e); });
     };
   }
@@ -18035,7 +18071,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
   }
 
   /* لا مراقب DOM هنا: أي إعادة رسم أثناء فتح الشاشة كانت بتعمل حلقة لا نهائية */
-  setInterval(function () { if (READY && !OPEN) ensureBtn(); }, 3000);
+  setInterval(function () { if (READY && !OPEN) { ensureBtn(); try { chips(); } catch (e) {} } }, 2000);
   load();
 })();
 
