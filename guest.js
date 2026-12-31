@@ -636,17 +636,13 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
       if (!bag || !bag.items || !bag.items.length) return;
       compactHeader(win);
       /* when the app draws its own line rows (desktop), they win: never two rows for one item */
-      var appOwn = [].slice.call(win.querySelectorAll('.mkitems > *')).filter(function (x) {
-        if (x.hasAttribute('data-invl')) return false;
-        return !!(x.querySelector('input') || x.querySelector('[data-a]'));
-      }).length;
-      if (!appOwn) {
-        appOwn = [].slice.call(win.querySelectorAll('input[data-ch]')).filter(function (x) {
-          return !x.closest('[data-invl]');
-        }).length;
+      var appOwn = 0;
+      var anyIn = win.querySelectorAll('input[data-ch]');
+      for (var ai = 0; ai < anyIn.length; ai++) {
+        if (!anyIn[ai].closest('[data-invl]') && anyIn[ai].getBoundingClientRect().height > 0) { appOwn++; }
       }
       var mineNow = win.querySelectorAll('[data-invl]').length;
-      if (appOwn) { if (mineNow) { [].slice.call(win.querySelectorAll('[data-invl]')).forEach(function (x) { x.remove(); }); } return; }
+      if (appOwn && win.getBoundingClientRect().width > 520) { if (mineNow) { [].slice.call(win.querySelectorAll('[data-invl]')).forEach(function (x) { x.remove(); }); } return; }
       var host = win.querySelector('.mkitems');
       if (!host) {
         host = D.createElement('div');
@@ -683,6 +679,16 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
   try { new MutationObserver(soon).observe(D.documentElement, { childList: true, subtree: true }); } catch (e) {}
   D.addEventListener('click', function () { setTimeout(ensure, 60); }, true);
   setInterval(ensure, 400);
+  /* safety net: if the app draws its own line rows, never keep a second copy of them */
+  setInterval(function () {
+    try {
+      var win = D.querySelector('.page.mkwin');
+      if (!win) return;
+      var ins = win.querySelectorAll('input[data-ch]'), hasApp = false;
+      for (var i = 0; i < ins.length; i++) { if (!ins[i].closest('[data-invl]') && ins[i].getBoundingClientRect().height > 0) { hasApp = true; break; } }
+      if (hasApp && win.getBoundingClientRect().width > 520) { [].slice.call(win.querySelectorAll('[data-invl]')).forEach(function (x) { x.remove(); }); }
+    } catch (e) {}
+  }, 250);
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', ensure); else ensure();
   window.__INVLINES_API = { ensure: ensure };
 })();
