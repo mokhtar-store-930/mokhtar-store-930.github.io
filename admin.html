@@ -18059,16 +18059,17 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
         '<label class="lbl">الاسم</label><input data-f="name" value="' + esc(s.name || '') + '" style="width:100%">' +
         '<label class="lbl">اسم الزرار (اللي هيظهر في الفاتورة)</label><input data-f="label" value="' + esc(s.label || s.name || '') + '" style="width:100%">' +
         '<label class="lbl">بادئة الباركود</label><input data-f="prefix" value="' + esc(s.prefix || '') + '" style="width:100%">' +
-        '<div style="display:flex;gap:6px;margin-top:6px">' +
-        '<div style="flex:1"><label class="lbl">أرقام كود الصنف</label><input data-f="codeLen" type="number" value="' + (s.codeLen || 5) + '"></div>' +
-        '<div style="flex:1"><label class="lbl">أرقام الوزن</label><input data-f="weightLen" type="number" value="' + (s.weightLen || 5) + '"></div>' +
-        '<div style="flex:1"><label class="lbl">العشريات</label><input data-f="dec" type="number" value="' + (s.dec == null ? 3 : s.dec) + '"></div>' +
+        '<div class="mks3">' +
+        '<div><label class="lbl">أرقام كود الصنف</label><input data-f="codeLen" type="number" inputmode="numeric" value="' + (s.codeLen || 5) + '" style="width:100%;box-sizing:border-box"></div>' +
+        '<div><label class="lbl">أرقام الوزن</label><input data-f="weightLen" type="number" inputmode="numeric" value="' + (s.weightLen || 5) + '" style="width:100%;box-sizing:border-box"></div>' +
+        '<div><label class="lbl">العشريات</label><input data-f="dec" type="number" inputmode="numeric" value="' + (s.dec == null ? 3 : s.dec) + '" style="width:100%;box-sizing:border-box"></div>' +
         '</div>' +
         '<label class="lbl">وحدة الوزن</label><input data-f="unit" value="' + esc(s.unit || 'كجم') + '" style="width:100%">' +
         '<button class="btn ghost" data-del="' + i + '" style="margin-top:8px;color:#b00">حذف الميزان</button>' +
         '</div>';
     }).join('');
-    d.innerHTML = '<div style="background:#fff;border-radius:14px;padding:14px;max-width:560px;margin:20px auto">' +
+    d.innerHTML = '<style>#mkscale_panel .mks3{display:flex;flex-direction:column;gap:6px;margin-top:6px;min-width:0}#mkscale_panel .mks3>div{min-width:0}#mkscale_panel input{max-width:100%;box-sizing:border-box}@media(min-width:560px){#mkscale_panel .mks3{flex-direction:row}#mkscale_panel .mks3>div{flex:1 1 0;min-width:0}}</style>' +
+      '<div style="background:#fff;border-radius:14px;padding:14px;max-width:560px;margin:20px auto">' +
       '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">⚖️ إعدادات الميزان</b>' +
       '<button id="mkscale_x" style="border:0;background:#eee;border-radius:10px;padding:6px 10px">✕</button></div>' +
       '<label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" id="mkscale_on" ' + (CFG.enabled ? 'checked' : '') + '> <span>تشغيل قراءة باركود الميزان في الفاتورة</span></label>' +
