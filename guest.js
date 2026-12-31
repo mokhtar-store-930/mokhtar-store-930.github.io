@@ -542,7 +542,7 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
 (function () {
   if (window.__INVLINES && window.__INVL_V) return;
   window.__INVLINES = 1;
-  window.__INVL_V = 'v19-sales-two-line';
+  window.__INVL_V = 'v17-css-only-safe';
   var D = document, W = window;
 
   var st = D.createElement('style');
@@ -944,31 +944,17 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
       s.setProperty('height', 'auto', 'important');
       s.setProperty('max-height', 'none', 'important');
     }
-    var basis = [], ord = [];
-    if (n >= 7) {
-      basis[0] = '100%';
-      basis[1] = '46%';
-      for (var i = 2; i <= n - 2; i++) basis[i] = (i === n - 2 ? '54%' : (i === 3 ? '34%' : '26%'));
-      basis[n - 1] = '34px';
-      for (var q1 = 0; q1 < n; q1++) ord[q1] = String(q1);
-    } else {
-      basis[0] = '84%';
-      basis[n - 1] = '34px';
-      ord[0] = '0'; ord[n - 1] = '1';
-      for (var j = 1; j <= n - 2; j++) {
-        ord[j] = String(j + 1);
-        if (j === 1) basis[j] = '30%';
-        else if (j === 2) basis[j] = '20%';
-        else if (j === 3) basis[j] = '24%';
-        else basis[j] = '22%';
-      }
-    }
+    var basis = [];
+    basis[0] = '100%';
+    basis[1] = '46%';
+    for (var i = 2; i <= n - 2; i++) basis[i] = (i === n - 2 ? '54%' : (i === 3 ? '34%' : '26%'));
+    basis[n - 1] = '34px';
     for (var k = 0; k < n; k++) {
       var e = ch[k].style;
       var b = basis[k] || '24%';
       if (e.getPropertyValue('flex-basis') !== b) {
         e.setProperty('flex', '0 0 ' + b, 'important');
-        e.setProperty('order', ord[k], 'important');
+        e.setProperty('order', String(k), 'important');
         e.setProperty('min-width', '0', 'important');
         e.setProperty('max-width', b, 'important');
         e.setProperty('margin', '0', 'important');
