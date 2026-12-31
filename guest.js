@@ -482,8 +482,9 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
    Sales stay five columns. Uses the app's own handlers (data-ch, xu, xrm, data-ex).
    ========================================================================= */
 (function () {
-  if (window.__INVLINES) return;
+  if (window.__INVLINES && window.__INVL_V) return;
   window.__INVLINES = 1;
+  window.__INVL_V = 'v15-meta-reset';
   var D = document, W = window;
 
   var st = D.createElement('style');
@@ -587,7 +588,15 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
       var sb = win.querySelector('.mksavebar');
       if (sb) { imp(sb, 'padding', '3px 6px'); imp(sb, 'margin', '0'); imp(sb, 'min-height', '0'); imp(sb, 'height', 'auto'); imp(sb, 'gap', '4px'); }
       var meta = win.querySelector('.mkmeta');
-      if (meta && win.getBoundingClientRect().width <= 520) {
+      var wide = win.getBoundingClientRect().width > 520;
+      if (meta && wide) {
+        var PROPS = ['flex', 'flex-basis', 'flex-grow', 'flex-shrink', 'width', 'max-width', 'min-width', 'grid-area', 'grid-column', 'grid-row', 'grid-template-columns', 'grid-template-areas', 'gap', 'padding', 'height', 'max-height', 'min-height', 'display', 'overflow', 'white-space', 'text-overflow', 'font-size', 'line-height', 'box-sizing', 'border-bottom', 'align-items', 'position', 'bottom', 'z-index'];
+        [meta].concat([].slice.call(meta.querySelectorAll('*'))).forEach(function (e) {
+          if (!e.style) return;
+          for (var pi = 0; pi < PROPS.length; pi++) e.style.removeProperty(PROPS[pi]);
+        });
+      }
+      if (meta && !wide) {
         imp(meta, 'display', 'grid'); imp(meta, 'grid-template-columns', '1fr 1fr'); imp(meta, 'grid-template-areas', 'none'); imp(meta, 'gap', '4px');
         imp(meta, 'padding', '3px 6px'); imp(meta, 'height', 'auto'); imp(meta, 'max-height', 'none');
         imp(meta, 'overflow', 'visible'); imp(meta, 'align-items', 'stretch');
