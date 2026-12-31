@@ -327,10 +327,26 @@ function rangeOf(){
  return [ds(new Date(y,m,1)),ds(new Date(y,m+1,0))]
 }
 function expLoad(){
- if(E.busy)return;E.busy=true;E.err='';
+ if(E.busy)return;
+ E.busy=true;E.err='';
  var q='/rest/v1/product_batches?select=id,product_id,warehouse_id,expiry,qty,buy_id&qty=gt.0&order=expiry.asc.nullslast&limit=5000';
- Promise.resolve(W.api(q)).then(function(r){E.rows=r||[];E.loaded=true;E.busy=false;rd()})
- .catch(function(e){E.busy=false;E.loaded=true;E.err='تعذر تحميل سجل الصلاحية: '+String(e&&e.message||e);rd()});
+ /* never call api() outside the promise chain: if it throws (or does not exist yet)
+    the old code left E.busy=true for good and the table sat on «جاري التحميل…» forever */
+ Promise.resolve()
+ .then(function(){
+  if(typeof W.api!=='function')throw new Error('api not ready');
+  return Promise.race([
+   Promise.resolve(W.api(q)),
+   new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'))},15000)})
+  ]);
+ })
+ .then(function(r){E.rows=r||[];E.loaded=true;E.busy=false;rd()})
+ .catch(function(e){
+  E.busy=false;E.loaded=true;
+  var m=String(e&&e.message||e);
+  if(m==='api not ready'){E.busy=false;setTimeout(function(){try{expLoad()}catch(x){}},500);return}
+  E.err='تعذر تحميل سجل الصلاحية: '+m;rd();
+ });
 }
 function reportHtml(){
  var r=rangeOf(),f=r[0],t=r[1];
