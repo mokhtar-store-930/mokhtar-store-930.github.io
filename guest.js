@@ -587,7 +587,7 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
       var sb = win.querySelector('.mksavebar');
       if (sb) { imp(sb, 'padding', '3px 6px'); imp(sb, 'margin', '0'); imp(sb, 'min-height', '0'); imp(sb, 'height', 'auto'); imp(sb, 'gap', '4px'); }
       var meta = win.querySelector('.mkmeta');
-      if (meta) {
+      if (meta && win.getBoundingClientRect().width <= 520) {
         imp(meta, 'display', 'grid'); imp(meta, 'grid-template-columns', '1fr 1fr'); imp(meta, 'grid-template-areas', 'none'); imp(meta, 'gap', '4px');
         imp(meta, 'padding', '3px 6px'); imp(meta, 'height', 'auto'); imp(meta, 'max-height', 'none');
         imp(meta, 'overflow', 'visible'); imp(meta, 'align-items', 'stretch');
