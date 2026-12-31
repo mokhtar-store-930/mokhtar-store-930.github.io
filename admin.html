@@ -573,8 +573,57 @@ function open(cb){close();
 }
 window.MKScan={open:open,close:close};
 })();
-</script><script src="/admin/app-583.js"></script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=70;
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register(PWA?PWA.sw:(function(){var m=location.pathname.match(/^\/(admin|cashier|manager|storekeeper|accountant|orderclerk)\//);return m?('/'+m[1]+'/sw.js'):'admin/sw.js'})(),{scope:PWA?PWA.scope:(function(){var m=location.pathname.match(/^\/(admin|cashier|manager|storekeeper|accountant|orderclerk)\//);return m?('/'+m[1]+'/'):'./admin/'})()}).then(function(reg){var force=false;function ask(w){if(!w||!navigator.serviceWorker.controller)return;if(force){w.postMessage('skip');return}(function(){var _ok=true;try{_ok=confirm('فيه نسخة جديدة من التطبيق. تحديث دلوقتي؟')}catch(e){}if(_ok){try{w.postMessage('skip')}catch(e){}}})()}ask(reg.waiting);reg.addEventListener('updatefound',function(){var w=reg.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed')ask(w)})});setInterval(function(){reg.update().catch(function(){})},3600000);function vc(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){fetch('https://zoexikmlibhtibyngwcy.supabase.co/rest/v1/settings_public?select=allow_old',{headers:{apikey:'sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6'},cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(s){force=true/*auto-update*/;if(j&&j.v>APP_VER){var _k89='mk_v89_'+j.v,_d89=false;try{_d89=sessionStorage.getItem(_k89)==='1'}catch(e){};if(!_d89){try{sessionStorage.setItem(_k89,'1')}catch(e){};reg.update().catch(function(){});if(force&&reg.waiting)reg.waiting.postMessage('skip')}}})})};vc();setInterval(vc,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)vc()})}).catch(function(){});var rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(rl)return;rl=true;try{window.__SWNEW=1;toast('فيه تحديث جاهز — هيظهر لما تقفل الصفحة وتفتحها تاني')}catch(e){}})})}
+</script><script>/* v585-sess: جلسة واحدة بين /admin.html و /admin/ — التحديث ميعملش خروج */
+(function(){try{
+var B=['mk_asess','mk_arem','mk_aat','mk_remoff'];
+var NM={admin:1,cashier:1,manager:1,storekeeper:1,accountant:1,orderclerk:1};
+var p=location.pathname.split('/').filter(Boolean);
+var last=p[p.length-1]||'';
+var pr=last==='index.html'?p[p.length-2]:last;
+var role=NM[pr]?pr:'';
+if(!role){var m=String(last).match(/^(admin|cashier|manager|storekeeper|accountant|orderclerk)\.html$/);if(m)role=m[1];}
+function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function w(k,v){try{if(v)localStorage.setItem(k,v)}catch(e){}}
+try{var sn=sessionStorage.getItem('mk_upd_snap');
+  if(sn){var o=JSON.parse(sn);if(o&&o.k){for(var k in o.k){if(!g(k))w(k,o.k[k])}}sessionStorage.removeItem('mk_upd_snap')}
+}catch(e){}
+for(var i=0;i<B.length;i++){
+  var plain=g(B[i]),rs=role?g('mk_role_'+role+'_'+B[i]):null;
+  if(plain&&!rs&&role)w('mk_role_'+role+'_'+B[i],plain);
+  else if(rs&&!plain)w(B[i],rs);
+}
+}catch(e){}})();</script><script src="/admin/app-583.js"></script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=70;
+/* v585: تحديث غير معطّل + الجلسة محفوظة */
+window.mkUpdApply=function(w){
+  var snap={u:location.href,k:{}};
+  try{var B=['mk_asess','mk_arem','mk_aat','mk_remoff'];var role=window.MK_ROLE_PWA?window.MK_ROLE_PWA.role:'';
+    if(!role){var m=String(location.pathname).match(/^(?:.*\/)?(admin|cashier|manager|storekeeper|accountant|orderclerk)(?:\.html|\/)?$/);if(m)role=m[1];}
+    for(var i=0;i<B.length;i++){var v=null,r=null;
+      try{v=localStorage.getItem(B[i])}catch(e){}
+      if(role){try{r=localStorage.getItem('mk_role_'+role+'_'+B[i])}catch(e){}}
+      if(v)snap.k[B[i]]=v; if(role&&r)snap.k['mk_role_'+role+'_'+B[i]]=r;}
+    sessionStorage.setItem('mk_upd_snap',JSON.stringify(snap));}catch(e){}
+  try{if(w)w.postMessage('skip')}catch(e){}
+  setTimeout(function(){try{location.reload()}catch(e){}},700);
+};
+window.mkUpdAsk=function(w){
+  try{
+    if(document.getElementById('mkupdbar'))return;
+    var d=document.createElement('div');d.id='mkupdbar';d.setAttribute('role','status');
+    d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:100001;background:#1e2380;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;font:15px/1.6 Tahoma,sans-serif;box-shadow:0 8px 28px #0004;direction:rtl';
+    var t=document.createElement('div');t.style.cssText='flex:1 1 auto';
+    t.textContent='فيه نسخة جديدة من التطبيق. التحديث مش هيعمل خروج.';
+    var b1=document.createElement('button');b1.type='button';b1.textContent='تحديث';
+    b1.style.cssText='background:#26c6a8;color:#06352c;border:0;border-radius:10px;padding:9px 16px;font-weight:800;cursor:pointer;white-space:nowrap';
+    b1.onclick=function(){try{d.remove()}catch(e){};window.mkUpdApply(w)};
+    var b2=document.createElement('button');b2.type='button';b2.textContent='لاحقًا';
+    b2.style.cssText='background:#ffffff22;color:#fff;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;white-space:nowrap';
+    b2.onclick=function(){try{d.remove()}catch(e){}};
+    d.appendChild(t);d.appendChild(b1);d.appendChild(b2);
+    (document.body||document.documentElement).appendChild(d);
+  }catch(e){}
+};
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register(PWA?PWA.sw:(function(){var m=location.pathname.match(/^\/(admin|cashier|manager|storekeeper|accountant|orderclerk)\//);return m?('/'+m[1]+'/sw.js'):'admin/sw.js'})(),{scope:PWA?PWA.scope:(function(){var m=location.pathname.match(/^\/(admin|cashier|manager|storekeeper|accountant|orderclerk)\//);return m?('/'+m[1]+'/'):'./admin/'})()}).then(function(reg){var force=false;function ask(w){if(!w||!navigator.serviceWorker.controller)return;if(force){w.postMessage('skip');return}try{window.mkUpdAsk(w)}catch(e){}}ask(reg.waiting);reg.addEventListener('updatefound',function(){var w=reg.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed')ask(w)})});setInterval(function(){reg.update().catch(function(){})},3600000);function vc(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){fetch('https://zoexikmlibhtibyngwcy.supabase.co/rest/v1/settings_public?select=allow_old',{headers:{apikey:'sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6'},cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(s){force=true/*auto-update*/;if(j&&j.v>APP_VER){var _k89='mk_v89_'+j.v,_d89=false;try{_d89=sessionStorage.getItem(_k89)==='1'}catch(e){};if(!_d89){try{sessionStorage.setItem(_k89,'1')}catch(e){};reg.update().catch(function(){});if(force&&reg.waiting)reg.waiting.postMessage('skip')}}})})};vc();setInterval(vc,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)vc()})}).catch(function(){});var rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(rl)return;rl=true;try{window.__SWNEW=1;toast('فيه تحديث جاهز — هيظهر لما تقفل الصفحة وتفتحها تاني')}catch(e){}})})}
 /* patch73: immediate role-specific install invitation. Native install needs a tap. */
 var IP73={event:null,busy:false,closed:false,installed:false};
 var RP73=window.MK_ROLE_PWA,role73=RP73?RP73.role:APP, key73='mk_installed73_'+role73;
