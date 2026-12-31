@@ -881,8 +881,35 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
       hookRender.done = true;
       var R = W.render;
       W.render = function () {
-        var out = R.apply(this, arguments);
+        /* the page-level render tears the whole app down and rebuilds it, which is what
+           makes the invoice window flash and lose its rows mid-paint. Hold the window
+           container across the rebuild and put the SAME node back with the fresh body. */
+        var held = null, fresh = null, out;
+        try {
+          held = D.querySelector('.page.mkwin');
+          if (held && held.parentNode) held.parentNode.removeChild(held);
+        } catch (e) { held = null; }
+        out = R.apply(this, arguments);
+        if (held) {
+          try {
+            fresh = D.querySelector('.page.mkwin');
+            if (fresh && fresh !== held) {
+              held.innerHTML = fresh.innerHTML;
+              held.className = fresh.className;
+              var st = fresh.getAttribute('style');
+              if (st) held.setAttribute('style', st);
+              fresh.parentNode.replaceChild(held, fresh);
+              W.__MKNODE = held;
+              W.__MKREUSE = (W.__MKREUSE || 0) + 1;
+            } else if (!fresh) {
+              var app = D.querySelector('.app');
+              if (app) app.appendChild(held);
+              W.__MKNODE = held;
+            }
+          } catch (e) {}
+        }
         try { ensure(); } catch (e) {}
+        try { patchLines(); } catch (e) {}
         return out;
       };
     } catch (e) {}
