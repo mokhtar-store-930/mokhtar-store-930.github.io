@@ -416,16 +416,27 @@ D.addEventListener('change',function(e){
  if(k==='from')E.from=String(el.value||'');else E.to=String(el.value||'');
  rd();
 },true);
-var _rrHead=W.rrHead;
-if(typeof _rrHead==='function'){
- W.rrHead=function(){
+(function(){
+ var done=false;
+ function wrapIt(){
+  if(done)return true;
+  var MK=W.__MK;
+  if(!MK||typeof MK.rrHead!=='function')return false;
+  done=true;
+  var _rrHead=MK.rrHead;
+  MK.rrHead=function(){
   var h=_rrHead.apply(this,arguments);
   var chip='<button class="chip '+(W.RR&&W.RR.sub==='exp'?'on':'')+'" data-exsub="1">سجل الصلاحية</button>';
   var i=h.indexOf('</div>');
   if(i<0)return h+chip;
   return h.slice(0,i)+chip+h.slice(i);
- };
-}
+  };
+  return true;
+ }
+ if(wrapIt())return;
+ var tries=0;
+ var iv=setInterval(function(){ if(wrapIt()||++tries>600)clearInterval(iv); },300);
+})();
 D.addEventListener('click',function(ev){
  var t=ev.target;if(!t||!t.getAttribute)return;
  if(!t.getAttribute('data-exsub'))return;
