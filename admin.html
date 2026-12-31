@@ -18082,7 +18082,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
 /* v117: المزيد في قايمة الفواتير + فحص تحديث أسرع */
 (function(){
   if(window.__MK117)return; window.__MK117=1;
-  window.__MKBUILD='b121-20261231-1427';
+  window.__MKBUILD='b122-20261231-1745';
   if(window.__SPLIM==null)window.__SPLIM=50;
 
   function isSalesList(){
@@ -18109,7 +18109,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
 
   /* فحص تحديث الصفحة كل دقيقتين ومن غير ما يقفلها */
   function chk(){
-    fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
+    fetch(location.href.split('?')[0]+'?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
       var m=t.match(/window\.__MKBUILD='([^']+)'/);
       if(m&&m[1]&&m[1]!==window.__MKBUILD){ location.reload(); }
     }).catch(function(){});
