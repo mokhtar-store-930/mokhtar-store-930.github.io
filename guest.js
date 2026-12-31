@@ -651,6 +651,35 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
   }
 
 
+
+  /* keyboard order in the add panel: unit -> quantity -> price -> record.
+     The app focuses #bp_qty62 on Enter, but that input is hidden and the real
+     quantity fields are the per-unit inputs, so move focus to the visible one. */
+  function wireKeys() {
+    if (wireKeys.done) return;
+    wireKeys.done = true;
+    D.addEventListener('keydown', function (e) {
+      try {
+        if (e.key !== 'Enter') return;
+        var t = e.target;
+        if (!t || !t.closest || !t.closest('.page.mkwin')) return;
+        if (t.closest('#bp_unit62')) {
+          setTimeout(function () {
+            var q = D.querySelector('[data-puqwrap^="bp:"] input');
+            if (q) { q.focus(); try { q.select(); } catch (x) {} }
+          }, 0);
+          return;
+        }
+        if (t.closest('[data-puqwrap^="bp:"]')) {
+          setTimeout(function () {
+            var pr = D.querySelector('#bp_price62');
+            if (pr) { pr.focus(); try { pr.select(); } catch (x) {} }
+          }, 0);
+        }
+      } catch (x) {}
+    }, true);
+  }
+
   function ensure() {
     try {
       var win = D.querySelector('.page.mkwin');
@@ -661,6 +690,7 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
         : (win.querySelector('#b_sup') || /مشتريات|شراء/.test(win.textContent || '')) ? 'nb' : 'nv';
       compactHeader(win);
       fixPanel();
+      wireKeys();
       var bag = kind === 'nb' ? nb : nv;
       if (!bag || !bag.items || !bag.items.length) return;
       /* when the app draws its own line rows (desktop), they win: never two rows for one item */
