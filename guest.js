@@ -476,10 +476,367 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 setInterval(function(){try{compactWin()}catch(e){}},800);
 })();
 
-
-/* ---- phone containment for the app's invoice line row: flex + self-healing observer ---- */
+/* ================= Orvix 1 — phone invoice lines (dense) =================
+   One tight line per item: name, unit buttons, quantity, price, total.
+   Purchases add a thin second line: expiry and sale price, no labels.
+   Sales stay five columns. Uses the app's own handlers (data-ch, xu, xrm, data-ex).
+   ========================================================================= */
 (function () {
-  if (window.__INVROW6) return; window.__INVROW6 = 1;
+  if (window.__INVLINES) return;
+  window.__INVLINES = 1;
+  var D = document, W = window;
+
+  var st = D.createElement('style');
+  st.id = 'invlines-css';
+  st.textContent = [
+    '.mkwin .mkitems{padding:4px 6px 6px!important;min-height:34vh!important;overflow-y:auto!important;overflow-x:hidden!important}',
+    '.page.mkwin{overflow-y:auto!important}',
+    '.invl-row{border:1px solid #e6e9f7;border-radius:9px;padding:4px 6px;margin:2px 0;background:#fff;box-sizing:border-box;width:100%;max-width:100%;overflow:hidden}',
+    '.invl-l1{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;flex-wrap:nowrap}',
+    '.invl-name{flex:1 1 auto;min-width:0;font-weight:700;font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.invl-l1 .seg{display:flex;gap:3px;margin:0;flex:0 1 auto;min-width:0;overflow:hidden}',
+    '.invl-l1 .seg button{min-height:30px;padding:0 5px;font-size:11.5px;border-radius:8px}',
+    '.invl-l1 input{width:38px;min-width:0;text-align:center;font-size:12.5px;padding:5px 1px;border-radius:8px;border:1px solid #dfe3f2;min-height:30px}',
+    '.invl-l1 input[data-ch$=":price"]{width:56px}',
+    '.invl-tot{font-weight:800;font-size:12px;white-space:nowrap;min-width:44px;text-align:left}',
+    '.invl-del{border:0;border-radius:8px;background:#fde1df;color:#a12622;font-weight:700;padding:5px 5px;font-size:12px;min-height:30px;line-height:1}',
+    '.invl-l2{display:flex;align-items:center;gap:4px;margin-top:2px;min-width:0}',
+    '.invl-cal{flex:0 0 auto;border:0;background:#eceef8;border-radius:7px;min-height:24px;padding:0 6px;font-size:11px}',
+    '.invl-l2 input{width:56px;text-align:center;font-size:11px;padding:2px;border-radius:7px;border:1px solid #e6e9f7;min-height:24px;color:#555;background:#fbfbfe}',
+    /* ---- header compaction: title tight, buttons beside it, controls in two tight rows ---- */
+    '.page.mkwin .mkwinhead{height:auto!important;min-height:0!important;padding:2px 8px!important;margin:0!important;border-bottom:1px solid #e6e9f7!important;align-items:center!important}',
+    '.page.mkwin .mkwinhead .mkwintitle{font-size:15px!important;margin:0!important;padding:0!important;line-height:1.15!important}',
+    '.page.mkwin .mkwinhead .mkbtn{width:30px!important;height:30px!important;min-height:30px!important;line-height:1!important;padding:0!important}',
+    '.page.mkwin .mkmeta{display:flex!important;flex-wrap:wrap!important;gap:4px!important;height:auto!important;max-height:none!important;padding:4px 6px!important;overflow:visible!important;align-items:center!important}',
+    '.page.mkwin .mkmeta>.mkcust{flex:1 1 46%!important;min-width:0!important;height:auto!important}',
+    '.page.mkwin .mkmeta>.mkwh{flex:1 1 46%!important;min-width:0!important;height:auto!important}',
+    '.page.mkwin .mkmeta>.mkdt{flex:1 1 46%!important;min-width:0!important;height:auto!important}',
+    '.page.mkwin .mkmeta>.mkdt .mkdtv{font-size:11px!important;line-height:1.1!important}',
+    '.page.mkwin .mkmeta>.mktot,.page.mkwin .mkmeta>.mklv{display:none!important}',
+    '.page.mkwin .mkmeta>.mkpay{flex:1 1 100%!important;height:auto!important}',
+    '.page.mkwin .mkmeta>.mkpay>*{min-height:34px!important;height:34px!important;line-height:34px!important}',
+    '.page.mkwin .box.mkentry{padding:2px 4px!important;margin:2px 0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;min-height:0!important;height:auto!important}',
+    '.page.mkwin .box.mkentry>.lbl{display:none!important}',
+    '.page.mkwin .box.mkentry>input{height:36px!important;min-height:36px!important;border-radius:8px!important;font-size:14px!important}',
+    '.page.mkwin .box.mkentry>.row{margin-top:2px!important;gap:4px!important}',
+    '.page.mkwin .box.mkentry>.row>.btn{min-height:28px!important;height:28px!important;line-height:28px!important;font-size:12px!important;padding:0 10px!important}',
+    '.page.mkwin .mkitems{flex:1 1 auto!important}',
+    '.page.mkwin .mkwinfoot{position:sticky!important;bottom:0!important;z-index:5!important}',
+
+    '@media (max-width:520px){',
+    ' [data-invl-hd]{display:none!important}',
+    ' .page.mkwin{display:flex!important;flex-direction:column!important;max-height:calc(100vh - 10px)!important}',
+    ' .invl-l1{gap:3px}',
+    ' .invl-l1 .seg button{min-height:30px;padding:0 4px;font-size:11px}',
+    ' .invl-l1 input{width:34px;font-size:12px;padding:4px 1px}',
+    ' .invl-l1 input[data-ch$=":price"]{width:48px}',
+    ' .invl-tot{min-width:36px;font-size:11px}',
+    ' .invl-del{padding:5px 4px;min-height:30px}',
+    ' .invl-name{font-size:12px}',
+    ' .box.mkentry{overflow:visible!important}',
+    ' .box.mkentry>.row{overflow:visible!important}',
+    '}'
+  ].join('\n');
+  (D.head || D.documentElement).appendChild(st);
+
+  function esc(x) { try { return W.esc ? W.esc(x) : String(x == null ? '' : x); } catch (e) { return String(x == null ? '' : x); } }
+  function num(x) { try { return W.n ? W.n(x) : String(x); } catch (e) { return String(x); } }
+  function X() { return W.X || {}; }
+  function fmtExp(v) {
+    try { if (W.fmtExp) return W.fmtExp(v); } catch (e) {}
+    if (!v) return '';
+    var s = String(v).slice(0, 7).split('-');
+    return s.length > 1 ? (s[1] + '/' + s[0]) : '';
+  }
+
+  function row(l, i, kind) {
+    var chips = '';
+    try { chips = (typeof W.unitsChips95 === 'function') ? W.unitsChips95(l, kind, i) : ''; } catch (e) {}
+    var total = (Number(l.q) || 0) * (Number(l.price) || 0);
+    var h = '<div class="invl-row" data-invl="1" data-i="' + i + '">' +
+      '<div class="invl-l1">' +
+      '<b class="invl-name">' + esc(l.name) + '</b>' +
+      '<div class="seg">' + chips + '</div>' +
+      '<input inputmode="numeric" data-ch="' + kind + ':' + i + ':q" value="' + (l.q == null ? '' : l.q) + '">' +
+      '<input inputmode="decimal" data-ch="' + kind + ':' + i + ':price" value="' + (l.price == null ? '' : l.price) + '">' +
+      '<b class="invl-tot">' + num(total) + '</b>' +
+      '<button type="button" class="invl-del" data-a="xrm" data-k="' + kind + '" data-i="' + i + '">✕</button>' +
+      '</div>';
+    if (kind === 'nb') {
+      h += '<div class="invl-l2">' +
+        '<input data-ex="' + i + '" value="' + esc(fmtExp(l.exp)) + '" placeholder="شهر/سنة" inputmode="numeric" dir="ltr">' +
+        '<button type="button" class="invl-cal" data-exp-pick="' + i + '">📅</button>' +
+        '<input inputmode="decimal" data-ch="nb:' + i + ':sp" value="' + (l.sp == null ? '' : l.sp) + '" placeholder="سعر البيع">' +
+        '</div>';
+    }
+    return h + '</div>';
+  }
+
+
+  function imp(el, prop, val) { try { el.style.setProperty(prop, val, 'important'); } catch (e) {} }
+  /* the app pins the invoice header with !important rules, so set it inline */
+  function compactHeader(win) {
+    try {
+      var head = win.querySelector('.mkwinhead');
+      if (head) {
+        imp(head, 'height', 'auto'); imp(head, 'min-height', '0'); imp(head, 'padding', '2px 8px');
+        imp(head, 'border-bottom', '1px solid #e6e9f7'); imp(head, 'align-items', 'center');
+        var t = head.querySelector('.mkwintitle'); if (t) { imp(t, 'font-size', '15px'); imp(t, 'margin', '0'); imp(t, 'line-height', '1.15'); }
+        [].slice.call(head.querySelectorAll('.mkbtn')).forEach(function (b) { imp(b, 'width', '30px'); imp(b, 'height', '30px'); imp(b, 'min-height', '30px'); imp(b, 'padding', '0'); });
+      }
+      var sb = win.querySelector('.mksavebar');
+      if (sb) { imp(sb, 'padding', '3px 6px'); imp(sb, 'margin', '0'); imp(sb, 'min-height', '0'); imp(sb, 'height', 'auto'); imp(sb, 'gap', '4px'); }
+      var meta = win.querySelector('.mkmeta');
+      if (meta) {
+        imp(meta, 'display', 'grid'); imp(meta, 'grid-template-columns', '1fr 1fr'); imp(meta, 'grid-template-areas', 'none'); imp(meta, 'gap', '4px');
+        imp(meta, 'padding', '3px 6px'); imp(meta, 'height', 'auto'); imp(meta, 'max-height', 'none');
+        imp(meta, 'overflow', 'visible'); imp(meta, 'align-items', 'stretch');
+        [].slice.call(meta.children).forEach(function (c) {
+          var cl = String(c.className || '');
+          imp(c, 'min-width', '0'); imp(c, 'max-width', '100%'); imp(c, 'height', 'auto');
+          if (cl.indexOf('mktot') > -1 || cl.indexOf('mklv') > -1) { imp(c, 'display', 'none'); return; }
+          if (cl.indexOf('mkcust') > -1) { imp(c, 'grid-column', '1 / -1'); imp(c, 'grid-row', 'auto'); return; }
+          if (cl.indexOf('mkpay') > -1) { imp(c, 'grid-column', '1 / -1'); imp(c, 'grid-row', 'auto'); return; }
+          imp(c, 'width', '100%'); imp(c, 'box-sizing', 'border-box');
+          if (cl.indexOf('mkdt') > -1) { imp(c, 'grid-column', '2 / 3'); imp(c, 'grid-row', 'auto'); return; }
+          imp(c, 'grid-column', '1 / 2'); imp(c, 'grid-row', 'auto');
+        });
+        var dtv = meta.querySelector('.mkdtv');
+        if (dtv) {
+          imp(dtv, 'font-size', '11px'); imp(dtv, 'line-height', '1.1');
+          imp(dtv, 'white-space', 'nowrap'); imp(dtv, 'overflow', 'hidden'); imp(dtv, 'text-overflow', 'ellipsis');
+          if (win.getBoundingClientRect().width <= 520) {
+            [].slice.call(meta.querySelectorAll('.mkdt > span')).forEach(function (sp) { if (!sp.classList.contains('mkdtv')) imp(sp, 'display', 'none'); });
+            imp(dtv, 'display', 'inline');
+            var dtCell = dtv.parentNode; if (dtCell) { imp(dtCell, 'padding', '2px 4px'); }
+            var dtIn = meta.querySelector('#mkdate');
+            var raw = dtIn && dtIn.value ? String(dtIn.value) : '';
+            var mm = raw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+            if (mm) {
+              var short = mm[3] + '/' + mm[2] + ' ' + mm[4] + ':' + mm[5];
+              if ((dtv.textContent || '').trim() !== short) dtv.textContent = short;
+              imp(dtv, 'font-size', '10px');
+            }
+          }
+        }
+        /* put the date in the same row as the warehouse, whatever grid areas the app assigns */
+        try {
+          var row2 = meta.querySelector('.mkrow2');
+          var whEl = meta.querySelector('.mkwh'), dtEl = meta.querySelector('.mkdt');
+          if (whEl && dtEl) {
+            if (!row2) {
+              row2 = D.createElement('div');
+              row2.className = 'mkrow2';
+              imp(row2, 'display', 'flex'); imp(row2, 'gap', '4px'); imp(row2, 'align-items', 'center');
+              imp(row2, 'grid-column', '1 / -1'); imp(row2, 'grid-row', 'auto'); imp(row2, 'width', '100%'); imp(row2, 'flex-wrap', 'nowrap');
+              whEl.parentNode.insertBefore(row2, whEl);
+            }
+            if (whEl.parentNode !== row2) row2.appendChild(whEl);
+            if (dtEl.parentNode !== row2) row2.appendChild(dtEl);
+            imp(whEl, 'flex', '1 1 auto'); imp(whEl, 'width', 'auto'); imp(whEl, 'min-width', '0');
+            imp(dtEl, 'flex', '0 0 104px'); imp(dtEl, 'width', '104px'); imp(dtEl, 'min-width', '0');
+          }
+        } catch (e) {}
+      }
+      var en = win.querySelector('.box.mkentry');
+      if (en) {
+        imp(en, 'padding', '2px 4px'); imp(en, 'margin', '2px 0'); imp(en, 'border', '0');
+        imp(en, 'border-radius', '0'); imp(en, 'box-shadow', 'none'); imp(en, 'background', 'transparent');
+        imp(en, 'min-height', '0'); imp(en, 'height', 'auto');
+        var lbl = en.querySelector('.lbl'); if (lbl) imp(lbl, 'display', 'none');
+        var ip = en.querySelector('input'); if (ip) { imp(ip, 'height', '36px'); imp(ip, 'min-height', '36px'); imp(ip, 'border-radius', '8px'); }
+        var rw = en.querySelector('.row'); if (rw) { imp(rw, 'margin-top', '2px'); imp(rw, 'gap', '4px'); }
+      }
+      var foot = win.querySelector('.mkwinfoot');
+      if (foot) { imp(foot, 'position', 'sticky'); imp(foot, 'bottom', '0'); imp(foot, 'z-index', '5'); }
+    } catch (e) {}
+  }
+
+
+
+  /* keyboard order in the add panel: unit -> quantity -> price -> record.
+     The app moves Enter from the unit strip to #bp_qty62, which is hidden, and it
+     records the line straight from the quantity field. Listen on window capture
+     (before the app's document handler) so the caret walks the real fields. */
+  function wireKeys() {
+    if (wireKeys.done) return;
+    wireKeys.done = true;
+    /* Enter in a quantity field must not submit the form and record straight away:
+       block the implicit submit so the caret can reach the price field first. */
+    W.addEventListener('submit', function (e) {
+      try {
+        var t = e.target;
+        if (!t || !t.closest || !t.closest('.page.mkwin')) return;
+        if (D.querySelector('[data-puqwrap^="bp:"]') && D.activeElement && D.activeElement.closest && D.activeElement.closest('[data-puqwrap^="bp:"]')) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          var pr = D.querySelector('#bp_price62');
+          if (pr) { pr.focus(); try { pr.select(); } catch (x) {} }
+        }
+      } catch (x) {}
+    }, true);
+    W.addEventListener('keydown', function (e) {
+      try {
+        if (e.key !== 'Enter') return;
+        var t = e.target;
+        if (!t || !t.closest || !t.closest('.page.mkwin')) return;
+        if (t.closest('#bp_unit62')) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          var q = D.querySelector('[data-puqwrap^="bp:"] input');
+          if (q) { q.focus(); try { q.select(); } catch (x) {} }
+          return;
+        }
+        if (t.closest('[data-puqwrap^="bp:"]')) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          var pr = D.querySelector('#bp_price62');
+          if (pr) { pr.focus(); try { pr.select(); } catch (x) {} }
+          return;
+        }
+      } catch (x) {}
+    }, true);
+  }
+
+  /* the add-item panel: keep every control inside the viewport and the add row visible */
+  function fixPanel() {
+    try {
+      var u = D.querySelector('#bp_unit62');
+      if (!u) return;
+      var panel = u.closest('.box') || u.parentNode;
+      imp(panel, 'width', '100%'); imp(panel, 'max-width', '100%');
+      imp(panel, 'box-sizing', 'border-box'); imp(panel, 'overflow', 'visible'); imp(panel, 'height', 'auto');
+      imp(panel, 'max-height', 'none');
+      [].slice.call(panel.querySelectorAll('.row')).forEach(function (r) {
+        imp(r, 'flex-wrap', 'wrap'); imp(r, 'gap', '6px'); imp(r, 'min-width', '0');
+      });
+      [].slice.call(panel.querySelectorAll('.sp')).forEach(function (sp) {
+        imp(sp, 'flex', '1 1 46%'); imp(sp, 'min-width', '0'); imp(sp, 'max-width', '100%');
+      });
+      [].slice.call(panel.querySelectorAll('input,select,button')).forEach(function (el) {
+        imp(el, 'max-width', '100%'); imp(el, 'box-sizing', 'border-box');
+      });
+      imp(u, 'border', '0'); imp(u, 'display', 'flex'); imp(u, 'flex-wrap', 'wrap'); imp(u, 'gap', '6px');
+      var vw = W.innerWidth;
+      [].slice.call(panel.querySelectorAll('*')).forEach(function (el) {
+        var b = el.getBoundingClientRect();
+        if (b.width && (b.left < 0 || b.right > vw)) {
+          imp(el, 'max-width', '100%'); imp(el, 'min-width', '0'); imp(el, 'flex-wrap', 'wrap');
+        }
+      });
+      var n = panel.parentNode;
+      while (n && n !== D.body) {
+        var cs = getComputedStyle(n);
+        if (cs.overflowY === 'hidden' || cs.overflowY === 'auto' || cs.overflowX === 'hidden') {
+          imp(n, 'overflow', 'visible'); imp(n, 'max-height', 'none');
+        }
+        n = n.parentNode;
+      }
+    } catch (e) {}
+  }
+
+  function ensure() {
+    try {
+      var win = D.querySelector('.page.mkwin');
+      if (!win) return;
+      var S = null; try { S = (typeof X === 'function') ? X() : null; } catch (e) { S = null; }
+      var nb = S && S.nb, nv = S && S.nv;
+      var nbN = (nb && nb.items && nb.items.length) || 0, nvN = (nv && nv.items && nv.items.length) || 0;
+      var kind = nbN && !nvN ? 'nb' : nvN && !nbN ? 'nv'
+        : (win.querySelector('#b_sup') || /مشتريات|شراء/.test(win.textContent || '')) ? 'nb' : 'nv';
+      try { hookRender(); } catch (e) {}
+      try { compactHeader(win); } catch (e) {}
+      try { fixPanel(); } catch (e) {}
+      try { wireKeys(); } catch (e) {}
+      var bag = kind === 'nb' ? nb : nv;
+      if (!bag || !bag.items || !bag.items.length) return;
+      /* when the app draws its own line rows (desktop), they win: never two rows for one item */
+      var appOwn = 0, phone = win.getBoundingClientRect().width <= 520;
+      var anyIn = win.querySelectorAll('input[data-ch]');
+      for (var ai = 0; ai < anyIn.length; ai++) {
+        var el = anyIn[ai];
+        if (el.closest('[data-invl]') || el.getBoundingClientRect().height <= 0) continue;
+        appOwn++;
+        if (phone) {
+          /* one row only on a phone: the app's own wide row steps aside */
+          var holder = el.closest('.row') || el.parentNode;
+          for (var up = 0; up < 4 && holder && holder !== win; up++) {
+            if (holder.querySelectorAll('input[data-ch]').length > 0 && !holder.querySelector('[data-invl]')) {
+              imp(holder, 'display', 'none');
+              break;
+            }
+            holder = holder.parentNode;
+          }
+        }
+      }
+      var mineNow = win.querySelectorAll('[data-invl]').length;
+      if (appOwn && win.getBoundingClientRect().width > 520) { if (mineNow) { [].slice.call(win.querySelectorAll('[data-invl]')).forEach(function (x) { x.remove(); }); } return; }
+      var host = win.querySelector('.mkitems');
+      if (!host) {
+        host = D.createElement('div');
+        host.className = 'mkitems';
+        var before = win.querySelector('.mkmorebtn') || win.querySelector('.mkwinfoot');
+        if (before && before.parentNode) before.parentNode.insertBefore(host, before);
+        else win.appendChild(host);
+      }
+      try {
+        host.style.setProperty('min-height', '34vh', 'important');
+        host.style.setProperty('overflow-y', 'auto', 'important');
+      } catch (e) {}
+      try {
+        var par = host.parentNode;
+        [].slice.call(par.children).forEach(function (el) {
+          if (el === host) return;
+          var t = (el.textContent || '');
+          if (t.indexOf('الصنف') > -1 && t.indexOf('الوحدة') > -1 && el.children.length < 14) {
+            el.setAttribute('data-invl-hd', '1');
+            if (win.getBoundingClientRect().width < 521) el.style.setProperty('display', 'none', 'important');
+          }
+        });
+      } catch (e) {}
+      var want = bag.items.map(function (l, i) { return row(l, i, kind); }).join('');
+      if (host.getAttribute('data-invl-sig') !== want || !host.querySelector('[data-invl]')) {
+        host.innerHTML = want;
+        host.setAttribute('data-invl-sig', want);
+      }
+    } catch (e) {}
+  }
+
+  /* the app re-renders the window on its own schedule and drops the list container;
+     draw our rows right after every render so the list is never blank */
+  function hookRender() {
+    try {
+      if (hookRender.done || typeof W.render !== 'function') return;
+      hookRender.done = true;
+      var R = W.render;
+      W.render = function () {
+        var out = R.apply(this, arguments);
+        try { ensure(); } catch (e) {}
+        return out;
+      };
+    } catch (e) {}
+  }
+
+  var t = 0;
+  function soon() { if (t) return; t = setTimeout(function () { t = 0; ensure(); }, 40); }
+  try { new MutationObserver(soon).observe(D.documentElement, { childList: true, subtree: true }); } catch (e) {}
+  D.addEventListener('click', function () { setTimeout(ensure, 60); }, true);
+  setInterval(ensure, 400);
+  /* safety net: if the app draws its own line rows, never keep a second copy of them */
+  setInterval(function () {
+    try {
+      var win = D.querySelector('.page.mkwin');
+      if (!win) return;
+      var ins = win.querySelectorAll('input[data-ch]'), hasApp = false;
+      for (var i = 0; i < ins.length; i++) { if (!ins[i].closest('[data-invl]') && ins[i].getBoundingClientRect().height > 0) { hasApp = true; break; } }
+      if (hasApp && win.getBoundingClientRect().width > 520) { [].slice.call(win.querySelectorAll('[data-invl]')).forEach(function (x) { x.remove(); }); }
+    } catch (e) {}
+  }, 250);
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', ensure); else ensure();
+  window.__INVLINES_API = { ensure: ensure };
+
+
+  /* ---- CSS-only containment for the app's own line row + label row hide ---- */
+  (function () {
+
+  
   var D = document;
   function isPhone() { return window.innerWidth <= 520; }
   function rowsOf(win) {
@@ -559,6 +916,21 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
       row.__invm = mo;
     } catch (e) {}
   }
+  function hideHeads() {
+    var wins = D.querySelectorAll('.mkwin');
+    for (var k = 0; k < wins.length; k++) {
+      var els = wins[k].querySelectorAll('div,span');
+      for (var i = 0; i < els.length; i++) {
+        var e = els[i];
+        if (e.__invh || e.querySelector('input')) continue;
+        var t = e.textContent || '';
+        if (t.indexOf('الصنف') > -1 && t.indexOf('الوحدة') > -1 && e.children.length < 14 && e.getBoundingClientRect().width > 150) {
+          e.__invh = 1;
+          if (isPhone()) e.style.setProperty('display', 'none', 'important');
+        }
+      }
+    }
+  }
   function scan() {
     var wins = D.querySelectorAll('.mkwin');
     for (var k = 0; k < wins.length; k++) {
@@ -570,11 +942,15 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
       }
     }
   }
-  function loop() { try { scan(); } catch (e) {} }
+  function loop() { try { scan(); } catch (e) {} try { hideHeads(); } catch (e) {} }
   setInterval(loop, 600);
   D.addEventListener('click', function () { setTimeout(loop, 100); setTimeout(loop, 500); }, true);
   D.addEventListener('input', function () { setTimeout(loop, 90); }, true);
   D.addEventListener('change', function () { setTimeout(loop, 120); }, true);
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', loop); else loop();
   window.__INVROW_API = { scan: loop };
+  try { loop(); } catch (e) {}
+  try { hideHeads(); } catch (e) {}
+
+  })();
 })();
