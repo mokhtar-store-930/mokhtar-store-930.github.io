@@ -467,7 +467,7 @@ function ofrSec(){var l=(ST.offers||[]);if(!l.length||ST.q.trim()||ST.cat!=='ا�
  return '<div id="ofrsec"><div class="sec"><h2>🔥 العروض</h2></div><div class="hrow">'+rest.map(ofrCard).join('')+'</div></div>'}
 function ofrTop(){var l=(ST.offers||[]).filter(function(o){return o.show_top});if(!l.length||ST.q.trim()||ST.cat!=='الكل')return '';
  return '<div class="bn">'+l.map(function(o){return '<div class="bnc" data-a="gofr" style="background:'+(o.image_url?'url('+esc(o.image_url)+') center/cover':'linear-gradient(120deg,#c2410c,#ea580c)')+'"><div class="bnt"><b>🔥 عرض: '+esc(o.name)+'</b><span>بـ '+n(o.price!=null?o.price:o.price_c)+' ج / '+((o.price!=null&&o.unit!=='c')?'قطعة':'كرتونة')+' بدل '+n(o.unit==='c'?(o.carton_price||0):(o.piece_price||0))+' ج - من قسم العروض بس</span></div></div>'}).join('')+'</div>'}
-function vHome(){var q=ST.q.trim().toLowerCase();var l=ST.prods.filter(function(p){return(ST.cat==='الكل'||(p.cat||'أخرى')===ST.cat)&&(!q||(p.name||'').toLowerCase().indexOf(q)>=0||(p.barcode&&String(p.barcode).indexOf(q)>=0))});
+function vHome(){var q=ST.q.trim().toLowerCase();var __qn=(window.__MKAR?window.__MKAR(q):q);var l=ST.prods.filter(function(p){return(ST.cat==='الكل'||(p.cat||'أخرى')===ST.cat)&&(!q||((window.__MKAR?window.__MKAR(p.name||''):(p.name||'').toLowerCase()).indexOf(__qn)>=0)||(p.barcode&&String(p.barcode).indexOf(q)>=0))});
  var hi='<div class="hero hh"><div class="top">'+LOGO+'<div class="brand">'+ovHead(ST.set.name,(ST.sess&&ST.prof&&ST.prof.name?'أهلاً '+esc(ST.prof.name):'أسعار الجملة - قطعة وكرتونة'),esc)+'</div><span class="sp"></span><button class="rb" data-a="tab" data-v="help" aria-label="مساعدة" style="font-weight:800;font-size:20px">؟</button><button class="rb" data-a="tab" data-v="cart">'+ic('cart')+(cartCount()?'<i>'+cartCount()+'</i>':'')+'</button></div><div class="sb"><input id="q" placeholder="ابحث بالاسم أو الباركود..." value="'+esc(ST.q)+'"><button type="button" class="scanb" data-a="scanq" aria-label="مسح باركود">📷</button></div></div>';
  var fe=(ST.cat==='الكل'&&!q)?(function(){var f=ST.prods.filter(function(p){return p.featured});return f.length?'<div class="sec"><h2>⭐ عروض ومنتجات مميزة</h2></div><div class="hrow">'+f.map(pcard).join('')+'</div>':''})():'';
  var fl=[ST.set.feat1,ST.set.feat2,ST.set.feat3].filter(function(x){return x&&x.trim()});
@@ -1367,6 +1367,24 @@ if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostnam
   return Math.round(n*1000)/1000;
  };
 }catch(e){}})();
+</script>
+
+<script id="mkar1">
+(function(){
+  if(window.__MKAR)return;
+  var AR_D='٠١٢٣٤٥٦٧٨٩', AR_D2='0123456789';
+  window.__MKAR=function(t){
+    return String(t==null?'':t).toLowerCase()
+      .replace(/[\u064B-\u065F\u0670]/g,'')
+      .replace(/[أإآٱ]/g,'ا')
+      .replace(/ة/g,'ه')
+      .replace(/[ىي]/g,'ي')
+      .replace(/ؤ/g,'و').replace(/ئ/g,'ي')
+      .replace(/[٠-٩]/g,function(c){return AR_D2.charAt(AR_D.indexOf(c))})
+      .replace(/\s+/g,' ')
+      .trim();
+  };
+})();
 </script>
 </body></html><script>(function(){try{var src=window.__RETU216||window._RETU216||{};var orig=(typeof src.name==='function')?src.name:null;function nm(u){try{var l=(window.__UN&&window.__UN.list)||[];for(var i=0;i<l.length;i++){if(l[i]&&l[i].code===u&&l[i].name)return l[i].name}}catch(e){}if(orig){var m=orig(u);if(m&&m!==u)return m}if(u==='c')return 'كرتونة';if(u==='h')return 'لفه';if(u==='p')return 'قطعة';return u}window.__UL=nm;window.__RETU216=window.__RETU216||{};window.__RETU216.name=nm;window._RETU216=window._RETU216||{};window._RETU216.name=nm;}catch(e){}})();</script>
 <script id="alerts443script">
