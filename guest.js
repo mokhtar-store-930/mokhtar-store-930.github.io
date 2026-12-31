@@ -327,8 +327,8 @@ function rangeOf(){
  return [ds(new Date(y,m,1)),ds(new Date(y,m+1,0))]
 }
 function expLoad(){
- if(E.busy)return;
- E.busy=true;E.err='';
+ if(E.busy&&(Date.now()-(E.t0||0))<12000)return;
+ E.busy=true;E.t0=Date.now();E.err='';
  var q='/rest/v1/product_batches?select=id,product_id,warehouse_id,expiry,qty,buy_id&qty=gt.0&order=expiry.asc.nullslast&limit=5000';
  /* never call api() outside the promise chain: if it throws (or does not exist yet)
     the old code left E.busy=true for good and the table sat on «جاري التحميل…» forever */
@@ -413,10 +413,14 @@ function injectReport(){
   var host=D.querySelector('#app')||D.body;
   var pg=host.querySelector('.page');
   if(!pg)return;
-  var w=D.createElement('div');w.innerHTML=reportHtml();
+  var html=reportHtml();
+  /* re-render whenever the view's own html changed (loading -> rows, range switch, reload);
+     the old guard skipped every later render, so the table stayed on «جاري التحميل…» */
+  if(injectReport.sig===html&&pg.getAttribute('data-exprep')==='1')return;
+  var w=D.createElement('div');w.innerHTML=html;
   var newPage=w.firstChild;
-  if(pg.getAttribute('data-exprep')==='1')return;
   newPage.setAttribute('data-exprep','1');
+  injectReport.sig=html;
   pg.parentNode.replaceChild(newPage,pg);
  }catch(e){}
 }
@@ -477,6 +481,15 @@ D.addEventListener('click',function(ev){
  if(!E.loaded)expLoad();
  rd();
 },true);
+
+setInterval(function(){
+ try{
+  if(!W.RR||W.RR.sub!=='exp')return;
+  if(E.loaded&&E.rows)return;
+  if(E.busy&&(Date.now()-(E.t0||0))<12000)return;
+  expLoad();
+ }catch(e){}
+},2000);
 
 /* ---------- 6) hook render ---------- */
 var moBusy=false;
