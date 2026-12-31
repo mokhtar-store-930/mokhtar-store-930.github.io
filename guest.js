@@ -161,6 +161,32 @@ if(_xper)W.A.xper=function(d){
  return _xper.apply(this,arguments);
 };
 
+
+/* ---------- compact invoice window ---------- */
+function compactWin(){
+ try{
+  var inp=null,ins=D.querySelectorAll('input');
+  for(var i=0;i<ins.length;i++){var ph=ins[i].getAttribute('placeholder')||'';if(ph.indexOf('باركود أو اسم الصنف')>=0||ph.indexOf('اسم الصنف')>=0){inp=ins[i];break}}
+  if(!inp)return;
+  var root=inp,hops=0;
+  while(root&&hops<8){var r=root.getBoundingClientRect();if(r.height>320)break;root=root.parentElement;hops++}
+  if(!root)return;
+  var kids=root.children;
+  for(var j=0;j<kids.length;j++){
+   var c=kids[j];if(!c.getBoundingClientRect)continue;
+   var cr=c.getBoundingClientRect();
+   var hasText=(c.textContent||'').replace(/\s+/g,'').length>0;
+   var hasField=c.querySelector&&c.querySelector('input,select,textarea,button');
+   if(!hasText&&!hasField&&cr.height>24){c.style.setProperty('display','none','important');continue}
+   c.style.setProperty('margin-top','0','important');
+   c.style.setProperty('margin-bottom','4px','important');
+  }
+  /* the search row sits right under the buttons */
+  var row=inp;for(var k=0;k<3&&row;k++){if(row.parentElement&&row.parentElement.getBoundingClientRect().height<90)row=row.parentElement;else break}
+  if(row){row.style.setProperty('margin-top','2px','important');row.style.setProperty('margin-bottom','4px','important')}
+ }catch(e){}
+}
+
 /* ---------- 2) picker ---------- */
 function closePick(){var o=D.getElementById('exp-pick');if(o&&o.parentNode)o.parentNode.removeChild(o)}
 function openPick(i){
@@ -447,4 +473,5 @@ function boot(){
  },200);
 }
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',boot)}else{boot()}
+setInterval(function(){try{compactWin()}catch(e){}},800);
 })();
