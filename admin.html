@@ -11084,15 +11084,15 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
     window.fetch=w;
   }catch(e){}
 })();</script>
-<script id="mkp589">
-/* v589 — while a purchase save is actually in flight, the pre-flight
+<script id="mkp590">
+/* v590 — while a purchase save is actually in flight, the pre-flight
    "نتيجة الحفظ غير مؤكدة" block is hidden and «جاري الحفظ…» shows in its place.
    The red block and its «إعادة التحقق والحفظ بنفس الرقم» button appear only when
    the save really failed. After a successful save the purchases list is refreshed
    so the invoice the toast names is the one at the top of the list. */
 (function(){
-  if(window.__MKB589)return;
-  var M=window.__MKB589={inflight:0,failed:0};
+  if(window.__MKB590)return;
+  var M=window.__MKB590={inflight:0,failed:0};
   var SAVE='post_purchase_pos',raf=0;
   function sync(){
     if(raf)return;raf=1;
@@ -11102,12 +11102,12 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
   function apply(){
     var els=document.querySelectorAll('.err'),banner=null,i;
     for(i=0;i<els.length;i++){if((els[i].textContent||'').indexOf('نتيجة الحفظ غير مؤكدة')>=0){banner=els[i];break;}}
-    var ind=document.getElementById('mkb589');
+    var ind=document.getElementById('mkb590');
     if(M.inflight>0&&banner){
       if(banner.style.display!=='none')banner.style.display='none';
       if(!ind){
         ind=document.createElement('div');
-        ind.id='mkb589';ind.className='mut';
+        ind.id='mkb590';ind.className='mut';
         ind.setAttribute('style','margin:8px 0;font-size:14px;font-weight:700;text-align:center;color:#1e293b');
         ind.textContent='جاري الحفظ…';
       }
@@ -11129,10 +11129,32 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
     try{pr=f0.apply(window,arguments);}catch(e){M.failed=1;done();throw e;}
     if(!pr||typeof pr.then!=='function'){M.failed=1;done();return pr;}
     return pr.then(function(r){
-      M.failed=0;done();
-      try{if(r&&r.ok)setTimeout(function(){try{if(window.loadAll)window.loadAll().then(function(){try{window.render()}catch(e){}})}catch(e){}},150);}catch(e){}
+      var ok=!!(r&&r.ok);
+      M.failed=ok?0:1;done();
+      try{if(ok)setTimeout(function(){try{if(window.loadAll)window.loadAll().then(function(){try{window.render()}catch(e){}})}catch(e){}},150);}catch(e){}
       return r;
     },function(e){M.failed=1;done();throw e;});
   };
+})();
+</script>
+<script id="mkp591">
+/* v591 — link «الأصناف السالبة» (negstock.html) inside the reports area. */
+(function(){
+  function ensure(){
+    if(document.getElementById('mknegstock'))return;
+    var all=[].slice.call(document.querySelectorAll('[data-a]'));
+    var sib=null,i;
+    for(i=0;i<all.length;i++){if((all[i].textContent||'').trim()==='التقارير')sib=all[i];}
+    if(!sib||!sib.parentNode)return;
+    var a=document.createElement('a');
+    a.id='mknegstock';
+    a.href='negstock.html';
+    a.className=sib.className;
+    a.setAttribute('style','display:block;width:100%;text-align:right;padding:9px 12px;margin:2px 0;font-weight:700;color:inherit;text-decoration:none;border-radius:10px;background:rgba(120,90,200,.10)');
+    a.textContent='الأصناف السالبة';
+    sib.parentNode.insertBefore(a,sib.nextSibling);
+  }
+  try{new MutationObserver(function(){ensure();}).observe(document.body,{childList:true,subtree:true});}catch(e){}
+  var n=0,t=setInterval(function(){ensure();if(++n>600)clearInterval(t);},700);
 })();
 </script>
