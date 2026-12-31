@@ -494,7 +494,8 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
   var st = D.createElement('style');
   st.id = 'invlines-css';
   st.textContent = [
-    '.mkitems{padding:4px 8px 8px!important}',
+    '.mkwin .mkitems{padding:4px 8px 8px!important;min-height:30vh!important;overflow-y:auto!important}',
+    '.page.mkwin{overflow-y:auto!important}',
     '.invl-row{border:1px solid #e6e9f7;border-radius:14px;padding:10px;margin:8px 0;background:#fff}',
     '.invl-top{display:flex;align-items:center;gap:8px}',
     '.invl-name{flex:1;min-width:0;font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
@@ -506,6 +507,11 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
     '.invl-tot{font-weight:800;font-size:13px;white-space:nowrap;margin-inline-start:auto}',
     '.invl-lab{font-size:10.5px;color:#666c8c;display:block;text-align:center;margin-bottom:2px}',
     '@media (max-width:520px){',
+    ' [data-invl-hd]{display:none!important}',
+    ' .page.mkwin{display:flex!important;flex-direction:column!important;max-height:calc(100vh - 10px)!important}',
+    ' .invl-row{padding:8px;margin:6px 0}',
+    ' .invl-top{margin-bottom:2px}',
+    ' .invl-cols{margin-top:4px;gap:4px}',
     ' .invl-cols input{width:58px;min-height:42px}',
     ' .invl-cols button{min-height:42px;padding:0 12px}',
     ' .invl-del{min-height:40px}',
@@ -546,8 +552,11 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
     try {
       var win = D.querySelector('.page.mkwin');
       if (!win) return;
-      var kind = win.querySelector('#b_sup') ? 'nb' : 'nv';
-      var bag = kind === 'nb' ? X().nb : X().nv;
+      var nb = X().nb, nv = X().nv;
+      var nbN = (nb && nb.items && nb.items.length) || 0, nvN = (nv && nv.items && nv.items.length) || 0;
+      var kind = nbN && !nvN ? 'nb' : nvN && !nbN ? 'nv'
+        : (win.querySelector('#b_sup') || /مشتريات|شراء/.test(win.textContent || '')) ? 'nb' : 'nv';
+      var bag = kind === 'nb' ? nb : nv;
       if (!bag || !bag.items || !bag.items.length) return;
       /* the app drew its own rows: leave them alone */
       if (win.querySelector('[data-ch="' + kind + ':0:q"]') && !win.querySelector('[data-invl]')) return;
@@ -559,8 +568,25 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
         if (before && before.parentNode) before.parentNode.insertBefore(host, before);
         else win.appendChild(host);
       }
+      /* the app pins the list area to nothing on a phone; give it room to show the lines */
+      try {
+        host.style.setProperty('min-height', '30vh', 'important');
+        host.style.setProperty('overflow-y', 'auto', 'important');
+      } catch (e) {}
+      /* the app's own column header does not line up with the cards on a phone */
+      try {
+        var par = host.parentNode;
+        [].slice.call(par.children).forEach(function (el) {
+          if (el === host) return;
+          var t = (el.textContent || '');
+          if (t.indexOf('الصنف') > -1 && t.indexOf('الوحدة') > -1 && el.children.length < 14) {
+            el.setAttribute('data-invl-hd', '1');
+            if (win.getBoundingClientRect().width < 521) el.style.setProperty('display', 'none', 'important');
+          }
+        });
+      } catch (e) {}
       var want = bag.items.map(function (l, i) { return row(l, i, kind); }).join('');
-      if (host.getAttribute('data-invl-sig') !== want) {
+      if (host.getAttribute('data-invl-sig') !== want || !host.querySelector('[data-invl]')) {
         host.innerHTML = want;
         host.setAttribute('data-invl-sig', want);
       }
