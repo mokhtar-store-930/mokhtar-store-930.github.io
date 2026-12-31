@@ -19,7 +19,7 @@ function parseExp(v){v=String(v==null?'':v).trim();if(!v)return '';
  if(m){var y2=+m[1],mo2=+m[2];if(mo2<1||mo2>12)return '';return y2+'-'+pad(mo2)+'-'+pad(ld(y2,mo2))}
  if(/^\d{4}-\d{2}-\d{2}$/.test(v))return v;
  return ''}
-function fmtExp(v){if(!v)return '';var s=String(v).slice(0,7).split('-');return s.length>1?(s[1]+'/'+s[0]):''}
+function fmtExp(v){if(!v)return '';var s=String(v).slice(0,10).split('-');return s.length>2?(s[2]+'/'+s[1]+'/'+s[0]):(s.length>1?(s[1]+'/'+s[0]):'')}
 function daysTo(v){if(!v)return null;var d=new Date(String(v).slice(0,10)+'T00:00:00');if(isNaN(d))return null;var t=new Date();t.setHours(0,0,0,0);return Math.round((d-t)/86400000)}
 function monthName(m){return ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'][m-1]||''}
 function prodOf(id){var ps=(W.ST&&W.ST.prods)||[];for(var i=0;i<ps.length;i++){if(String(ps[i].id)===String(id))return ps[i]}return null}
@@ -80,7 +80,7 @@ function rowHtml(l,kind,i){
  var btn=(l._spBusy?'…':applied?'اتحدّث ✓':admin?'تحديث السعر':(l.upd?'مع الحفظ ✓':'مع الحفظ'));
  return '<div data-exp-line="1" data-i="'+i+'" style="'+style+'">'+base
   +'<span style="flex:0 0 132px !important;display:flex !important;align-items:center !important;gap:4px !important">'
-  +'<input data-ex="'+i+'" value="'+esc(fmtExp(l.exp))+'" placeholder="شهر/سنة" dir="ltr" style="flex:1 1 auto !important;width:100% !important;text-align:center !important;padding:7px 4px !important;border:1.5px solid '+(l.exp?'#dfe3f2':'#c9cee0')+' !important;border-style:'+(l.exp?'solid':'dashed')+' !important;background:'+(l.exp?'#fff':'#f7f8fd')+' !important;border-radius:10px !important;font:inherit;font-size:12.5px !important">'
+  +'<input data-ex="'+i+'" value="'+esc(fmtExp(l.exp))+'" placeholder="يوم/شهر/سنة" dir="ltr" style="flex:1 1 auto !important;width:100% !important;text-align:center !important;padding:7px 4px !important;border:1.5px solid '+(l.exp?'#dfe3f2':'#c9cee0')+' !important;border-style:'+(l.exp?'solid':'dashed')+' !important;background:'+(l.exp?'#fff':'#f7f8fd')+' !important;border-radius:10px !important;font:inherit;font-size:12.5px !important">'
   +'<button type="button" data-exp-pick="'+i+'" style="flex:0 0 auto !important;border:0 !important;background:#eceef8 !important;border-radius:9px !important;padding:6px 7px !important;cursor:pointer">📅</button></span>'
   +'<span style="flex:0 0 112px !important;display:flex !important;align-items:center !important;gap:4px !important">'
   +'<input inputmode="decimal" data-ch="'+kind+':'+i+':sp" value="'+l.sp+'" style="flex:1 1 auto !important;width:100% !important;text-align:center !important;padding:7px 4px !important;border:1.5px solid #dfe3f2 !important;border-radius:10px !important;font:inherit;font-size:12.5px !important">'
@@ -238,7 +238,7 @@ D.addEventListener('change',function(e){
  var v=String(el.value||'').trim();
  if(!v){it.exp='';el.value='';return}
  var p=parseExp(v);
- if(!p){tok('اكتب التاريخ كده: 02/2027');el.value=fmtExp(it.exp);return}
+ if(!p){tok('اكتب التاريخ كده: 05/02/2027');el.value=fmtExp(it.exp);return}
  it.exp=p;el.value=fmtExp(p);
 },true);
 
