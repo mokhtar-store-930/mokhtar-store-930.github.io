@@ -1,6 +1,7 @@
-/* Role-specific registration and cache. Network first, no cross-role navigation capture.
-   Injects the shared Orvix device cache into /storekeeper/ so the first screen paints from the device. */
-const ROLE='storekeeper',V='v132',CACHE='mk-role-'+ROLE+'-'+V;
+/* Role-specific registration and cache. The page shell is served from the device at once and
+   refreshed in the background, so the first screen paints without waiting for the network.
+   The shared Orvix device cache is injected into the page. */
+const ROLE='storekeeper',V='v133',CACHE='mk-role-'+ROLE+'-'+V;
 const HOME=new URL('./',self.location.href).href;
 const OFFJS='/orvix-cache.js';
 const TAG='<script src="/orvix-cache.js" defer></script>';
@@ -21,14 +22,18 @@ self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   const u=new URL(e.request.url);
   if(u.origin!==self.location.origin)return;
-  if(u.pathname==='/orvix-cache.js'){
+  if(u.pathname===OFFJS){
     e.respondWith(caches.match(OFFJS).then(r=>r||fetch(e.request).then(n=>{if(n.ok)caches.open(CACHE).then(c=>c.put(OFFJS,n.clone())).catch(()=>{});return n})).catch(()=>new Response('',{status:404})));
     return;
   }
   if(e.request.mode==='navigate'&&u.href.startsWith(HOME)){
-    e.respondWith(fetch(new Request(e.request,{cache:'no-cache'})).then(r=>{
-      if(!r.ok)return r;
-      return inject(r).then(fin=>{caches.open(CACHE).then(c=>c.put(HOME,fin.clone())).catch(()=>{});return fin});
-    }).catch(()=>caches.match(HOME).then(r=>r||new Response('Offline',{status:503}))));
+    e.respondWith(caches.match(HOME).then(function(m){
+      const net=fetch(new Request(e.request,{cache:'no-cache'})).then(r=>{
+        if(!r.ok)return r;
+        return inject(r).then(fin=>{caches.open(CACHE).then(c=>c.put(HOME,fin.clone())).catch(()=>{});return fin});
+      }).catch(()=>null);
+      if(m)return m;
+      return net.then(r=>r||new Response('Offline',{status:503}));
+    }));
   }
 });
