@@ -11084,73 +11084,55 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
     window.fetch=w;
   }catch(e){}
 })();</script>
-<script id="mkp588">
-/* v588 — (1) while a purchase save is in flight, hide the pre-flight
-   "نتيجة الحفظ غير مؤكدة" block and show «جاري الحفظ…» in its place. The red
-   block and its «إعادة التحقق والحفظ بنفس الرقم» button stay visible only when
-   the save really failed. (2) one invoice number: the success toast takes the
-   stored `no` of the buys row the list renders, not the RPC's own value. */
+<script id="mkp589">
+/* v589 — while a purchase save is actually in flight, the pre-flight
+   "نتيجة الحفظ غير مؤكدة" block is hidden and «جاري الحفظ…» shows in its place.
+   The red block and its «إعادة التحقق والحفظ بنفس الرقم» button appear only when
+   the save really failed. After a successful save the purchases list is refreshed
+   so the invoice the toast names is the one at the top of the list. */
 (function(){
-  if(window.__MKB588)return;
-  var M=window.__MKB588={inflight:0};
-  var A0=window.api;
-  if(typeof A0!=='function')return;
-  var SAVE='/rpc/post_purchase_pos';
-  function storedNo(v){
-    return A0('/rest/v1/buys?select=id,no,total&order=created_at.desc&limit=5').then(function(rows){
-      rows=rows||[];
-      var i;
-      if(v&&v.id){for(i=0;i<rows.length;i++)if(String(rows[i].id)===String(v.id))return rows[i].no||null;}
-      if(v&&v.total!=null){for(i=0;i<rows.length;i++)if(Number(rows[i].total)===Number(v.total))return rows[i].no||null;}
-      return (rows[0]&&rows[0].no)||null;
-    },function(){return null});
-  }
-  function wrap(fn){
-    if(!fn||fn.__mk588)return fn;
-    var w=function(path,o){
-      var isSave=String(path||'').indexOf(SAVE)>=0,pr;
-      if(isSave){M.inflight++;sync();}
-      try{pr=fn.apply(window,arguments);}catch(e){if(isSave){M.inflight=Math.max(0,M.inflight-1);sync();}throw e;}
-      if(!isSave)return pr;
-      var done=function(){M.inflight=Math.max(0,M.inflight-1);sync();};
-      if(!pr||typeof pr.then!=='function'){done();return pr;}
-      return pr.then(function(v){
-        done();
-        if(!v||!v.no)return v;
-        return storedNo(v).then(function(n){if(n&&String(n)!==String(v.no))v.no=n;return v;},function(){return v;});
-      },function(e){done();throw e;});
-    };
-    w.__mk588=1;
-    return w;
-  }
-  window.api=wrap(A0);
-  var raf=0;
+  if(window.__MKB589)return;
+  var M=window.__MKB589={inflight:0,failed:0};
+  var SAVE='post_purchase_pos',raf=0;
   function sync(){
-    if(raf)return;
-    raf=1;
+    if(raf)return;raf=1;
     var run=function(){raf=0;apply();};
     if(window.requestAnimationFrame)window.requestAnimationFrame(run);else setTimeout(run,0);
   }
   function apply(){
     var els=document.querySelectorAll('.err'),banner=null,i;
     for(i=0;i<els.length;i++){if((els[i].textContent||'').indexOf('نتيجة الحفظ غير مؤكدة')>=0){banner=els[i];break;}}
-    var ind=document.getElementById('mkb588');
+    var ind=document.getElementById('mkb589');
     if(M.inflight>0&&banner){
       if(banner.style.display!=='none')banner.style.display='none';
       if(!ind){
         ind=document.createElement('div');
-        ind.id='mkb588';
-        ind.className='mut';
+        ind.id='mkb589';ind.className='mut';
         ind.setAttribute('style','margin:8px 0;font-size:14px;font-weight:700;text-align:center;color:#1e293b');
         ind.textContent='جاري الحفظ…';
       }
       if(ind.parentNode!==banner.parentNode||ind.nextSibling!==banner)banner.parentNode.insertBefore(ind,banner);
-    }else if(ind){
-      if(ind.parentNode)ind.parentNode.removeChild(ind);
-      if(banner&&banner.style.display==='none')banner.style.display='';
+    }else{
+      if(ind&&ind.parentNode)ind.parentNode.removeChild(ind);
+      if(M.failed&&banner&&banner.style.display==='none')banner.style.display='';
     }
   }
   try{new MutationObserver(function(){sync();}).observe(document.body,{childList:true,subtree:true});}catch(e){}
-  var n=0,t=setInterval(function(){if(window.api&&!window.api.__mk588)window.api=wrap(window.api);if(++n>900)clearInterval(t);},1000);
+  var f0=window.fetch;
+  if(typeof f0!=='function')return;
+  window.fetch=function(u,o){
+    var s=String((u&&u.url)||u||'');
+    if(s.indexOf(SAVE)<0)return f0.apply(window,arguments);
+    M.inflight++;sync();
+    var done=function(){M.inflight=Math.max(0,M.inflight-1);sync();};
+    var pr;
+    try{pr=f0.apply(window,arguments);}catch(e){M.failed=1;done();throw e;}
+    if(!pr||typeof pr.then!=='function'){M.failed=1;done();return pr;}
+    return pr.then(function(r){
+      M.failed=0;done();
+      try{if(r&&r.ok)setTimeout(function(){try{if(window.loadAll)window.loadAll().then(function(){try{window.render()}catch(e){}})}catch(e){}},150);}catch(e){}
+      return r;
+    },function(e){M.failed=1;done();throw e;});
+  };
 })();
 </script>
