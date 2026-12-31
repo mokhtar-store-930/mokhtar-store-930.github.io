@@ -66,7 +66,7 @@ function rowHtml(l,kind,i){
  var uc='';try{uc=(typeof W.unitsChips95==='function')?W.unitsChips95(l,kind,i):''}catch(e){}
  var W1=kind==='1';
  var wUnit=W1?'104':'118',wQ=W1?'64':'74',wP=W1?'86':'98',wT=W1?'92':'98';
- var del='<button data-exp-del="'+kind+'" data-i="'+i+'" style="flex:0 0 40px !important;border:0 !important;background:#fde1df !important;color:#a12622 !important;border-radius:9px !important;padding:6px 0 !important;font-size:11px !important;cursor:pointer">حذف</button>';
+ var del='<button data-a="xrm" data-k="'+kind+'" data-i="'+i+'" style="flex:0 0 40px !important;border:0 !important;background:#fde1df !important;color:#a12622 !important;border-radius:9px !important;padding:6px 0 !important;font-size:11px !important;cursor:pointer">حذف</button>';
  var base='<span style="flex:1 1 auto !important;min-width:0 !important;font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right">'+esc(l.name)+'</span>'
   +'<span style="flex:0 0 '+wUnit+'px !important"><span class="seg" style="display:inline-flex !important;width:100% !important;margin:0 !important">'+uc+'</span></span>'
   +'<span style="flex:0 0 '+wQ+'px !important"><input inputmode="numeric" data-ch="'+kind+':'+i+':q" value="'+l.q+'" style="width:100% !important;text-align:center !important;padding:7px 4px !important;border:1.5px solid #dfe3f2 !important;border-radius:10px !important;font:inherit;font-size:12.5px !important"></span>'
