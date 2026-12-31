@@ -17258,7 +17258,7 @@ function mkbuyFixCards2(){try{
  var pg=document.querySelector('.page.mkwin');if(!pg)return;
  var it=pg.querySelector('.mkitems');if(!it)return;
  var head=it.querySelector('.mktblhead');if(head)head.style.setProperty('display','none','important');
- var cards=it.querySelectorAll('.box');
+ var cards=it.querySelectorAll('.box:not([data-exp-line])');
  for(var i=0;i<cards.length;i++){var c=cards[i];
   c.style.setProperty('display','block','important');
   c.style.setProperty('height','auto','important');
