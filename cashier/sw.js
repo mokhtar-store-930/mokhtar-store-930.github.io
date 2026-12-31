@@ -1,15 +1,15 @@
 /* Role-specific registration and cache. Network first, no cross-role navigation capture.
-   Cashier only: the offline engine is injected into /cashier/ pages and kept in this role's cache. */
-const ROLE='cashier',V='v408',CACHE='mk-role-'+ROLE+'-'+V;
+   Injects the shared Orvix device cache into /cashier/ so the first screen paints from the device. */
+const ROLE='cashier',V='v409',CACHE='mk-role-'+ROLE+'-'+V;
 const HOME=new URL('./',self.location.href).href;
-const OFFJS=new URL('offline-cashier.js',self.location.href).href;
-const TAG='<script src="/offline-cashier.js" defer></script>';
+const OFFJS='/orvix-cache.js';
+const TAG='<script src="/orvix-cache.js" defer></script>';
 function inject(res){
   try{
     const ct=res.headers.get('content-type')||'';
     if(ct.indexOf('text/html')<0)return Promise.resolve(res);
     return res.text().then(function(t){
-      if(t.indexOf('offline-cashier.js')<0){var m=/<head[^>]*>/i.exec(t);if(m){var k=m.index+m[0].length;t=t.slice(0,k)+TAG+t.slice(k);}else{t=TAG+t;}}
+      if(t.indexOf('orvix-cache.js')<0){var m=/<head[^>]*>/i.exec(t);if(m){var k=m.index+m[0].length;t=t.slice(0,k)+TAG+t.slice(k);}else{t=TAG+t;}}
       return new Response(t,{status:res.status,statusText:res.statusText,headers:{'Content-Type':'text/html; charset=utf-8'}});
     });
   }catch(e){return Promise.resolve(res)}
@@ -21,7 +21,7 @@ self.addEventListener('fetch',e=>{
   if(e.request.method!=='GET')return;
   const u=new URL(e.request.url);
   if(u.origin!==self.location.origin)return;
-  if(u.pathname==='/offline-cashier.js'){
+  if(u.pathname==='/orvix-cache.js'){
     e.respondWith(caches.match(OFFJS).then(r=>r||fetch(e.request).then(n=>{if(n.ok)caches.open(CACHE).then(c=>c.put(OFFJS,n.clone())).catch(()=>{});return n})).catch(()=>new Response('',{status:404})));
     return;
   }
