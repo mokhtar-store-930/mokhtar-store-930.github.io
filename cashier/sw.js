@@ -1,6 +1,6 @@
 /* Role-specific registration and cache. Network first, no cross-role navigation capture.
    Cashier only: the offline engine is injected into /cashier/ pages and kept in this role's cache. */
-const ROLE='cashier',V='v406',CACHE='mk-role-'+ROLE+'-'+V;
+const ROLE='cashier',V='v407',CACHE='mk-role-'+ROLE+'-'+V;
 const HOME=new URL('./',self.location.href).href;
 const OFFJS=new URL('offline-cashier.js',self.location.href).href;
 const TAG='<script src="/offline-cashier.js" defer></script>';
@@ -9,7 +9,7 @@ function inject(res){
     const ct=res.headers.get('content-type')||'';
     if(ct.indexOf('text/html')<0)return Promise.resolve(res);
     return res.text().then(function(t){
-      if(t.indexOf('offline-cashier.js')<0){t=t.indexOf('</body>')>=0?t.replace('</body>',TAG+'</body>'):t+TAG;}
+      if(t.indexOf('offline-cashier.js')<0){var k=t.lastIndexOf('</body>');t=k>=0?(t.slice(0,k)+TAG+t.slice(k)):(t+TAG);}
       return new Response(t,{status:res.status,statusText:res.statusText,headers:{'Content-Type':'text/html; charset=utf-8'}});
     });
   }catch(e){return Promise.resolve(res)}
