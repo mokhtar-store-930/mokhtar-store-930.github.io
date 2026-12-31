@@ -18092,10 +18092,11 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
   function moreBtn(){
     try{
       if(!isSalesList())return;
-      var page=document.querySelector('.page'); if(!page)return;
       if(document.getElementById('mkm'))return;
-      var rows=page.querySelectorAll('[data-a="xview"]');
+      var rows=document.querySelectorAll('[data-a="xview"]');
       if(rows.length < (window.__SPLIM||50)) return;
+      var pages=document.querySelectorAll('.page'); if(!pages.length)return;
+      var page=pages[pages.length-1];
       var b=document.createElement('button');
       b.id='mkm'; b.type='button'; b.className='btn';
       b.style.cssText='width:100%;margin:12px 0';
