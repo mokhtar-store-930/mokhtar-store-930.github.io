@@ -18082,7 +18082,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
 /* v117: المزيد في قايمة الفواتير + فحص تحديث أسرع */
 (function(){
   if(window.__MK117)return; window.__MK117=1;
-  window.__MKBUILD='b123-20261231-1817';
+  window.__MKBUILD='b124-20261231-1828';
   if(window.__SPLIM==null)window.__SPLIM=50;
 
   function isSalesList(){
@@ -18168,6 +18168,67 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
      }
      var p=of.apply(window,arguments);
      p.then(function(r){if(!r||!r.ok)return;try{r.clone().json().then(function(j){if(Array.isArray(j)&&j.length)keep(j)}).catch(function(){})}catch(e){}}).catch(function(){});
+     return p;
+    }
+   }catch(e){}
+   return of.apply(window,arguments);
+  };
+ }catch(e){}
+})();
+</script>
+<script id="speed2">
+/* speed2: several read endpoints are slow on the database itself (products ~7s, customer profiles ~3s,
+   suppliers ~1.5s, supplier balances ~0.8s, offers ~1.5s) and they change only when someone edits them.
+   Serve the last known copy instantly, refresh in the background, and drop the cache after any write. */
+(function(){
+ try{
+  if(window.__SPD2)return;window.__SPD2=1;
+  var of=window.fetch;if(typeof of!=='function')return;
+  var READS=[/\/rest\/v1\/customer_profiles\?/,/\/rest\/v1\/suppliers\?/,/\/rest\/v1\/supplier_balances\?/,/\/rest\/v1\/offers_public\?/,/\/rest\/v1\/banners\?/,/\/rest\/v1\/rpc\/catalog_staff80/,/\/rest\/v1\/products_public\?/];
+  var mem={},busy={},dirty=false,rt=0;
+  function hit(u){for(var i=0;i<READS.length;i++)if(READS[i].test(u))return true;return false}
+  function hk(u){var h=0;for(var i=0;i<u.length;i++){h=((h<<5)-h+u.charCodeAt(i))|0}return 'ov_rd2_'+h}
+  function rd(u){if(mem[u]!==undefined)return mem[u];try{var s=localStorage.getItem(hk(u));if(!s)return undefined;var o=JSON.parse(s);mem[u]=o.b;return o.b}catch(e){return undefined}}
+  function wr(u,b){mem[u]=b;try{localStorage.setItem(hk(u),JSON.stringify({t:Date.now(),b:b}))}catch(e){}}
+  function apply(){
+   if(rt)return;rt=setTimeout(function(){
+    rt=0;
+    try{
+     var ae=document.activeElement;
+     if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
+     var S=window.ST;if(!S||S.edit||window.__STBUSY)return;
+     if(typeof window.render==='function')window.render();
+    }catch(e){}
+   },400);
+  }
+  function mk(c){
+   var h={'Content-Type':'application/json'};
+   try{var j=JSON.parse(c);if(Object.prototype.toString.call(j)==='[object Array]'&&j.length)h['Content-Range']='0-'+(j.length-1)+'/'+j.length}catch(e){}
+   return new Response(c,{status:200,headers:h});
+  }
+  function refresh(u,o){
+   if(busy[u])return;busy[u]=true;
+   of.call(window,u,o).then(function(r){return r.text().then(function(t){return {ok:r.ok,t:t}})}).then(function(x){
+    busy[u]=false;
+    if(!x.ok||!x.t)return;
+    var old=rd(u);if(old===x.t)return;
+    wr(u,x.t);apply();
+   }).catch(function(){busy[u]=false});
+  }
+  window.fetch=function(u,o){
+   try{
+    var s=String(u),m=String((o&&o.method)||'GET').toUpperCase(),isRead=hit(s);
+    if(m!=='GET'&&!isRead&&s.indexOf('/rest/v1/')>=0)dirty=true;
+    if(isRead){
+     if(dirty){
+      var p2=of.apply(window,arguments);
+      p2.then(function(){dirty=false},function(){dirty=false});
+      return p2;
+     }
+     var c=rd(s);
+     if(c!==undefined&&c!==null&&c!==''){refresh(s,o);return Promise.resolve(mk(c))}
+     var p=of.apply(window,arguments);
+     p.then(function(r){if(!r||!r.ok)return;try{r.clone().text().then(function(t){if(t)wr(s,t)}).catch(function(){})}catch(e){}}).catch(function(){});
      return p;
     }
    }catch(e){}
