@@ -10841,7 +10841,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
 /* v117: المزيد في قايمة الفواتير + فحص تحديث أسرع */
 (function(){
   if(window.__MK117)return; window.__MK117=1;
-  window.__MKBUILD='b131-20261231-2129';
+  window.__MKBUILD='b132-20261231-2132';
   if(window.__SPLIM==null)window.__SPLIM=50;
 
   function isSalesList(){
@@ -11205,3 +11205,28 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
  }catch(e){}
 })();
 </script>
+
+<script id="speed4">
+/* speed4: the app fires an automatic "backup on admin login" call every ten minutes of browsing.
+   The server already refuses it (it answers auto_login_backup_disabled / skipped), so the call is
+   pure waiting: it is answered here instead of on the wire. Manual and closing backups are untouched. */
+(function(){
+ try{
+  if(window.__SPD4)return;window.__SPD4=1;
+  var of=window.fetch;if(typeof of!=='function')return;
+  window.fetch=function(u,o){
+   try{
+    var s=String(u),m=String((o&&o.method)||'GET').toUpperCase();
+    if(m==='POST'&&s.indexOf('/rest/v1/rpc/admin_backup_now')>=0){
+     var b='';try{b=(o&&o.body)?String(o.body):''}catch(e){}
+     if(/\"p_kind\"\s*:\s*\"login\"/.test(b)){
+      return Promise.resolve(new Response('{"reason":"auto_login_backup_disabled","skipped":true}',{status:200,headers:{'Content-Type':'application/json'}}));
+     }
+    }
+   }catch(e){}
+   return of.apply(window,arguments);
+  };
+ }catch(e){}
+})();
+</script>
+
