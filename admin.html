@@ -11064,3 +11064,23 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
   if(document.readyState!=='loading')kick();else document.addEventListener('DOMContentLoaded',kick);
   window.mkpPass=pass;
 })();</script>
+<script>/* v585-save: وقت الاتصال، الحفظ بيروح للسيرفر على طول — الطابور للاوفلاين بس */
+(function(){
+  try{
+    var raw=window.fetch;
+    if(!raw||raw.__mkq585)return;
+    function off(){try{return navigator.onLine===false||window.__OFFC_FORCE===1}catch(e){return false}}
+    var w=function(){
+      try{
+        var Q=window.__MKQ;
+        if(Q&&Q.armed&&!off()){
+          Q.armed=0;
+          Q.silent=0;
+        }
+      }catch(e){}
+      return raw.apply(window,arguments);
+    };
+    w.__mkq585=1;
+    window.fetch=w;
+  }catch(e){}
+})();</script>
