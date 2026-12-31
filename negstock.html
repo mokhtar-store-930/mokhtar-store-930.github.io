@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="theme-color" content="#1e2380">
+<title>الأصناف السالبة — اورفكس</title>
+<link rel="icon" type="image/png" sizes="192x192" href="icons/role-admin-192.png">
+<link rel="apple-touch-icon" href="icons/role-admin-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="أصناف سالبة">
+<style>
+:root{--ink:#0a0c26;--mut:#6b7080;--line:#e6e9f6;--bg:#f4f6f5;--nav:#1e2380;--red:#b71c1c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif;font-size:15px}
+.wrap{max-width:980px;margin:0 auto;padding:14px 14px calc(20px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+header h1{font-size:19px;margin:0;flex:1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:14px;padding:11px 16px;font:inherit;font-weight:800;cursor:pointer;text-decoration:none}
+.btn.am{background:var(--nav);color:#fff}
+.btn.ghost{background:#fff;color:var(--nav);border:1.5px solid var(--line)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px}
+label.lbl{display:block;font-size:12px;color:var(--mut);margin:8px 0 4px}
+select,input{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;font:inherit;background:#fff;color:var(--ink)}
+.row{display:flex;align-items:center;gap:8px}
+.sp{flex:1;min-width:0}
+.mut{color:var(--mut)}
+.item{display:flex;align-items:center;gap:10px;padding:10px 6px;border-bottom:1px solid #eceff7}
+.item:last-child{border-bottom:0}
+.item b{font-size:14.5px}
+.item .st{min-width:96px;text-align:center}
+.item .st b{color:var(--red);font-size:16px}
+.empty{text-align:center;color:var(--mut);padding:26px 10px}
+.err{background:#fdecec;color:#8e1b1b;border:1px solid #f6c9c9;border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.sum{font-weight:800}
+</style>
+</head><body>
+<div class="wrap">
+ <header>
+  <a class="btn ghost" href="admin.html">رجوع</a>
+  <h1>الأصناف السالبة</h1>
+  <button class="btn ghost" id="rf">تحديث</button>
+ </header>
+ <div id="err"></div>
+ <div class="card">
+  <label class="lbl" for="cat">القسم</label>
+  <select id="cat"><option value="">كل الأقسام</option></select>
+  <label class="lbl" for="q">بحث بالاسم</label>
+  <input id="q" placeholder="اكتب اسم الصنف" autocomplete="off">
+ </div>
+ <div class="card" id="sum"></div>
+ <div class="card" id="list"><div class="empty">جاري التحميل…</div></div>
+</div>
+<script>
+(function(){
+ var SB='https://zoexikmlibhtibyngwcy.supabase.co';
+ var KEY='sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6';
+ var rows=null,cat='',q='',err='';
+ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+ function num(n){n=Number(n)||0;try{return n.toLocaleString('ar-EG-u-nu-latn',{maximumFractionDigits:2})}catch(e){return String(n)}}
+ function norm(s){return String(s==null?'':s).replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/[ىي]/g,'ي').replace(/[\u064B-\u0652]/g,'').replace(/\s+/g,' ').trim().toLowerCase()}
+ function fmtq(v){v=Number(v)||0;return num(v)+' قطعة'}
+ function token(){
+  var keys=['mk_asess','mk_sess','zz_sess'];
+  for(var i=0;i<keys.length;i++){
+   var raw=null;try{raw=localStorage.getItem(keys[i])}catch(e){}
+   if(!raw)continue;
+   try{var j=JSON.parse(raw);var t=j.access_token||(j.session&&j.session.access_token)||(j.currentSession&&j.currentSession.access_token);if(t)return t}catch(e){}
+  }
+  try{var a=localStorage.getItem('mk_aat');if(a&&a.length>40)return a}catch(e){}
+  return null;
+ }
+ function cats(){
+  var m={},out=[];
+  (rows||[]).forEach(function(p){var c=String(p.cat==null?'':p.cat).trim();if(c&&!m[c]){m[c]=1;out.push(c)}});
+  out.sort(function(a,b){return a.localeCompare(b,'ar')});
+  return out;
+ }
+ function shown(){
+  var nq=norm(q);
+  return (rows||[]).filter(function(p){
+   if(cat&&String(p.cat==null?'':p.cat).trim()!==cat)return false;
+   if(nq&&norm(p.name).indexOf(nq)<0)return false;
+   return true;
+  });
+ }
+ function paint(){
+  document.getElementById('err').innerHTML=err?'<div class="err">'+esc(err)+'</div>':'';
+  var sel=document.getElementById('cat');
+  var cur=sel.value;
+  sel.innerHTML='<option value="">كل الأقسام</option>'+cats().map(function(c){return '<option value="'+esc(c)+'"'+(c===cat?' selected':'')+'>'+esc(c)+'</option>'}).join('');
+  if(cur!==cat)sel.value=cat;
+  var list=shown();
+  var sum=document.getElementById('sum');
+  var lst=document.getElementById('list');
+  if(rows===null){sum.innerHTML='';lst.innerHTML='<div class="empty">جاري التحميل…</div>';return}
+  if(!list.length){
+   sum.innerHTML='<div class="sum">عدد الأصناف السالبة: 0</div>';
+   lst.innerHTML='<div class="empty">'+(rows.length?'مفيش أصناف سالبة في القسم أو البحث ده':'مفيش أصناف سالبة — كل الأرصدة سليمة')+'</div>';
+   return;
+  }
+  var tot=list.reduce(function(a,p){return a+(Number(p.stock)||0)},0);
+  sum.innerHTML='<div class="sum">عدد الأصناف السالبة: '+num(list.length)+'</div><div class="mut" style="margin-top:4px;font-size:12.5px">إجمالي النقص: '+fmtq(tot)+'</div>';
+  lst.innerHTML=list.map(function(p){
+   return '<div class="item"><div class="sp"><b>'+esc(p.name)+'</b>'+(p.cat?'<div class="mut" style="font-size:11.5px">'+esc(p.cat)+'</div>':'')+'</div>'
+    +'<div class="st"><b>'+num(p.stock)+'</b><div class="mut" style="font-size:11px">قطعة</div></div></div>';
+  }).join('');
+ }
+ function load(){
+  err='';rows=null;paint();
+  var t=token();
+  if(!t){err='مفيش جلسة مسجّلة على المتصفح ده. سجّل دخول من لوحة الإدارة الأول.';rows=[];paint();return}
+  fetch(SB+'/rest/v1/products?select=id,name,cat,stock,per&order=name.asc',{headers:{apikey:KEY,Authorization:'Bearer '+t}})
+   .then(function(r){if(r.status===401||r.status===403)throw new Error('الجلسة انتهت — سجّل دخول من لوحة الإدارة الأول');if(!r.ok)return r.text().then(function(x){throw new Error(r.status+' '+x.slice(0,120))});return r.json()})
+   .then(function(a){rows=(Array.isArray(a)?a:[]).filter(function(p){return Number(p.stock)<0});paint()})
+   .catch(function(e){err='مش متاح تحميل الأصناف دلوقتي ('+String((e&&e.message)||e||'')+')';rows=[];paint()});
+ }
+ document.getElementById('cat').addEventListener('change',function(){cat=this.value;paint()});
+ document.getElementById('q').addEventListener('input',function(){q=this.value;paint();this.focus()});
+ document.getElementById('rf').addEventListener('click',load);
+ load();
+})();
+</script>
+</body></html>
