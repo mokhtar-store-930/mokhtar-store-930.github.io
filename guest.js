@@ -641,7 +641,7 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
         return !!(x.querySelector('input') || x.querySelector('[data-a]'));
       }).length;
       if (!appOwn) {
-        appOwn = [].slice.call(win.querySelectorAll('input[data-ch^="' + kind + ':"]')).filter(function (x) {
+        appOwn = [].slice.call(win.querySelectorAll('input[data-ch]')).filter(function (x) {
           return !x.closest('[data-invl]');
         }).length;
       }
