@@ -475,3 +475,103 @@ function boot(){
 if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',boot)}else{boot()}
 setInterval(function(){try{compactWin()}catch(e){}},800);
 })();
+
+
+/* ================= Orvix 1 — phone invoice lines (inv-line) =================
+   The invoice window can end up with no line rows at all on a phone: the item
+   is in the invoice (the total and the count move) but nothing is drawn.
+   This keeps the rows on screen for both invoices, with one layout:
+   name | unit buttons | quantity | price | total | (purchases: expiry, sale price)
+   Sales stay five columns. Everything here uses the app's own handlers
+   (data-ch kind:i:field, data-a xu/xrm, data-ex), so editing and saving behave
+   exactly like the rows the app draws itself.
+   ========================================================================= */
+(function () {
+  if (window.__INVLINES) return;
+  window.__INVLINES = 1;
+  var D = document, W = window;
+
+  var st = D.createElement('style');
+  st.id = 'invlines-css';
+  st.textContent = [
+    '.mkitems{padding:4px 8px 8px!important}',
+    '.invl-row{border:1px solid #e6e9f7;border-radius:14px;padding:10px;margin:8px 0;background:#fff}',
+    '.invl-top{display:flex;align-items:center;gap:8px}',
+    '.invl-name{flex:1;min-width:0;font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.invl-del{border:0;border-radius:10px;background:#fde1df;color:#a12622;font:inherit;font-weight:700;padding:6px 10px}',
+    '.invl-cols{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}',
+    '.invl-cols .seg{display:flex;gap:4px;margin:0}',
+    '.invl-cols input{width:64px;text-align:center;font-size:15px;padding:9px 4px;border-radius:10px;border:1.5px solid #dfe3f2}',
+    '.invl-cols input.invl-sp{width:74px}',
+    '.invl-tot{font-weight:800;font-size:13px;white-space:nowrap;margin-inline-start:auto}',
+    '.invl-lab{font-size:10.5px;color:#666c8c;display:block;text-align:center;margin-bottom:2px}',
+    '@media (max-width:520px){',
+    ' .invl-cols input{width:58px;min-height:42px}',
+    ' .invl-cols button{min-height:42px;padding:0 12px}',
+    ' .invl-del{min-height:40px}',
+    '}'
+  ].join('\n');
+  (D.head || D.documentElement).appendChild(st);
+
+  function esc(x) { try { return W.esc ? W.esc(x) : String(x == null ? '' : x); } catch (e) { return String(x == null ? '' : x); } }
+  function num(x) { try { return W.n ? W.n(x) : String(x); } catch (e) { return String(x); } }
+  function X() { return W.X || (W.__MK && W.__MK.X) || {}; }
+  function fmtExp(v) {
+    try { if (W.fmtExp) return W.fmtExp(v); } catch (e) {}
+    if (!v) return '';
+    var s = String(v).slice(0, 7).split('-');
+    return s.length > 1 ? (s[1] + '/' + s[0]) : '';
+  }
+
+  function row(l, i, kind) {
+    var chips = '';
+    try { chips = (typeof W.unitsChips95 === 'function') ? W.unitsChips95(l, kind, i) : ''; } catch (e) {}
+    var total = (Number(l.q) || 0) * (Number(l.price) || 0);
+    var h = '<div class="invl-row" data-invl="1" data-i="' + i + '">' +
+      '<div class="invl-top"><b class="invl-name">' + esc(l.name) + '</b>' +
+      '<button type="button" class="invl-del" data-a="xrm" data-k="' + kind + '" data-i="' + i + '">حذف</button></div>' +
+      '<div class="invl-cols">' +
+      '<div class="seg">' + chips + '</div>' +
+      '<div><span class="invl-lab">الكمية</span><input inputmode="numeric" data-ch="' + kind + ':' + i + ':q" value="' + (l.q == null ? '' : l.q) + '"></div>' +
+      '<div><span class="invl-lab">السعر</span><input inputmode="decimal" data-ch="' + kind + ':' + i + ':price" value="' + (l.price == null ? '' : l.price) + '"></div>' +
+      '<b class="invl-tot">' + num(total) + ' ج</b>';
+    if (kind === 'nb') {
+      h += '<div><span class="invl-lab">الصلاحية</span><input data-ex="' + i + '" value="' + esc(fmtExp(l.exp)) + '" placeholder="شهر/سنة" inputmode="numeric" dir="ltr" style="width:74px;text-align:center"></div>' +
+           '<div><span class="invl-lab">سعر البيع</span><input class="invl-sp" inputmode="decimal" data-ch="nb:' + i + ':sp" value="' + (l.sp == null ? '' : l.sp) + '"></div>';
+    }
+    return h + '</div></div>';
+  }
+
+  function ensure() {
+    try {
+      var win = D.querySelector('.page.mkwin');
+      if (!win) return;
+      var kind = win.querySelector('#b_sup') ? 'nb' : 'nv';
+      var bag = kind === 'nb' ? X().nb : X().nv;
+      if (!bag || !bag.items || !bag.items.length) return;
+      /* the app drew its own rows: leave them alone */
+      if (win.querySelector('[data-ch="' + kind + ':0:q"]') && !win.querySelector('[data-invl]')) return;
+      var host = win.querySelector('.mkitems');
+      if (!host) {
+        host = D.createElement('div');
+        host.className = 'mkitems';
+        var before = win.querySelector('.mkmorebtn') || win.querySelector('.mkwinfoot');
+        if (before && before.parentNode) before.parentNode.insertBefore(host, before);
+        else win.appendChild(host);
+      }
+      var want = bag.items.map(function (l, i) { return row(l, i, kind); }).join('');
+      if (host.getAttribute('data-invl-sig') !== want) {
+        host.innerHTML = want;
+        host.setAttribute('data-invl-sig', want);
+      }
+    } catch (e) {}
+  }
+
+  var t = 0;
+  function soon() { if (t) return; t = setTimeout(function () { t = 0; ensure(); }, 120); }
+  try { new MutationObserver(soon).observe(D.documentElement, { childList: true, subtree: true }); } catch (e) {}
+  D.addEventListener('click', function () { setTimeout(ensure, 60); }, true);
+  setInterval(ensure, 1500);
+  if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', ensure); else ensure();
+  window.__INVLINES_API = { ensure: ensure };
+})();
