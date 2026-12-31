@@ -573,57 +573,8 @@ function open(cb){close();
 }
 window.MKScan={open:open,close:close};
 })();
-</script><script>/* v585-sess: جلسة واحدة بين /admin.html و /admin/ — التحديث ميعملش خروج */
-(function(){try{
-var B=['mk_asess','mk_arem','mk_aat','mk_remoff'];
-var NM={admin:1,cashier:1,manager:1,storekeeper:1,accountant:1,orderclerk:1};
-var p=location.pathname.split('/').filter(Boolean);
-var last=p[p.length-1]||'';
-var pr=last==='index.html'?p[p.length-2]:last;
-var role=NM[pr]?pr:'';
-if(!role){var m=String(last).match(/^(admin|cashier|manager|storekeeper|accountant|orderclerk)\.html$/);if(m)role=m[1];}
-function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
-function w(k,v){try{if(v)localStorage.setItem(k,v)}catch(e){}}
-try{var sn=sessionStorage.getItem('mk_upd_snap');
-  if(sn){var o=JSON.parse(sn);if(o&&o.k){for(var k in o.k){if(!g(k))w(k,o.k[k])}}sessionStorage.removeItem('mk_upd_snap')}
-}catch(e){}
-for(var i=0;i<B.length;i++){
-  var plain=g(B[i]),rs=role?g('mk_role_'+role+'_'+B[i]):null;
-  if(plain&&!rs&&role)w('mk_role_'+role+'_'+B[i],plain);
-  else if(rs&&!plain)w(B[i],rs);
-}
-}catch(e){}})();</script><script src="/admin/app-583.js"></script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=70;
-/* v585: تحديث غير معطّل + الجلسة محفوظة */
-window.mkUpdApply=function(w){
-  var snap={u:location.href,k:{}};
-  try{var B=['mk_asess','mk_arem','mk_aat','mk_remoff'];var role=window.MK_ROLE_PWA?window.MK_ROLE_PWA.role:'';
-    if(!role){var m=String(location.pathname).match(/^(?:.*\/)?(admin|cashier|manager|storekeeper|accountant|orderclerk)(?:\.html|\/)?$/);if(m)role=m[1];}
-    for(var i=0;i<B.length;i++){var v=null,r=null;
-      try{v=localStorage.getItem(B[i])}catch(e){}
-      if(role){try{r=localStorage.getItem('mk_role_'+role+'_'+B[i])}catch(e){}}
-      if(v)snap.k[B[i]]=v; if(role&&r)snap.k['mk_role_'+role+'_'+B[i]]=r;}
-    sessionStorage.setItem('mk_upd_snap',JSON.stringify(snap));}catch(e){}
-  try{if(w)w.postMessage('skip')}catch(e){}
-  setTimeout(function(){try{location.reload()}catch(e){}},700);
-};
-window.mkUpdAsk=function(w){
-  try{
-    if(document.getElementById('mkupdbar'))return;
-    var d=document.createElement('div');d.id='mkupdbar';d.setAttribute('role','status');
-    d.style.cssText='position:fixed;left:10px;right:10px;bottom:14px;z-index:100001;background:#1e2380;color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center;justify-content:space-between;font:15px/1.6 Tahoma,sans-serif;box-shadow:0 8px 28px #0004;direction:rtl';
-    var t=document.createElement('div');t.style.cssText='flex:1 1 auto';
-    t.textContent='فيه نسخة جديدة من التطبيق. التحديث مش هيعمل خروج.';
-    var b1=document.createElement('button');b1.type='button';b1.textContent='تحديث';
-    b1.style.cssText='background:#26c6a8;color:#06352c;border:0;border-radius:10px;padding:9px 16px;font-weight:800;cursor:pointer;white-space:nowrap';
-    b1.onclick=function(){try{d.remove()}catch(e){};window.mkUpdApply(w)};
-    var b2=document.createElement('button');b2.type='button';b2.textContent='لاحقًا';
-    b2.style.cssText='background:#ffffff22;color:#fff;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;white-space:nowrap';
-    b2.onclick=function(){try{d.remove()}catch(e){}};
-    d.appendChild(t);d.appendChild(b1);d.appendChild(b2);
-    (document.body||document.documentElement).appendChild(d);
-  }catch(e){}
-};
-if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register(PWA?PWA.sw:(function(){var m=location.pathname.match(/^\/(admin|cashier|manager|storekeeper|accountant|orderclerk)\//);return m?('/'+m[1]+'/sw.js'):'admin/sw.js'})(),{scope:PWA?PWA.scope:(function(){var m=location.pathname.match(/^\/(admin|cashier|manager|storekeeper|accountant|orderclerk)\//);return m?('/'+m[1]+'/'):'./admin/'})()}).then(function(reg){var force=false;function ask(w){if(!w||!navigator.serviceWorker.controller)return;if(force){w.postMessage('skip');return}try{window.mkUpdAsk(w)}catch(e){}}ask(reg.waiting);reg.addEventListener('updatefound',function(){var w=reg.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed')ask(w)})});setInterval(function(){reg.update().catch(function(){})},3600000);function vc(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){fetch('https://zoexikmlibhtibyngwcy.supabase.co/rest/v1/settings_public?select=allow_old',{headers:{apikey:'sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6'},cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(s){force=true/*auto-update*/;if(j&&j.v>APP_VER){var _k89='mk_v89_'+j.v,_d89=false;try{_d89=sessionStorage.getItem(_k89)==='1'}catch(e){};if(!_d89){try{sessionStorage.setItem(_k89,'1')}catch(e){};reg.update().catch(function(){});if(force&&reg.waiting)reg.waiting.postMessage('skip')}}})})};vc();setInterval(vc,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)vc()})}).catch(function(){});var rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(rl)return;rl=true;try{window.__SWNEW=1;toast('فيه تحديث جاهز — هيظهر لما تقفل الصفحة وتفتحها تاني')}catch(e){}})})}
+</script><script src="/admin/app-583.js"></script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=70;
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){window.addEventListener('load',function(){navigator.serviceWorker.register(PWA?PWA.sw:(function(){var m=location.pathname.match(/^\/(admin|cashier|manager|storekeeper|accountant|orderclerk)\//);return m?('/'+m[1]+'/sw.js'):'admin/sw.js'})(),{scope:PWA?PWA.scope:(function(){var m=location.pathname.match(/^\/(admin|cashier|manager|storekeeper|accountant|orderclerk)\//);return m?('/'+m[1]+'/'):'./admin/'})()}).then(function(reg){var force=false;function ask(w){if(!w||!navigator.serviceWorker.controller)return;if(force){w.postMessage('skip');return}(function(){var _ok=true;try{_ok=confirm('فيه نسخة جديدة من التطبيق. تحديث دلوقتي؟')}catch(e){}if(_ok){try{w.postMessage('skip')}catch(e){}}})()}ask(reg.waiting);reg.addEventListener('updatefound',function(){var w=reg.installing;if(w)w.addEventListener('statechange',function(){if(w.state==='installed')ask(w)})});setInterval(function(){reg.update().catch(function(){})},3600000);function vc(){fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(j){fetch('https://zoexikmlibhtibyngwcy.supabase.co/rest/v1/settings_public?select=allow_old',{headers:{apikey:'sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6'},cache:'no-store'}).then(function(r){return r.json()}).catch(function(){return null}).then(function(s){force=true/*auto-update*/;if(j&&j.v>APP_VER){var _k89='mk_v89_'+j.v,_d89=false;try{_d89=sessionStorage.getItem(_k89)==='1'}catch(e){};if(!_d89){try{sessionStorage.setItem(_k89,'1')}catch(e){};reg.update().catch(function(){});if(force&&reg.waiting)reg.waiting.postMessage('skip')}}})})};vc();setInterval(vc,300000);document.addEventListener('visibilitychange',function(){if(!document.hidden)vc()})}).catch(function(){});var rl=false;navigator.serviceWorker.addEventListener('controllerchange',function(){if(rl)return;rl=true;try{window.__SWNEW=1;toast('فيه تحديث جاهز — هيظهر لما تقفل الصفحة وتفتحها تاني')}catch(e){}})})}
 /* patch73: immediate role-specific install invitation. Native install needs a tap. */
 var IP73={event:null,busy:false,closed:false,installed:false};
 var RP73=window.MK_ROLE_PWA,role73=RP73?RP73.role:APP, key73='mk_installed73_'+role73;
@@ -10841,7 +10792,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
 /* v117: المزيد في قايمة الفواتير + فحص تحديث أسرع */
 (function(){
   if(window.__MK117)return; window.__MK117=1;
-  window.__MKBUILD='b126-20261231-1845';
+  window.__MKBUILD='b127-20261231-2051';
   if(window.__SPLIM==null)window.__SPLIM=50;
 
   function isSalesList(){
@@ -10996,91 +10947,48 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
  }catch(e){}
 })();
 </script>
-<style id="mkp585">
-.mkp-on .box[data-a="editprod"]{padding:8px 10px!important;margin:0 0 6px!important;border-radius:12px}
-.mkp-on .box[data-a="editprod"]>.row{margin:0!important;gap:6px}
-.mkp-on .box[data-a="editprod"]>.row>b.sp{font-size:14px;line-height:1.35}
-.mkp-on .mkp-meta{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;line-height:1.55;color:#26324d;margin-top:2px}
-.mkp-on .mkp-meta b{color:#1e2380}
-.mkp-on .mkp-eq{font-size:11.5px;line-height:1.5;color:#5b6b8c;margin-top:0}
-.mkp-on .mkp-counts{display:flex;align-items:center;gap:6px;margin-top:5px;flex-wrap:wrap;row-gap:4px}
-@media (max-width:430px){.mkp-on .mkp-counts{display:grid!important;grid-template-columns:auto 56px auto 56px;gap:3px 6px;align-items:center;justify-content:start}.mkp-on .mkp-counts input{width:56px!important;padding:4px 5px!important;font-size:12px!important}.mkp-on .mkp-counts .mkp-lbl{font-size:11px}.mkp-on .mkp-counts .mkp-tot{grid-column:1 / -1;font-size:11px}.mkp-on .box[data-a="editprod"]{padding:7px 9px!important;margin-bottom:5px!important}}
-.mkp-on .mkp-counts .mkp-lbl{font-size:11.5px;color:#5b6b8c}
-.mkp-on .mkp-counts input{width:62px!important;padding:5px 7px!important;font-size:12.5px!important;border-radius:8px!important;border:1px solid #cfd6ea!important;margin:0!important}
-.mkp-on .mkp-counts .mkp-tot{font-size:11.5px;color:#1e2380;font-weight:800}
-.mkp-on .box[data-a="editprod"]>.row[style]{margin-top:5px!important;margin-bottom:0!important}
-.mkp-on .box[data-a="editprod"]>.mut{margin-top:2px!important;font-size:11.5px!important;line-height:1.5}
-.mkp-on .box[data-a="editprod"] .st{font-size:11px;padding:2px 7px}
-</style>
-<script>/* v585: ضغط صف الصنف — الاسم ← كرتونة/المتاح ← معادلة التحويل ← خانات العد ← الأسعار */
+<script id="speed3">
+/* speed3: every screen used to re-download the whole dataset on entry (payments alone was requested
+   31 times in one minute of tapping). Reads are now reused for 20 seconds and dropped the moment
+   anything is saved, so what is on screen stays the same and only the repeated traffic goes away. */
 (function(){
-  var ON=false;
-  function prodOf(id){try{var a=(window.ST&&ST.prods)||[];for(var i=0;i<a.length;i++){if(String(a[i].id)===String(id))return a[i]}}catch(e){}return null}
-  function num(v){var n=Number(v);return isFinite(n)?n:0}
-  function fmt(v){var n=num(v);return (Math.round(n*100)/100).toLocaleString('en-US')}
-  function onProdTab(){try{return window.ST&&ST.tab==='prod'}catch(e){return false}}
-  function sync(){var want=onProdTab();
-    if(want!==ON){ON=want;try{if(want)document.documentElement.classList.add('mkp-on');else document.documentElement.classList.remove('mkp-on')}catch(e){}}}
-  function build(box){
-    var p=prodOf(box.getAttribute('data-id'));if(!p)return;
-    var per=num(p.per)||1, stock=num(p.stock);
-    var whole=Math.floor(stock/per), rem=Math.round((stock-whole*per)*100)/100;
-    var row=box.querySelector(':scope > .row');
-    if(row&&!box.querySelector('.mkp-meta')){
-      var meta=document.createElement('div');meta.className='mkp-meta';
-      meta.innerHTML='<span>كرتونة <b>'+fmt(per)+'</b></span><span>المتاح <b>'+fmt(stock)+'</b></span>';
-      var eq=document.createElement('div');eq.className='mkp-eq';
-      eq.textContent='الكرتونة = '+fmt(per)+' قطعة · المتاح '+fmt(whole)+' كرتونة + '+fmt(rem)+' قطعة';
-      if(row.nextSibling){box.insertBefore(meta,row.nextSibling);box.insertBefore(eq,meta.nextSibling)}
-      else{box.appendChild(meta);box.appendChild(eq)}
-    }
-    var adj=box.querySelector('input[data-adjq]');
-    if(!adj&&box.nextElementSibling&&box.nextElementSibling.querySelector)adj=box.nextElementSibling.querySelector('input[data-adjq]');
-    if(adj&&!box.querySelector('.mkp-counts')){
-      adj.style.display='none';
-      var wrap=document.createElement('div');wrap.className='mkp-counts';
-      var l1=document.createElement('span');l1.className='mkp-lbl';l1.textContent='كرتونة';
-      var i1=document.createElement('input');i1.type='number';i1.min='0';i1.inputMode='numeric';i1.placeholder='0';i1.setAttribute('data-mkp-c','1');
-      var l2=document.createElement('span');l2.className='mkp-lbl';l2.textContent='قطعة';
-      var i2=document.createElement('input');i2.type='number';i2.min='0';i2.inputMode='numeric';i2.placeholder='0';i2.setAttribute('data-mkp-p','1');
-      var tot=document.createElement('span');tot.className='mkp-tot';tot.textContent='= 0 قطعة';
-      var rec=function(){var c=num(i1.value),pp=num(i2.value);var tt=c*per+pp;adj.value=String(Math.round(tt*100)/100);tot.textContent='= '+fmt(tt)+' قطعة'};
-      i1.addEventListener('input',rec);i2.addEventListener('input',rec);
-      wrap.appendChild(l1);wrap.appendChild(i1);wrap.appendChild(l2);wrap.appendChild(i2);wrap.appendChild(tot);
-      var adjRow=adj.parentNode;
-      if(adjRow){adjRow.insertBefore(wrap,adj);
-        try{if(adjRow.parentNode&&adjRow.parentNode!==box){adjRow.style.margin='4px 0 0';adjRow.style.padding='0';box.appendChild(adjRow)}}catch(e){}}
-      else box.appendChild(wrap);
-    }
-    box.setAttribute('data-mkp','1');
+ try{
+  if(window.__SPD3)return;window.__SPD3=1;
+  var of=window.fetch;if(typeof of!=='function')return;
+  var C={},TTL=20000,SOFT=3000;
+  var READRPC=/\/rest\/v1\/rpc\/(admin_exists|catalog_staff80|report80|shift56_search|dunning_config|admin_list_warehouses|admin_rep_custody|invoice_totals80|treasury_ledger|budget_period|admin_users_list|admin_list_invites|product_stock)/;
+  function isRead(s,m){if(m==='GET')return s.indexOf('/rest/v1/')>=0;return READRPC.test(s)}
+  function isWrite(s,m){return m!=='GET'&&s.indexOf('/rest/v1/')>=0&&!READRPC.test(s)}
+  function key(s,o){var b='';try{b=(o&&o.body)?String(o.body):''}catch(e){}return s+'|'+b}
+  function mk(c){
+   var h={'Content-Type':'application/json'};
+   try{var j=JSON.parse(c);if(Object.prototype.toString.call(j)==='[object Array]'&&j.length)h['Content-Range']='0-'+(j.length-1)+'/'+j.length}catch(e){}
+   return new Response(c,{status:200,headers:h});
   }
-  var t=null;
-  function pass(){t=null;sync();if(!ON)return;
-    var boxes=document.querySelectorAll('.box[data-a="editprod"]');
-    for(var i=0;i<boxes.length;i++){if(boxes[i].getAttribute('data-mkp')!=='1')build(boxes[i])}}
-  function kick(){if(t)return;t=setTimeout(pass,60)}
-  try{new MutationObserver(kick).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}
-  document.addEventListener('click',function(){setTimeout(pass,80)},true);
-  if(document.readyState!=='loading')kick();else document.addEventListener('DOMContentLoaded',kick);
-  window.mkpPass=pass;
-})();</script>
-<script>/* v585-save: وقت الاتصال، الحفظ بيروح للسيرفر على طول — الطابور للاوفلاين بس */
-(function(){
-  try{
-    var raw=window.fetch;
-    if(!raw||raw.__mkq585)return;
-    function off(){try{return navigator.onLine===false||window.__OFFC_FORCE===1}catch(e){return false}}
-    var w=function(){
-      try{
-        var Q=window.__MKQ;
-        if(Q&&Q.armed&&!off()){
-          Q.armed=0;
-          Q.silent=0;
-        }
-      }catch(e){}
-      return raw.apply(window,arguments);
-    };
-    w.__mkq585=1;
-    window.fetch=w;
-  }catch(e){}
-})();</script>
+  function bg(k,s,o){
+   if(C[k]&&C[k].busy)return;C[k]=C[k]||{};C[k].busy=1;
+   of.call(window,s,o).then(function(r){return r.ok?r.text():null}).then(function(t){
+    if(t!==null&&t!==undefined){var old=C[k]&&C[k].body;C[k]={t:Date.now(),body:t};}
+    else if(C[k])C[k].busy=0;
+   }).catch(function(){if(C[k])C[k].busy=0});
+  }
+  window.fetch=function(u,o){
+   try{
+    var s=String(u),m=String((o&&o.method)||'GET').toUpperCase();
+    if(isWrite(s,m)){C={};}
+    if(isRead(s,m)){
+     var k=key(s,o),e=C[k];
+     if(e&&e.body&&(Date.now()-e.t)<TTL){
+      if((Date.now()-e.t)>SOFT)bg(k,s,o);
+      return Promise.resolve(mk(e.body));
+     }
+     var p=of.apply(window,arguments);
+     p.then(function(r){if(!r||!r.ok)return;try{r.clone().text().then(function(t){if(t!==undefined&&t!==null)C[k]={t:Date.now(),body:t}}).catch(function(){})}catch(x){}}).catch(function(){});
+     return p;
+    }
+   }catch(e){}
+   return of.apply(window,arguments);
+  };
+ }catch(e){}
+})();
+</script>
