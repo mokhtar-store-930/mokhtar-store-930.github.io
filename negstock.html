@@ -54,7 +54,7 @@ select,input{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-
 (function(){
  var SB='https://zoexikmlibhtibyngwcy.supabase.co';
  var KEY='sb_publishable_HGKljCD25kQ69RBeL2Le4w_bbc8WqJ6';
- var rows=null,cat='',q='',err='';
+ var rows=null,all=[],cat='',q='',err='';
  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
  function num(n){n=Number(n)||0;try{return n.toLocaleString('ar-EG-u-nu-latn',{maximumFractionDigits:2})}catch(e){return String(n)}}
  function norm(s){return String(s==null?'':s).replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/[ىي]/g,'ي').replace(/[\u064B-\u0652]/g,'').replace(/\s+/g,' ').trim().toLowerCase()}
@@ -71,7 +71,7 @@ select,input{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-
  }
  function cats(){
   var m={},out=[];
-  (rows||[]).forEach(function(p){var c=String(p.cat==null?'':p.cat).trim();if(c&&!m[c]){m[c]=1;out.push(c)}});
+  (all||[]).forEach(function(p){var c=String(p.cat==null?'':p.cat).trim();if(c&&!m[c]){m[c]=1;out.push(c)}});
   out.sort(function(a,b){return a.localeCompare(b,'ar')});
   return out;
  }
@@ -111,7 +111,7 @@ select,input{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-
   if(!t){err='مفيش جلسة مسجّلة على المتصفح ده. سجّل دخول من لوحة الإدارة الأول.';rows=[];paint();return}
   fetch(SB+'/rest/v1/products?select=id,name,cat,stock,per&order=name.asc',{headers:{apikey:KEY,Authorization:'Bearer '+t}})
    .then(function(r){if(r.status===401||r.status===403)throw new Error('الجلسة انتهت — سجّل دخول من لوحة الإدارة الأول');if(!r.ok)return r.text().then(function(x){throw new Error(r.status+' '+x.slice(0,120))});return r.json()})
-   .then(function(a){rows=(Array.isArray(a)?a:[]).filter(function(p){return Number(p.stock)<0});paint()})
+   .then(function(a){all=(Array.isArray(a)?a:[]);rows=all.filter(function(p){return Number(p.stock)<0});paint()})
    .catch(function(e){err='مش متاح تحميل الأصناف دلوقتي ('+String((e&&e.message)||e||'')+')';rows=[];paint()});
  }
  document.getElementById('cat').addEventListener('change',function(){cat=this.value;paint()});
