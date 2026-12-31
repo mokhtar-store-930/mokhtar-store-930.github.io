@@ -166,35 +166,50 @@ function closePick(){var o=D.getElementById('exp-pick');if(o&&o.parentNode)o.par
 function openPick(i){
  closePick();
  var it=(W.X&&W.X.nb&&W.X.nb.items||[])[i]||{};
- var cur=parseExp(it.exp)||'',y,m;
- if(cur){y=+cur.slice(0,4);m=+cur.slice(5,7)}else{var nd=new Date();nd.setMonth(nd.getMonth()+6);y=nd.getFullYear();m=nd.getMonth()+1}
- E.pick={i:i,m:m,y:y};
- var ms=[1,2,3,4,5,6,7,8,9,10,11,12].map(function(x){
-  return '<button type="button" data-pm="'+x+'" style="margin:3px;padding:8px 12px;border-radius:10px;border:1.5px solid '+(x===m?'#0a0c26':'#dfe3f2')+';background:'+(x===m?'#0a0c26':'#fff')+';color:'+(x===m?'#fff':'#0a0c26')+';font:inherit;font-size:12px;cursor:pointer">'+monthName(x)+'</button>';
- }).join('');
+ var cur=parseExp(it.exp)||'',y,m,d;
+ if(cur){y=+cur.slice(0,4);m=+cur.slice(5,7);d=+cur.slice(8,10)}
+ else{var nd=new Date();nd.setMonth(nd.getMonth()+6);y=nd.getFullYear();m=nd.getMonth()+1;d=Math.min(nd.getDate(),ld(y,m))}
+ E.pick={i:i,m:m,y:y,d:d};
  var o=D.createElement('div');
  o.id='exp-pick';
  o.style.cssText='position:fixed;inset:0;background:rgba(10,12,38,.45);z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px';
- o.innerHTML='<div style="background:#fff;border-radius:20px;padding:16px;max-width:420px;width:100%">'
-  +'<h3 style="margin:0 0 10px">تاريخ انتهاء الدفعة</h3>'
-  +'<div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">'
-  +'<button type="button" data-py="-1" style="width:46px;padding:8px 0;border-radius:12px;border:1.5px solid #dfe3f2;background:#fff;font:inherit;cursor:pointer">−</button>'
-  +'<b style="flex:1;text-align:center;font-size:20px" dir="ltr">'+y+'</b>'
-  +'<button type="button" data-py="1" style="width:46px;padding:8px 0;border-radius:12px;border:1.5px solid #dfe3f2;background:#fff;font:inherit;cursor:pointer">+</button>'
-  +'</div><div style="text-align:center">'+ms+'</div>'
-  +'<button type="button" data-pok="1" style="width:100%;margin-top:12px;padding:11px;border-radius:14px;border:0;background:#1e2380;color:#fff;font:inherit;font-weight:700;cursor:pointer">تم</button>'
-  +'<div style="display:flex;gap:8px;margin-top:8px"><button type="button" data-pclr="1" style="flex:1;padding:10px;border-radius:12px;border:1.5px solid #dfe3f2;background:#fff;font:inherit;cursor:pointer">بدون تاريخ</button>'
-  +'<button type="button" data-px="1" style="flex:1;padding:10px;border-radius:12px;border:1.5px solid #dfe3f2;background:#fff;font:inherit;cursor:pointer">إلغاء</button></div></div>';
  D.body.appendChild(o);
+ function render(){
+  var p=E.pick;
+  var maxd=ld(p.y,p.m);
+  if(p.d>maxd)p.d=maxd;
+  var ms=[1,2,3,4,5,6,7,8,9,10,11,12].map(function(x){
+   return '<button type="button" data-pm="'+x+'" style="margin:2px;padding:7px 9px;border-radius:9px;border:1.5px solid '+(x===p.m?'#0a0c26':'#dfe3f2')+';background:'+(x===p.m?'#0a0c26':'#fff')+';color:'+(x===p.m?'#fff':'#0a0c26')+';font:inherit;font-size:11.5px;cursor:pointer">'+monthName(x)+'</button>';
+  }).join('');
+  var days='';
+  for(var dd=1;dd<=maxd;dd++){
+   days+='<button type="button" data-pd="'+dd+'" style="margin:2px;width:34px;padding:6px 0;border-radius:8px;border:1.5px solid '+(dd===p.d?'#0a0c26':'#e3e6f5')+';background:'+(dd===p.d?'#0a0c26':'#fff')+';color:'+(dd===p.d?'#fff':'#0a0c26')+';font:inherit;font-size:11.5px;cursor:pointer">'+dd+'</button>';
+  }
+  o.innerHTML='<div style="background:#fff;border-radius:20px;padding:14px;max-width:430px;width:100%;max-height:90vh;overflow:auto">'
+   +'<h3 style="margin:0 0 8px">تاريخ انتهاء الدفعة</h3>'
+   +'<div style="background:#eef1fb;border-radius:12px;padding:8px;text-align:center;margin-bottom:8px;font-weight:800;font-size:16px" dir="ltr">'+p.d+' / '+pad(p.m)+' / '+p.y+'</div>'
+   +'<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">'
+   +'<button type="button" data-py="-1" style="width:44px;padding:7px 0;border-radius:12px;border:1.5px solid #dfe3f2;background:#fff;font:inherit;cursor:pointer">−</button>'
+   +'<b style="flex:1;text-align:center;font-size:18px" dir="ltr">'+p.y+'</b>'
+   +'<button type="button" data-py="1" style="width:44px;padding:7px 0;border-radius:12px;border:1.5px solid #dfe3f2;background:#fff;font:inherit;cursor:pointer">+</button></div>'
+   +'<div style="text-align:center">'+ms+'</div>'
+   +'<div style="margin-top:8px;text-align:center;max-height:150px;overflow:auto">'+days+'</div>'
+   +'<button type="button" data-pok="1" style="width:100%;margin-top:12px;padding:11px;border-radius:14px;border:0;background:#1e2380;color:#fff;font:inherit;font-weight:700;cursor:pointer">تم</button>'
+   +'<div style="display:flex;gap:8px;margin-top:8px"><button type="button" data-pclr="1" style="flex:1;padding:10px;border-radius:12px;border:1.5px solid #dfe3f2;background:#fff;font:inherit;cursor:pointer">بدون تاريخ</button>'
+   +'<button type="button" data-px="1" style="flex:1;padding:10px;border-radius:12px;border:1.5px solid #dfe3f2;background:#fff;font:inherit;cursor:pointer">إلغاء</button></div></div>';
+ }
+ render();
  o.addEventListener('click',function(ev){
   var t=ev.target;if(t===o){closePick();return}
   var a=t.getAttribute&&t.getAttribute('data-pm');
-  if(a){E.pick.m=+a;var p=E.pick;closePick();openPick(p.i);E.pick.m=+a;return}
+  if(a){E.pick.m=+a;render();return}
   var dy=t.getAttribute&&t.getAttribute('data-py');
-  if(dy){E.pick.y=E.pick.y+Number(dy);var p2=E.pick;closePick();openPick(p2.i);E.pick.y=p2.y;return}
+  if(dy){E.pick.y=E.pick.y+Number(dy);render();return}
+  var dd=t.getAttribute&&t.getAttribute('data-pd');
+  if(dd){E.pick.d=+dd;render();return}
   if(t.getAttribute&&t.getAttribute('data-pok')){
    var pp=E.pick,it2=W.X.nb.items[pp.i];
-   if(it2)it2.exp=pp.y+'-'+pad(pp.m)+'-'+pad(ld(pp.y,pp.m));
+   if(it2)it2.exp=pp.y+'-'+pad(pp.m)+'-'+pad(pp.d);
    closePick();redrawLine(pp.i);return;
   }
   if(t.getAttribute&&t.getAttribute('data-pclr')){
