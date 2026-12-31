@@ -437,6 +437,21 @@ D.addEventListener('change',function(e){
  var tries=0;
  var iv=setInterval(function(){ if(wrapIt()||++tries>600)clearInterval(iv); },300);
 })();
+function injectExpChip(){
+ try{
+  if(!W.RR)return;
+  var wrap=null;
+  var cands=D.querySelectorAll('.page .chips');
+  for(var ci=0;ci<cands.length;ci++){ if(cands[ci].querySelector('[data-rsub],[data-rrsub]')||cands[ci].children.length>2){wrap=cands[ci];break} }
+  if(!wrap)return;
+  if(wrap.querySelector('[data-exsub]'))return;
+  var b=D.createElement('button');
+  b.className='chip'+(W.RR&&W.RR.sub==='exp'?' on':'');
+  b.setAttribute('data-exsub','1');
+  b.textContent='سجل الصلاحية';
+  wrap.appendChild(b);
+ }catch(e){}
+}
 D.addEventListener('click',function(ev){
  var t=ev.target;if(!t||!t.getAttribute)return;
  if(!t.getAttribute('data-exsub'))return;
@@ -448,7 +463,7 @@ D.addEventListener('click',function(ev){
 
 /* ---------- 6) hook render ---------- */
 var moBusy=false;
-function pump(){try{patchBuyLines()}catch(e){};try{itemFields()}catch(e){};try{injectReport()}catch(e){}}
+function pump(){try{patchBuyLines()}catch(e){};try{itemFields()}catch(e){};try{injectReport()}catch(e){};try{injectExpChip()}catch(e){}}
 try{
  var mo=new MutationObserver(function(){
   if(moBusy)return;moBusy=true;
