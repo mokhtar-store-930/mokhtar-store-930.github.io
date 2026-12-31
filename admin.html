@@ -15358,46 +15358,7 @@ A_().ps_lbl=function(){
       html+='<div class="l"><div class="n">'+escPS(name)+'</div><div class="u">'+u+' • '+escPS(String(pr||''))+' ج</div>'+
             '<div class="bc">*'+escPS(r.barcode)+'*</div><div class="num">'+escPS(r.barcode)+'</div></div>';
     });
-    html+='<script>setTimeout(function(){print()},400)<\/script>
-<script id="mkfix108js">
-(function(){
- if(window.__MKFIX108)return; window.__MKFIX108=1;
- window.__MKMAX=false;
- document.addEventListener('click',function(ev){
-  var t=ev.target&&ev.target.closest?ev.target.closest('[data-mkact]'):null;
-  if(!t)return;
-  var a=t.getAttribute('data-mkact');
-  if(a==='max'){ window.__MKMAX=!window.__MKMAX; }
-  else if(a==='close'){ window.__MKMAX=false; }
- },true);
- function apply(){
-  var w=document.querySelector('.mkwin');
-  if(!w)return;
-  var has=w.classList.contains('mkwinmax');
-  if(window.__MKMAX&&!has)w.classList.add('mkwinmax');
-  else if(!window.__MKMAX&&has)w.classList.remove('mkwinmax');
- }
- setInterval(apply,120);
- apply();
- window.__MKMAXFIX=1;
- if('serviceWorker' in navigator){
-  var CUR='/sw.js?app=admin', ORIGIN=location.origin;
-  navigator.serviceWorker.getRegistrations().then(function(rs){
-    var stale=[];
-    rs.forEach(function(r){
-      var w=r.active||r.waiting||r.installing; if(!w)return;
-      var u=w.scriptURL||'';
-      try{ var p=new URL(u).pathname;
-        if(p==='/sw.js'&&u.indexOf('app=admin')<0&&r.scope===ORIGIN+'/') stale.push(r);
-      }catch(e){}
-    });
-    return Promise.all(stale.map(function(r){return r.unregister().catch(function(){})}));
-  }).then(function(){ return navigator.serviceWorker.register(CUR,{scope:'/'}).catch(function(){}); });
- }
-})();
-
-</script>
-</body></html>';
+    html+='<script>setTimeout(function(){print()},400)<\/script></body></html>';
     w.document.write(html); w.document.close();
   }).catch(function(e){toastPS('مش قادر أجيب الباركود')});
 };
@@ -17821,6 +17782,45 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
   '@media (max-width:700px){html body .page.mkwin .mkitems .box{gap:6px!important}html body .page.mkwin .mkitems .box>b.sp{flex:1 1 100%!important;font-size:17px!important}html body .page.mkwin .mkitems .box input[data-ch]{flex:0 0 60px!important;width:60px!important;max-width:60px!important}html body .page.mkwin .mkitems .box input.sp{flex:0 0 72px!important;width:72px!important;max-width:72px!important}}'
  ].join('\n');
  document.head.appendChild(st);
+})();
+
+</script>
+
+<script id="mkfix108js">
+(function(){
+ if(window.__MKFIX108)return; window.__MKFIX108=1;
+ window.__MKMAX=false;
+ document.addEventListener('click',function(ev){
+  var t=ev.target&&ev.target.closest?ev.target.closest('[data-mkact]'):null;
+  if(!t)return;
+  var a=t.getAttribute('data-mkact');
+  if(a==='max'){ window.__MKMAX=!window.__MKMAX; }
+  else if(a==='close'){ window.__MKMAX=false; }
+ },true);
+ function apply(){
+  var w=document.querySelector('.mkwin');
+  if(!w)return;
+  var has=w.classList.contains('mkwinmax');
+  if(window.__MKMAX&&!has)w.classList.add('mkwinmax');
+  else if(!window.__MKMAX&&has)w.classList.remove('mkwinmax');
+ }
+ setInterval(apply,120);
+ apply();
+ window.__MKMAXFIX=1;
+ if('serviceWorker' in navigator){
+  var CUR='/sw.js?app=admin', ORIGIN=location.origin;
+  navigator.serviceWorker.getRegistrations().then(function(rs){
+    var stale=[];
+    rs.forEach(function(r){
+      var w=r.active||r.waiting||r.installing; if(!w)return;
+      var u=w.scriptURL||'';
+      try{ var p=new URL(u).pathname;
+        if(p==='/sw.js'&&u.indexOf('app=admin')<0&&r.scope===ORIGIN+'/') stale.push(r);
+      }catch(e){}
+    });
+    return Promise.all(stale.map(function(r){return r.unregister().catch(function(){})}));
+  }).then(function(){ return navigator.serviceWorker.register(CUR,{scope:'/'}).catch(function(){}); });
+ }
 })();
 
 </script>
