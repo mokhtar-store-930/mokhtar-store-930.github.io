@@ -3814,7 +3814,7 @@ boot().then(function(){return lcBoot()}).then(render);(function(){try{if(window.
 /* 361: الجداول بتتحمّل مرة واحدة في الدورة الواحدة — وأي كتابة بتلغي الكاش */
 (function(){try{
  if(window.__DED361)return;window.__DED361=1;
- var gen=0,TTL=2500;
+ var gen=0,TTL=8000;
  window.__MKGEN361=function(){gen++};
  var _api361=api;
  api=function(path,o){
@@ -12712,7 +12712,7 @@ function _mkRes13(x){
  if(window.__T259)return;window.__T259=1;
  var tr=window.__trace253=window.__trace253||[];
  var win=[];
- function flush(){try{localStorage.setItem('__t259',JSON.stringify(tr.slice(-200)))}catch(e){}}
+ var _fl259=0;function flush(){if(_fl259)return;_fl259=1;setTimeout(function(){_fl259=0;try{localStorage.setItem('__t259',JSON.stringify(tr.slice(-200)))}catch(e){}},2000)}
  window.T253=function(name){
   var now=Date.now();
   win.push(now);
@@ -17259,7 +17259,7 @@ function mkbuyFixCards2(){try{
  var it=pg.querySelector('.mkitems');if(!it)return;
  var head=it.querySelector('.mktblhead');if(head)head.style.setProperty('display','none','important');
  var cards=it.querySelectorAll('.box');
- for(var i=0;i<cards.length;i++){var c=cards[i];if(c.getAttribute('data-exp-line'))continue;
+ for(var i=0;i<cards.length;i++){var c=cards[i];
   c.style.setProperty('display','block','important');
   c.style.setProperty('height','auto','important');
   c.style.setProperty('max-height','none','important');
@@ -18082,7 +18082,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
 /* v117: المزيد في قايمة الفواتير + فحص تحديث أسرع */
 (function(){
   if(window.__MK117)return; window.__MK117=1;
-  window.__MKBUILD='b122-20261231-1745';
+  window.__MKBUILD='b123-20261231-1817';
   if(window.__SPLIM==null)window.__SPLIM=50;
 
   function isSalesList(){
@@ -18116,5 +18116,63 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
   }
   setInterval(chk,120000);
   document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(chk,1500); });
+})();
+</script>
+<script id="speed1">
+/* speed1: customer_balances is a slow server view (~10s, even for one row). It used to block every
+   data load, so the app waited out its 4s cap on every screen refresh. Serve the last known copy
+   instantly and refresh it in the background; nothing about the numbers or the screens changes. */
+(function(){
+ try{
+  if(window.__SPD1)return;window.__SPD1=1;
+  var of=window.fetch;
+  if(typeof of!=='function')return;
+  function KEY(){var u='';try{u=(window.ST&&ST.sess&&ST.sess.user&&ST.sess.user.id)||''}catch(e){}return 'ov_cb1_'+(u||'anon')}
+  var mem=null,at=0,dirty=false,busy=false;
+  function read(){try{var s=localStorage.getItem(KEY());if(!s)return null;var o=JSON.parse(s);if(!o||!o.rows||!o.rows.length)return null;return o}catch(e){return null}}
+  function write(rows){try{localStorage.setItem(KEY(),JSON.stringify({at:Date.now(),rows:rows}))}catch(e){}}
+  var c0=read();if(c0){mem=c0.rows;at=c0.at}
+  function apply(rows){
+   try{
+    var S=window.ST;if(!S||!S.role)return;
+    S.custs=rows;S.custsOpen=rows.filter(function(x){return x.blocked!==true});
+    var ae=document.activeElement;
+    if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;
+    if(S.edit||window.__STBUSY)return;
+    if(typeof window.render==='function')window.render();
+   }catch(e){}
+  }
+  function keep(rows){
+   try{
+    var same=false;try{same=JSON.stringify(rows)===JSON.stringify(mem)}catch(e){}
+    mem=rows;at=Date.now();write(rows);
+    if(!same)apply(rows);
+   }catch(e){}
+  }
+  function refresh(u,o){
+   if(busy)return;busy=true;
+   of.call(window,u,o).then(function(r){return r.json().then(function(j){return {ok:r.ok,j:j}})}).then(function(x){
+    busy=false;dirty=false;
+    if(x.ok&&Array.isArray(x.j)&&x.j.length)keep(x.j);
+   }).catch(function(){busy=false});
+  }
+  window.fetch=function(u,o){
+   try{
+    var s=String(u),m=String((o&&o.method)||'GET').toUpperCase();
+    if(m!=='GET'&&s.indexOf('/rest/v1/')>=0)dirty=true;
+    if(m==='GET'&&/\/rest\/v1\/customer_balances\?/.test(s)){
+     if(mem&&mem.length){
+      if(dirty||(Date.now()-at)>300000)refresh(u,o);
+      var body=JSON.stringify(mem);
+      return Promise.resolve(new Response(body,{status:200,headers:{'Content-Type':'application/json','Content-Range':'0-'+(mem.length-1)+'/'+mem.length}}));
+     }
+     var p=of.apply(window,arguments);
+     p.then(function(r){if(!r||!r.ok)return;try{r.clone().json().then(function(j){if(Array.isArray(j)&&j.length)keep(j)}).catch(function(){})}catch(e){}}).catch(function(){});
+     return p;
+    }
+   }catch(e){}
+   return of.apply(window,arguments);
+  };
+ }catch(e){}
 })();
 </script>
