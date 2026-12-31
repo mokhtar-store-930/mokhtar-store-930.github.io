@@ -604,13 +604,16 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
           imp(dtv, 'font-size', '11px'); imp(dtv, 'line-height', '1.1');
           imp(dtv, 'white-space', 'nowrap'); imp(dtv, 'overflow', 'hidden'); imp(dtv, 'text-overflow', 'ellipsis');
           if (win.getBoundingClientRect().width <= 520) {
+            [].slice.call(meta.querySelectorAll('.mkdt > span')).forEach(function (sp) { if (!sp.classList.contains('mkdtv')) imp(sp, 'display', 'none'); });
+            imp(dtv, 'display', 'inline');
+            var dtCell = dtv.parentNode; if (dtCell) { imp(dtCell, 'padding', '2px 4px'); }
             var dtIn = meta.querySelector('#mkdate');
             var raw = dtIn && dtIn.value ? String(dtIn.value) : '';
             var mm = raw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
             if (mm) {
               var short = mm[3] + '/' + mm[2] + ' ' + mm[4] + ':' + mm[5];
               if ((dtv.textContent || '').trim() !== short) dtv.textContent = short;
-              imp(dtv, 'font-size', '10.5px');
+              imp(dtv, 'font-size', '10px');
             }
           }
         }
