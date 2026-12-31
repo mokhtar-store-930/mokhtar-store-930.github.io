@@ -647,6 +647,94 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
     } catch (e) {}
   }
 
+
+  /* Arabic search that ignores hamza, teh-marbuta/yeh variants and tatweel */
+  function normAr(x) {
+    return String(x == null ? '' : x)
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A')
+      .replace(/\u0629/g, '\u0647')
+      .replace(/\u0624/g, '\u0648')
+      .replace(/\u0626/g, '\u064A')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  }
+  function searchBox() {
+    return D.querySelector('#bp_scan62') || D.querySelector('input[placeholder*="\u0628\u0627\u0631\u0643\u0648\u062F"]');
+  }
+  function fixResults() {
+    try {
+      var inp = searchBox();
+      if (!inp) return;
+      var q = (inp.value || '').trim();
+      if (!q) return;
+      var box = D.querySelector('#bp_results62');
+      if (!box) return;
+      var prods = (W.ST && W.ST.prods) ? W.ST.prods : [];
+      if (!prods.length) return;
+      var nq = normAr(q);
+      var hits = prods.filter(function (p) {
+        return p && p.active !== false && normAr(p.name).indexOf(nq) > -1;
+      }).slice(0, 40);
+      if (!hits.length) return;
+      var have = box.querySelectorAll('[data-a="bppick62"]').length;
+      if (have >= hits.length) return;
+      var seen = {}, out = [];
+      hits.forEach(function (p) { if (!seen[p.id]) { seen[p.id] = 1; out.push(p); } });
+      box.innerHTML = out.map(function (p) {
+        return '<button class="btn ghost" style="text-align:right;border-radius:8px;background:#fff" data-a="bppick62" data-id="' + esc(p.id) + '"><b>' + esc(p.name) + '</b></button>';
+      }).join('');
+    } catch (e) {}
+  }
+  var searchWired = false;
+  function wireSearch() {
+    if (searchWired) return;
+    var inp = searchBox();
+    if (!inp) return;
+    searchWired = true;
+    inp.addEventListener('input', function () { setTimeout(fixResults, 30); setTimeout(fixResults, 200); });
+    inp.addEventListener('keyup', function () { setTimeout(fixResults, 60); });
+  }
+
+
+  /* the add-item panel: keep every control inside the viewport and the add row visible */
+  function fixPanel() {
+    try {
+      var u = D.querySelector('#bp_unit62');
+      if (!u) return;
+      var panel = u.closest('.box') || u.parentNode;
+      imp(panel, 'width', '100%'); imp(panel, 'max-width', '100%');
+      imp(panel, 'box-sizing', 'border-box'); imp(panel, 'overflow', 'visible'); imp(panel, 'height', 'auto');
+      [].slice.call(panel.querySelectorAll('.row')).forEach(function (r) {
+        imp(r, 'flex-wrap', 'wrap'); imp(r, 'gap', '6px'); imp(r, 'min-width', '0');
+      });
+      [].slice.call(panel.querySelectorAll('.sp')).forEach(function (sp) {
+        imp(sp, 'flex', '1 1 46%'); imp(sp, 'min-width', '0'); imp(sp, 'max-width', '100%');
+      });
+      [].slice.call(panel.querySelectorAll('input,select,button')).forEach(function (el) {
+        imp(el, 'max-width', '100%'); imp(el, 'box-sizing', 'border-box');
+      });
+      imp(u, 'border', '0'); imp(u, 'display', 'flex'); imp(u, 'flex-wrap', 'wrap'); imp(u, 'gap', '6px');
+      var vw = W.innerWidth;
+      [].slice.call(panel.querySelectorAll('*')).forEach(function (el) {
+        var b = el.getBoundingClientRect();
+        if (b.width && (b.left < 0 || b.right > vw)) {
+          imp(el, 'max-width', '100%'); imp(el, 'min-width', '0'); imp(el, 'flex-wrap', 'wrap');
+        }
+      });
+      var n = panel.parentNode;
+      while (n && n !== D.body) {
+        var cs = getComputedStyle(n);
+        if (cs.overflowY === 'hidden' || cs.overflowY === 'auto' || cs.overflowX === 'hidden') {
+          imp(n, 'overflow', 'visible'); imp(n, 'max-height', 'none');
+        }
+        n = n.parentNode;
+      }
+    } catch (e) {}
+  }
+
   function ensure() {
     try {
       var win = D.querySelector('.page.mkwin');
@@ -658,6 +746,9 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
       var bag = kind === 'nb' ? nb : nv;
       if (!bag || !bag.items || !bag.items.length) return;
       compactHeader(win);
+      fixPanel();
+      wireSearch();
+      fixResults();
       /* when the app draws its own line rows (desktop), they win: never two rows for one item */
       var appOwn = 0;
       var anyIn = win.querySelectorAll('input[data-ch]');
