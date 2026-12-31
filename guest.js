@@ -743,12 +743,12 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
       var nbN = (nb && nb.items && nb.items.length) || 0, nvN = (nv && nv.items && nv.items.length) || 0;
       var kind = nbN && !nvN ? 'nb' : nvN && !nbN ? 'nv'
         : (win.querySelector('#b_sup') || /مشتريات|شراء/.test(win.textContent || '')) ? 'nb' : 'nv';
-      var bag = kind === 'nb' ? nb : nv;
-      if (!bag || !bag.items || !bag.items.length) return;
       compactHeader(win);
       fixPanel();
       wireSearch();
       fixResults();
+      var bag = kind === 'nb' ? nb : nv;
+      if (!bag || !bag.items || !bag.items.length) return;
       /* when the app draws its own line rows (desktop), they win: never two rows for one item */
       var appOwn = 0;
       var anyIn = win.querySelectorAll('input[data-ch]');
