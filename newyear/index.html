@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>كل سنة وأنت طيب — ٢٠٢٧</title>
+<meta name="description" content="بمناسبة السنة الجديدة واستمرار أخوتنا… كل سنة وأنت طيب.">
+<meta name="theme-color" content="#080b0d">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="هدية السنة الجديدة">
+<meta property="og:title" content="كل سنة وأنت طيب — ٢٠٢٧">
+<meta property="og:description" content="سنة عدّت وإحنا سوا، وسنة جاية وعقبال سنين كتير وإحنا مع بعض.">
+<meta property="og:image" content="https://mokhtar-store-930.github.io/newyear/bg.jpg">
+<meta property="og:image:width" content="1080">
+<meta property="og:image:height" content="1920">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --gold:#c9a254;
+    --gold-soft:#e8ce8b;
+    --cream:#f4efe4;
+    --muted:#b8a887;
+    --ink:#080b0d;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    min-height:100%;
+    padding:28px 18px calc(28px + env(safe-area-inset-bottom));
+    display:flex;
+    align-items:center;
+    align-items:safe center;
+    justify-content:center;
+    color:var(--cream);
+    font-family:"Tajawal","Noto Naskh Arabic","Geeza Pro",system-ui,sans-serif;
+    background:
+      radial-gradient(120% 70% at 50% -10%, rgba(201,162,84,.20), rgba(201,162,84,0) 62%),
+      radial-gradient(90% 60% at 6% 104%, rgba(30,58,48,.55), rgba(30,58,48,0) 70%),
+      linear-gradient(180deg,#07090b 0%,#0b1210 55%,#0e1714 100%);
+    background-attachment:fixed;
+    -webkit-font-smoothing:antialiased;
+  }
+  .card{
+    position:relative;
+    width:100%;
+    max-width:520px;
+    padding:clamp(30px,7vw,46px) clamp(20px,5.5vw,38px);
+    border-radius:26px;
+    border:1px solid rgba(201,162,84,.34);
+    background:linear-gradient(180deg, rgba(255,255,255,.045), rgba(255,255,255,.012));
+    box-shadow:0 30px 70px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.05);
+    backdrop-filter:blur(6px);
+    text-align:center;
+    overflow:hidden;
+  }
+  .card::after{
+    content:"";
+    position:absolute;
+    inset:9px;
+    border-radius:19px;
+    border:1px solid rgba(232,206,139,.14);
+    pointer-events:none;
+  }
+  .corner{position:absolute;width:26px;height:26px;pointer-events:none;opacity:.85}
+  .corner::before,.corner::after{content:"";position:absolute;background:var(--gold-soft)}
+  .corner::before{width:100%;height:1.5px}
+  .corner::after{width:1.5px;height:100%}
+  .c-tl{top:18px;right:18px}
+  .c-tr{top:18px;left:18px;transform:scaleX(-1)}
+  .c-bl{bottom:18px;right:18px;transform:scaleY(-1)}
+  .c-br{bottom:18px;left:18px;transform:scale(-1,-1)}
+
+  .eyebrow{
+    margin:0 0 6px;
+    font-family:"Tajawal",sans-serif;
+    font-size:13px;
+    letter-spacing:.28em;
+    color:var(--gold);
+    opacity:.9;
+  }
+  .year{
+    margin:0;
+    font-family:"Amiri",serif;
+    font-weight:700;
+    font-size:clamp(58px,17vw,86px);
+    line-height:1.05;
+    background:linear-gradient(180deg,#f6e6bd 0%,#d9b877 52%,#b3893c 100%);
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+    filter:drop-shadow(0 2px 14px rgba(201,162,84,.22));
+  }
+  .rule{
+    display:flex;align-items:center;justify-content:center;gap:12px;
+    margin:18px 0 22px;
+  }
+  .rule span{height:1px;width:min(96px,26vw);background:linear-gradient(90deg,rgba(201,162,84,0),rgba(201,162,84,.75))}
+  .rule span:last-child{background:linear-gradient(270deg,rgba(201,162,84,0),rgba(201,162,84,.75))}
+  .rule i{width:8px;height:8px;border:1.5px solid var(--gold-soft);transform:rotate(45deg);display:block}
+
+  h1{
+    margin:0;
+    font-family:"Amiri",serif;
+    font-weight:700;
+    font-size:clamp(30px,8.6vw,42px);
+    line-height:1.35;
+    color:var(--cream);
+  }
+  .sub{
+    margin:8px 0 0;
+    font-family:"Amiri",serif;
+    font-size:clamp(18px,5.2vw,23px);
+    color:var(--gold-soft);
+    opacity:.95;
+  }
+  .body{
+    margin:22px auto 0;
+    max-width:34ch;
+    font-size:clamp(14.5px,4.2vw,16.5px);
+    font-weight:300;
+    line-height:2;
+    color:#d9d2c4;
+  }
+  .body p{margin:0 0 12px}
+  .body p:last-child{margin-bottom:0}
+
+  .shot{
+    margin:26px auto 0;
+    padding-top:22px;
+    border-top:1px solid rgba(201,162,84,.16);
+  }
+  .shot img{
+    display:block;
+    width:min(190px,50vw);
+    height:auto;
+    margin:0 auto;
+    border-radius:12px;
+    border:1px solid rgba(201,162,84,.35);
+    box-shadow:0 16px 34px rgba(0,0,0,.5);
+  }
+  .actions{
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px;
+    justify-content:center;
+    margin-top:20px;
+  }
+  .btn{
+    -webkit-tap-highlight-color:transparent;
+    appearance:none;
+    cursor:pointer;
+    font-family:inherit;
+    font-size:14.5px;
+    font-weight:500;
+    padding:13px 22px;
+    border-radius:999px;
+    border:1px solid rgba(201,162,84,.6);
+    color:#1a1408;
+    background:linear-gradient(180deg,#f0d79c,#c9a254);
+    text-decoration:none;
+    display:inline-flex;
+    align-items:center;
+    gap:8px;
+    box-shadow:0 10px 24px rgba(201,162,84,.18);
+    transition:transform .18s ease, box-shadow .18s ease, opacity .18s ease;
+  }
+  .btn:active{transform:translateY(1px)}
+  .btn.ghost{
+    background:transparent;
+    color:var(--gold-soft);
+    box-shadow:none;
+  }
+  .sign{
+    margin:26px 0 0;
+    font-family:"Amiri",serif;
+    font-size:16px;
+    color:var(--muted);
+  }
+  .sign b{display:block;font-size:22px;color:var(--gold-soft);font-weight:700;margin-top:4px}
+  .foot{
+    margin:16px 0 0;
+    font-size:11px;
+    letter-spacing:.12em;
+    color:rgba(201,162,84,.5);
+  }
+  @media (max-width:360px){
+    .btn{width:100%}
+  }
+</style>
+</head>
+<body>
+<main class="card">
+  <span class="corner c-tl"></span><span class="corner c-tr"></span>
+  <span class="corner c-bl"></span><span class="corner c-br"></span>
+
+  <p class="eyebrow">سنة جديدة</p>
+  <p class="year">٢٠٢٧</p>
+
+  <div class="rule"><span></span><i></i><span></span></div>
+
+  <h1>كل سنة وأنت طيب</h1>
+  <p class="sub">وكل عام وأخوتنا باقية</p>
+
+  <div class="body">
+    <p>سنة عدّت وإحنا سوا، وسنة جاية وعقبال سنين كتير وإحنا مع بعض.</p>
+    <p>بمناسبة السنة الجديدة وفضل الأخوّة اللي بينا، أتمنالك سنة مليانة خير ورزق وسعادة، وكل اللي في نفسك يتحقق.</p>
+  </div>
+
+  <div class="shot">
+    <img src="bg.jpg" alt="خلفية رأس السنة ٢٠٢٧" width="1080" height="1920" loading="lazy">
+    <div class="actions">
+      <a class="btn" href="bg.jpg" download="newyear-2027-story.jpg">حمّل صورة الستوري</a>
+      <button class="btn ghost" id="copy" type="button">انسخ لينك الهدية</button>
+    </div>
+  </div>
+
+  <p class="sign">من أخوك<b>مختار</b></p>
+  <p class="foot">٢٠٢٧</p>
+</main>
+
+<script>
+  (function () {
+    var btn = document.getElementById('copy');
+    var url = location.href.split('#')[0];
+    function done() {
+      var old = btn.textContent;
+      btn.textContent = 'اتنسخ ✓';
+      setTimeout(function () { btn.textContent = old; }, 1800);
+    }
+    btn.addEventListener('click', function () {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(done, fallback);
+      } else { fallback(); }
+      function fallback() {
+        var t = document.createElement('textarea');
+        t.value = url;
+        t.setAttribute('readonly', '');
+        t.style.position = 'fixed';
+        t.style.opacity = '0';
+        document.body.appendChild(t);
+        t.select();
+        try { document.execCommand('copy'); done(); } catch (e) { btn.textContent = url; }
+        document.body.removeChild(t);
+      }
+    });
+  })();
+</script>
+</body>
+</html>
