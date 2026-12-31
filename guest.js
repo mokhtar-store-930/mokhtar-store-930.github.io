@@ -577,7 +577,7 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
       if (sb) { imp(sb, 'padding', '3px 6px'); imp(sb, 'margin', '0'); imp(sb, 'min-height', '0'); imp(sb, 'height', 'auto'); imp(sb, 'gap', '4px'); }
       var meta = win.querySelector('.mkmeta');
       if (meta) {
-        imp(meta, 'display', 'grid'); imp(meta, 'grid-template-columns', '1fr 1fr'); imp(meta, 'gap', '4px');
+        imp(meta, 'display', 'grid'); imp(meta, 'grid-template-columns', '1fr 1fr'); imp(meta, 'grid-template-areas', 'none'); imp(meta, 'gap', '4px');
         imp(meta, 'padding', '3px 6px'); imp(meta, 'height', 'auto'); imp(meta, 'max-height', 'none');
         imp(meta, 'overflow', 'visible'); imp(meta, 'align-items', 'stretch');
         [].slice.call(meta.children).forEach(function (c) {
@@ -591,6 +591,24 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
           imp(c, 'grid-column', '1 / 2'); imp(c, 'grid-row', 'auto');
         });
         var dtv = meta.querySelector('.mkdtv'); if (dtv) { imp(dtv, 'font-size', '11px'); imp(dtv, 'line-height', '1.1'); }
+        /* put the date in the same row as the warehouse, whatever grid areas the app assigns */
+        try {
+          var row2 = meta.querySelector('.mkrow2');
+          var whEl = meta.querySelector('.mkwh'), dtEl = meta.querySelector('.mkdt');
+          if (whEl && dtEl) {
+            if (!row2) {
+              row2 = D.createElement('div');
+              row2.className = 'mkrow2';
+              imp(row2, 'display', 'flex'); imp(row2, 'gap', '4px'); imp(row2, 'align-items', 'center');
+              imp(row2, 'grid-column', '1 / -1'); imp(row2, 'grid-row', 'auto'); imp(row2, 'width', '100%'); imp(row2, 'flex-wrap', 'nowrap');
+              whEl.parentNode.insertBefore(row2, whEl);
+            }
+            if (whEl.parentNode !== row2) row2.appendChild(whEl);
+            if (dtEl.parentNode !== row2) row2.appendChild(dtEl);
+            imp(whEl, 'flex', '1 1 50%'); imp(whEl, 'width', '50%'); imp(whEl, 'min-width', '0');
+            imp(dtEl, 'flex', '1 1 50%'); imp(dtEl, 'width', '50%'); imp(dtEl, 'min-width', '0');
+          }
+        } catch (e) {}
       }
       var en = win.querySelector('.box.mkentry');
       if (en) {
@@ -618,9 +636,15 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
       if (!bag || !bag.items || !bag.items.length) return;
       compactHeader(win);
       /* when the app draws its own line rows (desktop), they win: never two rows for one item */
-      var appOwn = [].slice.call(win.querySelectorAll('input[data-ch^="' + kind + ':"]')).filter(function (x) {
-        return !x.closest('[data-invl]');
+      var appOwn = [].slice.call(win.querySelectorAll('.mkitems > *')).filter(function (x) {
+        if (x.hasAttribute('data-invl')) return false;
+        return !!(x.querySelector('input') || x.querySelector('[data-a]'));
       }).length;
+      if (!appOwn) {
+        appOwn = [].slice.call(win.querySelectorAll('input[data-ch^="' + kind + ':"]')).filter(function (x) {
+          return !x.closest('[data-invl]');
+        }).length;
+      }
       var mineNow = win.querySelectorAll('[data-invl]').length;
       if (appOwn) { if (mineNow) { [].slice.call(win.querySelectorAll('[data-invl]')).forEach(function (x) { x.remove(); }); } return; }
       var host = win.querySelector('.mkitems');
@@ -655,10 +679,10 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
   }
 
   var t = 0;
-  function soon() { if (t) return; t = setTimeout(function () { t = 0; ensure(); }, 120); }
+  function soon() { if (t) return; t = setTimeout(function () { t = 0; ensure(); }, 40); }
   try { new MutationObserver(soon).observe(D.documentElement, { childList: true, subtree: true }); } catch (e) {}
   D.addEventListener('click', function () { setTimeout(ensure, 60); }, true);
-  setInterval(ensure, 1500);
+  setInterval(ensure, 400);
   if (D.readyState === 'loading') D.addEventListener('DOMContentLoaded', ensure); else ensure();
   window.__INVLINES_API = { ensure: ensure };
 })();
