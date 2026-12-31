@@ -957,6 +957,14 @@
       document.head.appendChild(s);
     }
     function winify() {
+      /* already decorated and the chip matches the state: nothing to do, do not touch the DOM */
+      try {
+        var _w0 = document.querySelector('.page.mkwin');
+        if (_w0 && _w0.querySelector('.mkwinhead') && _w0.querySelector('.mksavebar') && _w0.querySelector('.mkmeta .mkcust') && _w0.querySelector('.mkmeta .mkwh') && _w0.querySelector('.mkmeta .mkdt') && _w0.querySelector('.mkmeta .mkpay') && _w0.querySelector('.mkwinfoot') && _w0.querySelector('.mkitems')) {
+          var _chip = document.getElementById('mkwinchip');
+          if (MKQ.min ? _chip : !_chip) return;
+        }
+      } catch (e) {}
       var app = document.querySelector('.app');
       if (!app) return;
       var page = null;
@@ -1942,7 +1950,12 @@
       }
     }
 
+    var MO140 = null, APPEL = null;
     function afterRender() {
+      if (afterRender.busy) return;
+      afterRender.busy = 1;
+      try { if (MO140) MO140.disconnect(); } catch (e) {}
+      try {
       injectCss();
       try { sweep(); } catch (e) {}
       try { syncWh(); } catch (e) {}
@@ -1958,6 +1971,10 @@
       try { paintUserFlags(); } catch (e) {}
       try { paintTransferTab(); } catch (e) {}
       try { fixListCount(); } catch (e) {}
+      } finally {
+        try { if (MO140 && APPEL) MO140.observe(APPEL, { childList: true }); } catch (e) {}
+        afterRender.busy = 0;
+      }
     }
     if (typeof rawRender === 'function') {
       window.render = function () {
@@ -1968,13 +1985,14 @@
     }
     /* fallback: any DOM swap in the app re-applies the hooks */
     try {
-      var mo = new MutationObserver(function () {
+      MO140 = new MutationObserver(function () {
         if (MKQ.moBusy) return;
         MKQ.moBusy = 1;
         setTimeout(function () { MKQ.moBusy = 0; try { afterRender(); } catch (e) {} }, 30);
       });
       var appEl = document.querySelector('.app');
-      if (appEl) mo.observe(appEl, { childList: true });
+      APPEL = appEl;
+      if (appEl) MO140.observe(appEl, { childList: true });
     } catch (e) {}
 
     /* ------------------------------------------------------------------
