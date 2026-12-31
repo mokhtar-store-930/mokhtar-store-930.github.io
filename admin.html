@@ -17824,3 +17824,218 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
 })();
 
 </script>
+
+<script id="mkscale1">
+/* ===== ميزان الباركود v1 — إعدادات + قراءة باركود الوزن في الفاتورة ===== */
+(function () {
+  if (window.__MKSCALE1) return; window.__MKSCALE1 = 1;
+  var CFG = { enabled: false, scales: [] };
+  var READY = false;
+
+  function api() { try { return window.__MK && window.__MK.api; } catch (e) { return null; } }
+  function rpc() { try { return window.__MK && window.__MK.rpc; } catch (e) { return null; } }
+  function rerender() { try { window.__MK && window.__MK.render && window.__MK.render(); } catch (e) {} }
+  function role() { try { return (window.ST && window.ST.role) || (window.__MK && window.__MK.ST && window.__MK.ST.role) || ''; } catch (e) { return ''; } }
+  function toast(m) { try { window.toast ? window.toast(m) : alert(m); } catch (e) { try { alert(m); } catch (x) {} } }
+
+  function load() {
+    var A = api();
+    if (!A) { setTimeout(load, 700); return; }
+    Promise.resolve(A('/rest/v1/app_flags?select=v&k=eq.scales_v1')).then(function (r) {
+      var row = r && r[0];
+      if (row && row.v) { try { CFG = JSON.parse(row.v) || CFG; } catch (e) {} }
+      READY = true; paint();
+    }).catch(function () { READY = true; paint(); });
+  }
+
+  function save(next) {
+    var A = api(); if (!A) return Promise.reject('no api');
+    var v = JSON.stringify(next);
+    return Promise.resolve(A('/rest/v1/app_flags?k=eq.scales_v1', { method: 'PATCH', body: { v: v }, prefer: 'return=representation' }))
+      .then(function (r) {
+        if (r && r.length) return true;
+        return A('/rest/v1/app_flags', { method: 'POST', body: { k: 'scales_v1', v: v }, prefer: 'return=representation' }).then(function () { return true; });
+      })
+      .then(function () { CFG = next; return true; });
+  }
+
+  /* ---------- تحليل باركود الميزان ---------- */
+  function parse(code) {
+    code = String(code || '').replace(/\s/g, '');
+    if (!code) return null;
+    var list = (CFG.scales || []);
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i]; if (!s || !s.prefix) continue;
+      if (code.indexOf(s.prefix) !== 0) continue;
+      var rest = code.slice(String(s.prefix).length);
+      var cl = Number(s.codeLen || 0), wl = Number(s.weightLen || 0), dec = Number(s.dec || 3);
+      if (cl <= 0 || wl <= 0) return { error: 'إعداد الميزان «' + (s.name || s.prefix) + '» ناقص (عدد أرقام كود الصنف أو الوزن).' };
+      if (rest.length !== cl + wl) return { error: 'طول الباركود مش مطابق لإعداد ميزان «' + (s.name || s.prefix) + '» (متوقع ' + (cl + wl) + ' رقم بعد البادئة، لقيت ' + rest.length + ').' };
+      var itemCode = rest.slice(0, cl), wRaw = rest.slice(cl);
+      if (!/^\d+$/.test(rest)) return { error: 'الباركود فيه حروف مش أرقام — مش باركود ميزان.' };
+      var w = Number(wRaw) / Math.pow(10, dec);
+      if (!isFinite(w) || w <= 0) return { error: 'الوزن في الباركود مش صحيح.' };
+      return { scale: s, itemCode: itemCode, weight: w, unit: s.unit || 'كجم' };
+    }
+    return null;
+  }
+  window.__MKSCALE_PARSE = parse;
+
+  /* ---------- البحث عن الصنف بكود الميزان ---------- */
+  function findProduct(code) {
+    var A = api(); if (!A) return Promise.resolve(null);
+    var q = '/rest/v1/products?select=id,name,barcode&or=(barcode.eq.' + encodeURIComponent(code) + ',code.eq.' + encodeURIComponent(code) + ')&limit=1';
+    return Promise.resolve(A(q)).then(function (r) { return (r && r[0]) || null; }).catch(function () { return null; });
+  }
+
+  /* ---------- إضافة سطر بالوزن ---------- */
+  function waitFor(fn, ms, tries) {
+    ms = ms || 120; tries = tries || 60;
+    return new Promise(function (res) {
+      var n = 0;
+      (function loop() {
+        var v = null; try { v = fn(); } catch (e) {}
+        if (v) return res(v);
+        if (++n > tries) return res(null);
+        setTimeout(loop, ms);
+      })();
+    });
+  }
+
+  function addWeightLine(weight) {
+    return waitFor(function () { return document.querySelector('[data-puqwrap^="pos:"]'); }, 150, 60)
+      .then(function (wrap) {
+        if (!wrap) return { err: 'الصنف مفتحش في الفاتورة' };
+        var pid = String(wrap.getAttribute('data-puqwrap')).split(':')[1];
+        var box = document.querySelector('[data-puq="pos:' + pid + ':p"]') || document.querySelector('[data-puq="pos:' + pid + ':c"]') || wrap.querySelector('input');
+        if (!box) return { err: 'خانة الكمية مش موجودة' };
+        box.focus(); box.value = String(weight);
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+        return waitFor(function () { return document.querySelector('[data-a="posadd"]'); }, 150, 40).then(function (btn) {
+          if (!btn) return { err: 'زرار الإضافة مش موجود' };
+          btn.click();
+          return { ok: true, pid: pid, q: weight };
+        });
+      });
+  }
+
+  function scanScale(code, parsed) {
+    var A = api();
+    var input = document.getElementById('pos_scan');
+    findProduct(parsed.itemCode).then(function (p) {
+      if (!p) { toast('باركود الميزان مقروء (' + parsed.itemCode + ' • ' + parsed.weight + ' ' + parsed.unit + ') لكن مفيش صنف بكود ' + parsed.itemCode + '.'); return; }
+      if (input) {
+        input.value = p.barcode || parsed.itemCode;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+      }
+      addWeightLine(parsed.weight).then(function (r) {
+        if (r && r.ok) toast('⚖️ ' + p.name + ' — ' + parsed.weight + ' ' + parsed.unit);
+        else toast('اتقرأ الوزن لكن ' + ((r && r.err) || 'الإضافة فشلت'));
+      });
+    });
+  }
+
+  /* ---------- اعتراض Enter في خانة الفاتورة ---------- */
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Enter') return;
+    var t = ev.target;
+    if (!t || t.id !== 'pos_scan') return;
+    var code = String(t.value || '').trim();
+    if (!code) return;
+    var parsed = parse(code);
+    if (!parsed) return;
+    ev.preventDefault(); ev.stopPropagation();
+    if (parsed.error) { toast(parsed.error); return; }
+    scanScale(code, parsed);
+  }, true);
+
+  /* ---------- زرار وشاشة الإعداد ---------- */
+  var OPEN = false;
+  function host() { return document.getElementById('mkscale_host'); }
+  function paint() {
+    var r = role();
+    if (r !== 'admin' && r !== 'owner' && r !== 'manager') return;
+    var h = host();
+    if (!h) {
+      h = document.createElement('div'); h.id = 'mkscale_host';
+      h.style.cssText = 'position:fixed;bottom:120px;left:10px;z-index:9001';
+      document.body.appendChild(h);
+      var b = document.createElement('button');
+      b.id = 'mkscale_btn';
+      b.textContent = '⚖️ الميزان';
+      b.style.cssText = 'background:#0a0c26;color:#fff;border:0;border-radius:22px;padding:9px 14px;font-size:13px;box-shadow:0 3px 10px rgba(0,0,0,.25)';
+      b.onclick = function () { OPEN = !OPEN; draw(); };
+      h.appendChild(b);
+    }
+    if (OPEN) draw(); else { var p = document.getElementById('mkscale_panel'); if (p) p.remove(); }
+  }
+
+  function draw() {
+    var old = document.getElementById('mkscale_panel'); if (old) old.remove();
+    var d = document.createElement('div');
+    d.id = 'mkscale_panel';
+    d.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9990;overflow:auto;padding:14px';
+    var rows = (CFG.scales || []).map(function (s, i) {
+      return '<div class="box" style="margin-bottom:8px" data-si="' + i + '">' +
+        '<div style="font-weight:700;margin-bottom:6px">ميزان ' + (i + 1) + '</div>' +
+        '<label class="lbl">الاسم</label><input data-f="name" value="' + esc(s.name || '') + '" style="width:100%">' +
+        '<label class="lbl">بادئة الباركود</label><input data-f="prefix" value="' + esc(s.prefix || '') + '" style="width:100%">' +
+        '<div style="display:flex;gap:6px;margin-top:6px">' +
+        '<div style="flex:1"><label class="lbl">أرقام كود الصنف</label><input data-f="codeLen" type="number" value="' + (s.codeLen || 5) + '"></div>' +
+        '<div style="flex:1"><label class="lbl">أرقام الوزن</label><input data-f="weightLen" type="number" value="' + (s.weightLen || 5) + '"></div>' +
+        '<div style="flex:1"><label class="lbl">العشريات</label><input data-f="dec" type="number" value="' + (s.dec == null ? 3 : s.dec) + '"></div>' +
+        '</div>' +
+        '<label class="lbl">وحدة الوزن</label><input data-f="unit" value="' + esc(s.unit || 'كجم') + '" style="width:100%">' +
+        '<button class="btn ghost" data-del="' + i + '" style="margin-top:8px;color:#b00">حذف الميزان</button>' +
+        '</div>';
+    }).join('');
+    d.innerHTML = '<div style="background:#fff;border-radius:14px;padding:14px;max-width:560px;margin:20px auto">' +
+      '<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">⚖️ إعدادات الميزان</b>' +
+      '<button id="mkscale_x" style="border:0;background:#eee;border-radius:10px;padding:6px 10px">✕</button></div>' +
+      '<label style="display:flex;gap:8px;align-items:center;margin:12px 0"><input type="checkbox" id="mkscale_on" ' + (CFG.enabled ? 'checked' : '') + '> <span>تشغيل قراءة باركود الميزان في الفاتورة</span></label>' +
+      '<div class="mut" style="font-size:12px;margin-bottom:10px">الباركود = البادئة + كود الصنف + الوزن. مثال: بادئة 20، كود 5 أرقام، وزن 5 أرقام، عشريات 3 → 20 + 12345 + 01500 = 2.015 كجم للصنف 12345.</div>' +
+      rows +
+      '<button class="btn" id="mkscale_add">+ إضافة ميزان</button>' +
+      '<div style="display:flex;gap:8px;margin-top:10px"><button class="btn" id="mkscale_save">حفظ</button><button class="btn ghost" id="mkscale_close">إغلاق</button></div>' +
+      '<div id="mkscale_msg" class="mut" style="margin-top:8px;font-size:12px"></div>' +
+      '</div>';
+    document.body.appendChild(d);
+    function esc(x) { return String(x == null ? '' : x).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+    d.querySelector('#mkscale_x').onclick = d.querySelector('#mkscale_close').onclick = function () { OPEN = false; d.remove(); };
+    d.querySelector('#mkscale_add').onclick = function () {
+      collect(d);
+      CFG.scales.push({ name: 'ميزان ' + (CFG.scales.length + 1), prefix: '20', codeLen: 5, weightLen: 5, dec: 3, unit: 'كجم' });
+      draw();
+    };
+    Array.prototype.forEach.call(d.querySelectorAll('[data-del]'), function (b) {
+      b.onclick = function () { collect(d); CFG.scales.splice(Number(b.getAttribute('data-del')), 1); draw(); };
+    });
+    d.querySelector('#mkscale_save').onclick = function () {
+      collect(d);
+      var msg = d.querySelector('#mkscale_msg');
+      msg.textContent = 'جاري الحفظ…';
+      save(CFG).then(function () { msg.textContent = 'تم الحفظ ✓'; paint(); })
+        .catch(function (e) { msg.textContent = 'الحفظ فشل: ' + String((e && e.message) || e); });
+    };
+  }
+
+  function collect(root) {
+    CFG.enabled = !!root.querySelector('#mkscale_on').checked;
+    Array.prototype.forEach.call(root.querySelectorAll('[data-si]'), function (box) {
+      var i = Number(box.getAttribute('data-si')); var s = CFG.scales[i] || {};
+      Array.prototype.forEach.call(box.querySelectorAll('[data-f]'), function (inp) {
+        var f = inp.getAttribute('data-f');
+        s[f] = (f === 'codeLen' || f === 'weightLen' || f === 'dec') ? Number(inp.value) : inp.value;
+      });
+      CFG.scales[i] = s;
+    });
+  }
+
+  var obs = new MutationObserver(function () { if (READY) paint(); });
+  try { obs.observe(document.body, { childList: true, subtree: false }); } catch (e) {}
+  setInterval(function () { if (READY) paint(); }, 2500);
+  load();
+})();
+
+</script>
