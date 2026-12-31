@@ -404,6 +404,7 @@ function injectReport(){
   pg.parentNode.replaceChild(newPage,pg);
  }catch(e){}
 }
+setInterval(function(){try{injectExpChip()}catch(e){}},600);
 D.addEventListener('click',function(ev){
  var t=ev.target;if(!t||!t.getAttribute)return;
  var g=t.getAttribute('data-exrng');
