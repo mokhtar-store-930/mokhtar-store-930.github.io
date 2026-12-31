@@ -489,12 +489,12 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
   var st = D.createElement('style');
   st.id = 'invlines-css';
   st.textContent = [
-    '.mkwin .mkitems{padding:4px 6px 6px!important;min-height:34vh!important;overflow-y:auto!important}',
+    '.mkwin .mkitems{padding:4px 6px 6px!important;min-height:34vh!important;overflow-y:auto!important;overflow-x:hidden!important}',
     '.page.mkwin{overflow-y:auto!important}',
-    '.invl-row{border:1px solid #e6e9f7;border-radius:9px;padding:4px 6px;margin:2px 0;background:#fff}',
-    '.invl-l1{display:flex;align-items:center;gap:4px}',
+    '.invl-row{border:1px solid #e6e9f7;border-radius:9px;padding:4px 6px;margin:2px 0;background:#fff;box-sizing:border-box;width:100%;max-width:100%;overflow:hidden}',
+    '.invl-l1{display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;flex-wrap:nowrap}',
     '.invl-name{flex:1 1 auto;min-width:0;font-weight:700;font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.invl-l1 .seg{display:flex;gap:3px;margin:0}',
+    '.invl-l1 .seg{display:flex;gap:3px;margin:0;flex:0 1 auto;min-width:0;overflow:hidden}',
     '.invl-l1 .seg button{min-height:30px;padding:0 5px;font-size:11.5px;border-radius:8px}',
     '.invl-l1 input{width:38px;min-width:0;text-align:center;font-size:12.5px;padding:5px 1px;border-radius:8px;border:1px solid #dfe3f2;min-height:30px}',
     '.invl-l1 input[data-ch$=":price"]{width:56px}',
@@ -525,6 +525,15 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
     '@media (max-width:520px){',
     ' [data-invl-hd]{display:none!important}',
     ' .page.mkwin{display:flex!important;flex-direction:column!important;max-height:calc(100vh - 10px)!important}',
+    ' .invl-l1{gap:3px}',
+    ' .invl-l1 .seg button{min-height:30px;padding:0 4px;font-size:11px}',
+    ' .invl-l1 input{width:34px;font-size:12px;padding:4px 1px}',
+    ' .invl-l1 input[data-ch$=":price"]{width:48px}',
+    ' .invl-tot{min-width:36px;font-size:11px}',
+    ' .invl-del{padding:5px 4px;min-height:30px}',
+    ' .invl-name{font-size:12px}',
+    ' .box.mkentry{overflow:visible!important}',
+    ' .box.mkentry>.row{overflow:visible!important}',
     '}'
   ].join('\n');
   (D.head || D.documentElement).appendChild(st);
