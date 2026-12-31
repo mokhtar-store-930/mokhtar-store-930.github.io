@@ -500,7 +500,8 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
     '.invl-l1 input[data-ch$=":price"]{width:56px}',
     '.invl-tot{font-weight:800;font-size:12px;white-space:nowrap;min-width:44px;text-align:left}',
     '.invl-del{border:0;border-radius:8px;background:#fde1df;color:#a12622;font-weight:700;padding:5px 5px;font-size:12px;min-height:30px;line-height:1}',
-    '.invl-l2{display:flex;align-items:center;gap:4px;margin-top:2px}',
+    '.invl-l2{display:flex;align-items:center;gap:4px;margin-top:2px;min-width:0}',
+    '.invl-cal{flex:0 0 auto;border:0;background:#eceef8;border-radius:7px;min-height:24px;padding:0 6px;font-size:11px}',
     '.invl-l2 input{width:56px;text-align:center;font-size:11px;padding:2px;border-radius:7px;border:1px solid #e6e9f7;min-height:24px;color:#555;background:#fbfbfe}',
     /* ---- header compaction: title tight, buttons beside it, controls in two tight rows ---- */
     '.page.mkwin .mkwinhead{height:auto!important;min-height:0!important;padding:2px 8px!important;margin:0!important;border-bottom:1px solid #e6e9f7!important;align-items:center!important}',
@@ -564,6 +565,7 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
     if (kind === 'nb') {
       h += '<div class="invl-l2">' +
         '<input data-ex="' + i + '" value="' + esc(fmtExp(l.exp)) + '" placeholder="شهر/سنة" inputmode="numeric" dir="ltr">' +
+        '<button type="button" class="invl-cal" data-exp-pick="' + i + '">📅</button>' +
         '<input inputmode="decimal" data-ch="nb:' + i + ':sp" value="' + (l.sp == null ? '' : l.sp) + '" placeholder="سعر البيع">' +
         '</div>';
     }
@@ -659,6 +661,19 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
   function wireKeys() {
     if (wireKeys.done) return;
     wireKeys.done = true;
+    /* Enter in a quantity field must not submit the form and record straight away:
+       block the implicit submit so the caret can reach the price field first. */
+    W.addEventListener('submit', function (e) {
+      try {
+        var t = e.target;
+        if (!t || !t.closest || !t.closest('.page.mkwin')) return;
+        if (D.querySelector('[data-puqwrap^="bp:"]') && D.activeElement && D.activeElement.closest && D.activeElement.closest('[data-puqwrap^="bp:"]')) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          var pr = D.querySelector('#bp_price62');
+          if (pr) { pr.focus(); try { pr.select(); } catch (x) {} }
+        }
+      } catch (x) {}
+    }, true);
     W.addEventListener('keydown', function (e) {
       try {
         if (e.key !== 'Enter') return;
@@ -680,6 +695,43 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
     }, true);
   }
 
+  /* the add-item panel: keep every control inside the viewport and the add row visible */
+  function fixPanel() {
+    try {
+      var u = D.querySelector('#bp_unit62');
+      if (!u) return;
+      var panel = u.closest('.box') || u.parentNode;
+      imp(panel, 'width', '100%'); imp(panel, 'max-width', '100%');
+      imp(panel, 'box-sizing', 'border-box'); imp(panel, 'overflow', 'visible'); imp(panel, 'height', 'auto');
+      imp(panel, 'max-height', 'none');
+      [].slice.call(panel.querySelectorAll('.row')).forEach(function (r) {
+        imp(r, 'flex-wrap', 'wrap'); imp(r, 'gap', '6px'); imp(r, 'min-width', '0');
+      });
+      [].slice.call(panel.querySelectorAll('.sp')).forEach(function (sp) {
+        imp(sp, 'flex', '1 1 46%'); imp(sp, 'min-width', '0'); imp(sp, 'max-width', '100%');
+      });
+      [].slice.call(panel.querySelectorAll('input,select,button')).forEach(function (el) {
+        imp(el, 'max-width', '100%'); imp(el, 'box-sizing', 'border-box');
+      });
+      imp(u, 'border', '0'); imp(u, 'display', 'flex'); imp(u, 'flex-wrap', 'wrap'); imp(u, 'gap', '6px');
+      var vw = W.innerWidth;
+      [].slice.call(panel.querySelectorAll('*')).forEach(function (el) {
+        var b = el.getBoundingClientRect();
+        if (b.width && (b.left < 0 || b.right > vw)) {
+          imp(el, 'max-width', '100%'); imp(el, 'min-width', '0'); imp(el, 'flex-wrap', 'wrap');
+        }
+      });
+      var n = panel.parentNode;
+      while (n && n !== D.body) {
+        var cs = getComputedStyle(n);
+        if (cs.overflowY === 'hidden' || cs.overflowY === 'auto' || cs.overflowX === 'hidden') {
+          imp(n, 'overflow', 'visible'); imp(n, 'max-height', 'none');
+        }
+        n = n.parentNode;
+      }
+    } catch (e) {}
+  }
+
   function ensure() {
     try {
       var win = D.querySelector('.page.mkwin');
@@ -688,16 +740,30 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
       var nbN = (nb && nb.items && nb.items.length) || 0, nvN = (nv && nv.items && nv.items.length) || 0;
       var kind = nbN && !nvN ? 'nb' : nvN && !nbN ? 'nv'
         : (win.querySelector('#b_sup') || /مشتريات|شراء/.test(win.textContent || '')) ? 'nb' : 'nv';
-      compactHeader(win);
-      fixPanel();
-      wireKeys();
+      try { hookRender(); } catch (e) {}
+      try { compactHeader(win); } catch (e) {}
+      try { fixPanel(); } catch (e) {}
+      try { wireKeys(); } catch (e) {}
       var bag = kind === 'nb' ? nb : nv;
       if (!bag || !bag.items || !bag.items.length) return;
       /* when the app draws its own line rows (desktop), they win: never two rows for one item */
-      var appOwn = 0;
+      var appOwn = 0, phone = win.getBoundingClientRect().width <= 520;
       var anyIn = win.querySelectorAll('input[data-ch]');
       for (var ai = 0; ai < anyIn.length; ai++) {
-        if (!anyIn[ai].closest('[data-invl]') && anyIn[ai].getBoundingClientRect().height > 0) { appOwn++; }
+        var el = anyIn[ai];
+        if (el.closest('[data-invl]') || el.getBoundingClientRect().height <= 0) continue;
+        appOwn++;
+        if (phone) {
+          /* one row only on a phone: the app's own wide row steps aside */
+          var holder = el.closest('.row') || el.parentNode;
+          for (var up = 0; up < 4 && holder && holder !== win; up++) {
+            if (holder.querySelectorAll('input[data-ch]').length > 0 && !holder.querySelector('[data-invl]')) {
+              imp(holder, 'display', 'none');
+              break;
+            }
+            holder = holder.parentNode;
+          }
+        }
       }
       var mineNow = win.querySelectorAll('[data-invl]').length;
       if (appOwn && win.getBoundingClientRect().width > 520) { if (mineNow) { [].slice.call(win.querySelectorAll('[data-invl]')).forEach(function (x) { x.remove(); }); } return; }
@@ -729,6 +795,21 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
         host.innerHTML = want;
         host.setAttribute('data-invl-sig', want);
       }
+    } catch (e) {}
+  }
+
+  /* the app re-renders the window on its own schedule and drops the list container;
+     draw our rows right after every render so the list is never blank */
+  function hookRender() {
+    try {
+      if (hookRender.done || typeof W.render !== 'function') return;
+      hookRender.done = true;
+      var R = W.render;
+      W.render = function () {
+        var out = R.apply(this, arguments);
+        try { ensure(); } catch (e) {}
+        return out;
+      };
     } catch (e) {}
   }
 
