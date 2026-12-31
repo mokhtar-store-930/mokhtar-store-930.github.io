@@ -17891,7 +17891,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
   /* ---------- البحث عن الصنف بكود الميزان ---------- */
   function findProduct(code) {
     var A = api(); if (!A) return Promise.resolve(null);
-    var q = '/rest/v1/products?select=id,name,barcode&or=(barcode.eq.' + encodeURIComponent(code) + ',code.eq.' + encodeURIComponent(code) + ')&limit=1';
+    var q = '/rest/v1/products?select=id,name,barcode&barcode=eq.' + encodeURIComponent(code) + '&limit=1';
     return Promise.resolve(A(q)).then(function (r) { return (r && r[0]) || null; }).catch(function () { return null; });
   }
 
