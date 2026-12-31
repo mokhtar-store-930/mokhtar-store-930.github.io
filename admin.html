@@ -10792,7 +10792,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
 /* v117: المزيد في قايمة الفواتير + فحص تحديث أسرع */
 (function(){
   if(window.__MK117)return; window.__MK117=1;
-  window.__MKBUILD='b125-20261231-1838';
+  window.__MKBUILD='b126-20261231-1845';
   if(window.__SPLIM==null)window.__SPLIM=50;
 
   function isSalesList(){
@@ -10928,7 +10928,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
   window.fetch=function(u,o){
    try{
     var s=String(u),m=String((o&&o.method)||'GET').toUpperCase(),isRead=hit(s);
-    if(m!=='GET'&&!isRead&&s.indexOf('/rest/v1/')>=0)dirty=true;
+    if(m!=='GET'&&!isRead&&s.indexOf('/rest/v1/')>=0&&!/\/rest\/v1\/rpc\/(admin_exists|catalog_staff80|report80|shift56_search|dunning_config|admin_list_warehouses|admin_rep_custody)\b/.test(s))dirty=true;
     if(isRead){
      if(dirty){
       var p2=of.apply(window,arguments);
