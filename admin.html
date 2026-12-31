@@ -10841,7 +10841,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
 /* v117: المزيد في قايمة الفواتير + فحص تحديث أسرع */
 (function(){
   if(window.__MK117)return; window.__MK117=1;
-  window.__MKBUILD='b129-20261231-2111';
+  window.__MKBUILD='b130-20261231-2121';
   if(window.__SPLIM==null)window.__SPLIM=50;
 
   function isSalesList(){
@@ -11166,8 +11166,8 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
  try{
   if(window.__SPD3)return;window.__SPD3=1;
   var of=window.fetch;if(typeof of!=='function')return;
-  var C={},TTL=20000,SOFT=3000;
-  var READRPC=/\/rest\/v1\/rpc\/(admin_exists|catalog_staff80|report80|shift56_search|dunning_config|admin_list_warehouses|admin_rep_custody|invoice_totals80|treasury_ledger|budget_period|admin_users_list|admin_list_invites|product_stock)/;
+  var C={},TTL=45000,SOFT=3000;
+  var READRPC=/\/rest\/v1\/rpc\/(admin_exists|catalog_staff80|report80|shift56_search|dunning_config|admin_list_warehouses|admin_rep_custody|invoice_totals80|treasury_ledger|budget_period|admin_users_list|admin_list_invites|product_stock|treasury_methods)/;
   function isRead(s,m){if(m==='GET')return s.indexOf('/rest/v1/')>=0;return READRPC.test(s)}
   function isWrite(s,m){return m!=='GET'&&s.indexOf('/rest/v1/')>=0&&!READRPC.test(s)}
   function key(s,o){var b='';try{b=(o&&o.body)?String(o.body):''}catch(e){}return s+'|'+b}
