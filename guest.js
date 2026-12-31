@@ -476,15 +476,10 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
 setInterval(function(){try{compactWin()}catch(e){}},800);
 })();
 
-
-/* ================= Orvix 1 — phone invoice lines (inv-line) =================
-   The invoice window can end up with no line rows at all on a phone: the item
-   is in the invoice (the total and the count move) but nothing is drawn.
-   This keeps the rows on screen for both invoices, with one layout:
-   name | unit buttons | quantity | price | total | (purchases: expiry, sale price)
-   Sales stay five columns. Everything here uses the app's own handlers
-   (data-ch kind:i:field, data-a xu/xrm, data-ex), so editing and saving behave
-   exactly like the rows the app draws itself.
+/* ================= Orvix 1 — phone invoice lines (dense) =================
+   One tight line per item: name, unit buttons, quantity, price, total.
+   Purchases add a thin second line: expiry and sale price, no labels.
+   Sales stay five columns. Uses the app's own handlers (data-ch, xu, xrm, data-ex).
    ========================================================================= */
 (function () {
   if (window.__INVLINES) return;
@@ -494,34 +489,28 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
   var st = D.createElement('style');
   st.id = 'invlines-css';
   st.textContent = [
-    '.mkwin .mkitems{padding:4px 8px 8px!important;min-height:30vh!important;overflow-y:auto!important}',
+    '.mkwin .mkitems{padding:4px 6px 6px!important;min-height:34vh!important;overflow-y:auto!important}',
     '.page.mkwin{overflow-y:auto!important}',
-    '.invl-row{border:1px solid #e6e9f7;border-radius:14px;padding:10px;margin:8px 0;background:#fff}',
-    '.invl-top{display:flex;align-items:center;gap:8px}',
-    '.invl-name{flex:1;min-width:0;font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.invl-del{border:0;border-radius:10px;background:#fde1df;color:#a12622;font:inherit;font-weight:700;padding:6px 10px}',
-    '.invl-cols{display:flex;align-items:center;gap:6px;margin-top:8px;flex-wrap:wrap}',
-    '.invl-cols .seg{display:flex;gap:4px;margin:0}',
-    '.invl-cols input{width:64px;text-align:center;font-size:15px;padding:9px 4px;border-radius:10px;border:1.5px solid #dfe3f2}',
-    '.invl-cols input.invl-sp{width:74px}',
-    '.invl-tot{font-weight:800;font-size:13px;white-space:nowrap;margin-inline-start:auto}',
-    '.invl-lab{font-size:10.5px;color:#666c8c;display:block;text-align:center;margin-bottom:2px}',
+    '.invl-row{border:1px solid #e6e9f7;border-radius:10px;padding:5px 7px;margin:3px 0;background:#fff}',
+    '.invl-l1{display:flex;align-items:center;gap:4px}',
+    '.invl-name{flex:1 1 auto;min-width:0;font-weight:700;font-size:13px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '.invl-l1 .seg{display:flex;gap:3px;margin:0}',
+    '.invl-l1 .seg button{min-height:32px;padding:0 7px;font-size:12px;border-radius:8px}',
+    '.invl-l1 input{width:46px;min-width:0;text-align:center;font-size:13px;padding:5px 2px;border-radius:8px;border:1px solid #dfe3f2;min-height:32px}',
+    '.invl-tot{font-weight:800;font-size:12px;white-space:nowrap;min-width:40px;text-align:left}',
+    '.invl-del{border:0;border-radius:8px;background:#fde1df;color:#a12622;font-weight:700;padding:6px 7px;font-size:12px;min-height:32px;line-height:1}',
+    '.invl-l2{display:flex;align-items:center;gap:4px;margin-top:3px}',
+    '.invl-l2 input{width:56px;text-align:center;font-size:11px;padding:3px 2px;border-radius:7px;border:1px solid #e6e9f7;min-height:26px;color:#555;background:#fbfbfe}',
     '@media (max-width:520px){',
     ' [data-invl-hd]{display:none!important}',
     ' .page.mkwin{display:flex!important;flex-direction:column!important;max-height:calc(100vh - 10px)!important}',
-    ' .invl-row{padding:8px;margin:6px 0}',
-    ' .invl-top{margin-bottom:2px}',
-    ' .invl-cols{margin-top:4px;gap:4px}',
-    ' .invl-cols input{width:58px;min-height:42px}',
-    ' .invl-cols button{min-height:42px;padding:0 12px}',
-    ' .invl-del{min-height:40px}',
     '}'
   ].join('\n');
   (D.head || D.documentElement).appendChild(st);
 
   function esc(x) { try { return W.esc ? W.esc(x) : String(x == null ? '' : x); } catch (e) { return String(x == null ? '' : x); } }
   function num(x) { try { return W.n ? W.n(x) : String(x); } catch (e) { return String(x); } }
-  function X() { return W.X || (W.__MK && W.__MK.X) || {}; }
+  function X() { return W.X || {}; }
   function fmtExp(v) {
     try { if (W.fmtExp) return W.fmtExp(v); } catch (e) {}
     if (!v) return '';
@@ -534,18 +523,21 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
     try { chips = (typeof W.unitsChips95 === 'function') ? W.unitsChips95(l, kind, i) : ''; } catch (e) {}
     var total = (Number(l.q) || 0) * (Number(l.price) || 0);
     var h = '<div class="invl-row" data-invl="1" data-i="' + i + '">' +
-      '<div class="invl-top"><b class="invl-name">' + esc(l.name) + '</b>' +
-      '<button type="button" class="invl-del" data-a="xrm" data-k="' + kind + '" data-i="' + i + '">حذف</button></div>' +
-      '<div class="invl-cols">' +
+      '<div class="invl-l1">' +
+      '<b class="invl-name">' + esc(l.name) + '</b>' +
       '<div class="seg">' + chips + '</div>' +
-      '<div><span class="invl-lab">الكمية</span><input inputmode="numeric" data-ch="' + kind + ':' + i + ':q" value="' + (l.q == null ? '' : l.q) + '"></div>' +
-      '<div><span class="invl-lab">السعر</span><input inputmode="decimal" data-ch="' + kind + ':' + i + ':price" value="' + (l.price == null ? '' : l.price) + '"></div>' +
-      '<b class="invl-tot">' + num(total) + ' ج</b>';
+      '<input inputmode="numeric" data-ch="' + kind + ':' + i + ':q" value="' + (l.q == null ? '' : l.q) + '">' +
+      '<input inputmode="decimal" data-ch="' + kind + ':' + i + ':price" value="' + (l.price == null ? '' : l.price) + '">' +
+      '<b class="invl-tot">' + num(total) + '</b>' +
+      '<button type="button" class="invl-del" data-a="xrm" data-k="' + kind + '" data-i="' + i + '">✕</button>' +
+      '</div>';
     if (kind === 'nb') {
-      h += '<div><span class="invl-lab">الصلاحية</span><input data-ex="' + i + '" value="' + esc(fmtExp(l.exp)) + '" placeholder="شهر/سنة" inputmode="numeric" dir="ltr" style="width:74px;text-align:center"></div>' +
-           '<div><span class="invl-lab">سعر البيع</span><input class="invl-sp" inputmode="decimal" data-ch="nb:' + i + ':sp" value="' + (l.sp == null ? '' : l.sp) + '"></div>';
+      h += '<div class="invl-l2">' +
+        '<input data-ex="' + i + '" value="' + esc(fmtExp(l.exp)) + '" placeholder="شهر/سنة" inputmode="numeric" dir="ltr">' +
+        '<input inputmode="decimal" data-ch="nb:' + i + ':sp" value="' + (l.sp == null ? '' : l.sp) + '" placeholder="سعر البيع">' +
+        '</div>';
     }
-    return h + '</div></div>';
+    return h + '</div>';
   }
 
   function ensure() {
@@ -558,7 +550,6 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
         : (win.querySelector('#b_sup') || /مشتريات|شراء/.test(win.textContent || '')) ? 'nb' : 'nv';
       var bag = kind === 'nb' ? nb : nv;
       if (!bag || !bag.items || !bag.items.length) return;
-      /* the app drew its own rows: leave them alone */
       if (win.querySelector('[data-ch="' + kind + ':0:q"]') && !win.querySelector('[data-invl]')) return;
       var host = win.querySelector('.mkitems');
       if (!host) {
@@ -568,12 +559,10 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
         if (before && before.parentNode) before.parentNode.insertBefore(host, before);
         else win.appendChild(host);
       }
-      /* the app pins the list area to nothing on a phone; give it room to show the lines */
       try {
-        host.style.setProperty('min-height', '30vh', 'important');
+        host.style.setProperty('min-height', '34vh', 'important');
         host.style.setProperty('overflow-y', 'auto', 'important');
       } catch (e) {}
-      /* the app's own column header does not line up with the cards on a phone */
       try {
         var par = host.parentNode;
         [].slice.call(par.children).forEach(function (el) {
