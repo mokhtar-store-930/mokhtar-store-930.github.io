@@ -1,7 +1,6 @@
-/* Role-specific registration and cache. The page shell is served from the device at once and
-   refreshed in the background, so the first screen paints without waiting for the network.
-   The shared Orvix device cache is injected into the page. */
-const ROLE='cashier',V='v410',CACHE='mk-role-'+ROLE+'-'+V;
+/* Role-specific registration and cache. Network first for the page so updates arrive at once;
+   the shared Orvix device cache is injected into the page and kept in this role's cache. */
+const ROLE='cashier',V='v412',CACHE='mk-role-'+ROLE+'-'+V;
 const HOME=new URL('./',self.location.href).href;
 const OFFJS='/orvix-cache.js';
 const TAG='<script src="/orvix-cache.js" defer></script>';
@@ -15,7 +14,7 @@ function inject(res){
     });
   }catch(e){return Promise.resolve(res)}
 }
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll([HOME,HOME+'manifest.json',OFFJS])).catch(()=>{}))});
+self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll([HOME,HOME+'manifest.json',OFFJS]).catch(()=>{})))});
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('mk-role-'+ROLE+'-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});
 self.addEventListener('fetch',e=>{
@@ -27,13 +26,9 @@ self.addEventListener('fetch',e=>{
     return;
   }
   if(e.request.mode==='navigate'&&u.href.startsWith(HOME)){
-    e.respondWith(caches.match(HOME).then(function(m){
-      const net=fetch(new Request(e.request,{cache:'no-cache'})).then(r=>{
-        if(!r.ok)return r;
-        return inject(r).then(fin=>{caches.open(CACHE).then(c=>c.put(HOME,fin.clone())).catch(()=>{});return fin});
-      }).catch(()=>null);
-      if(m)return m;
-      return net.then(r=>r||new Response('Offline',{status:503}));
-    }));
+    e.respondWith(fetch(new Request(e.request,{cache:'no-cache'})).then(r=>{
+      if(!r.ok)return r;
+      return inject(r).then(fin=>{caches.open(CACHE).then(c=>c.put(HOME,fin.clone())).catch(()=>{});return fin});
+    }).catch(()=>caches.match(HOME).then(r=>r||new Response('Offline',{status:503}))));
   }
 });
