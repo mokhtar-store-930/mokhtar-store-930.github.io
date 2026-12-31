@@ -1408,6 +1408,7 @@
       var meta = win.querySelector('.mkmeta');
       var skeleton = '<div class="mkcust"></div>' +
         '<div class="mkwh"></div>' +
+        '<div class="mktot"><small>الإجمالي</small><b>0 ج</b></div>' +
         '<div class="mklv"></div>' +
         '<div class="mkdt"><span style="font-size:15px">📅</span><span class="mkdtv"></span><input type="datetime-local" id="mkdate"></div>' +
         '<div class="mkpay"></div>';
@@ -1415,7 +1416,7 @@
         meta = document.createElement('div');
         meta.className = 'mkmeta';
         meta.innerHTML = skeleton;
-      } else if (!meta.querySelector('.mkcust') || meta.querySelector('.mkside')) {
+      } else if (!meta.querySelector('.mktot') || meta.querySelector('.mkside')) {
         meta.innerHTML = skeleton;
       }
       if (meta.parentNode !== win) {
@@ -1493,7 +1494,7 @@
       else if (!bar && head.nextElementSibling !== sb) win.insertBefore(sb, head.nextSibling);
 
       if (scanBox) {
-        scanBox.classList.add('mkentry', 'mkopen'); try { scanBox.classList.remove('box'); } catch (e) {}
+        scanBox.classList.add('mkentry', 'mkopen');
         if (scanBox.__mkph !== 1) {
           scanBox.__mkph = 1;
           var si = scanBox.querySelector('input');
