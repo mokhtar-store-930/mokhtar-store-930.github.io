@@ -612,6 +612,11 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
             var dtIn = meta.querySelector('#mkdate');
             var raw = dtIn && dtIn.value ? String(dtIn.value) : '';
             var mm = raw.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+            if (!mm) {
+              var tm = (dtv.textContent || '').match(/(\d{1,2})\s+(\S+)\s+(\d{4})\s*[•\u2022]?\s*(\d{2}):(\d{2})/);
+              var MN = { 'يناير': '01', 'فبراير': '02', 'مارس': '03', 'أبريل': '04', 'ابريل': '04', 'مايو': '05', 'يونيو': '06', 'يوليو': '07', 'أغسطس': '08', 'اغسطس': '08', 'سبتمبر': '09', 'أكتوبر': '10', 'اكتوبر': '10', 'نوفمبر': '11', 'ديسمبر': '12' };
+              if (tm && MN[tm[2]]) mm = [0, tm[3], MN[tm[2]], tm[1], tm[4], tm[5]];
+            }
             if (mm) {
               var short = mm[3] + '/' + mm[2] + ' ' + mm[4] + ':' + mm[5];
               if ((dtv.textContent || '').trim() !== short) dtv.textContent = short;
