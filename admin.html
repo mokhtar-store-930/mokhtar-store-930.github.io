@@ -15358,47 +15358,7 @@ A_().ps_lbl=function(){
       html+='<div class="l"><div class="n">'+escPS(name)+'</div><div class="u">'+u+' • '+escPS(String(pr||''))+' ج</div>'+
             '<div class="bc">*'+escPS(r.barcode)+'*</div><div class="num">'+escPS(r.barcode)+'</div></div>';
     });
-    html+='<script>setTimeout(function(){print()},400)<\/script>
-<script id="mk117">
-/* v117: المزيد في قايمة الفواتير + فحص تحديث أسرع */
-(function(){
-  if(window.__MK117)return; window.__MK117=1;
-  window.__MKBUILD='b117-20261231';
-  if(window.__SPLIM==null)window.__SPLIM=50;
-
-  function isSalesList(){
-    var h=document.querySelector('.page h2');
-    return h && (h.textContent||'').indexOf('فواتير البيع')>=0;
-  }
-  function moreBtn(){
-    try{
-      if(!isSalesList())return;
-      var page=document.querySelector('.page'); if(!page)return;
-      if(document.getElementById('mkm'))return;
-      var rows=page.querySelectorAll('[data-a="xview"]');
-      if(rows.length < (window.__SPLIM||50)) return;
-      var b=document.createElement('button');
-      b.id='mkm'; b.type='button'; b.className='btn';
-      b.style.cssText='width:100%;margin:12px 0';
-      b.textContent='المزيد';
-      b.onclick=function(){ window.__SPLIM=(window.__SPLIM||50)+50; b.remove(); try{window.__MK.render()}catch(e){} };
-      page.appendChild(b);
-    }catch(e){}
-  }
-  setInterval(moreBtn,1500);
-
-  /* فحص تحديث الصفحة كل دقيقتين ومن غير ما يقفلها */
-  function chk(){
-    fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
-      var m=t.match(/window\.__MKBUILD='([^']+)'/);
-      if(m&&m[1]&&m[1]!==window.__MKBUILD){ location.reload(); }
-    }).catch(function(){});
-  }
-  setInterval(chk,120000);
-  document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(chk,1500); });
-})();
-</script>
-</body></html>';
+    html+='<script>setTimeout(function(){print()},400)<\/script></body></html>';
     w.document.write(html); w.document.close();
   }).catch(function(e){toastPS('مش قادر أجيب الباركود')});
 };
@@ -18116,4 +18076,44 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
   load();
 })();
 
+</script>
+
+<script id="mk117">
+/* v117: المزيد في قايمة الفواتير + فحص تحديث أسرع */
+(function(){
+  if(window.__MK117)return; window.__MK117=1;
+  window.__MKBUILD='b117-20261231';
+  if(window.__SPLIM==null)window.__SPLIM=50;
+
+  function isSalesList(){
+    var h=document.querySelector('.page h2');
+    return h && (h.textContent||'').indexOf('فواتير البيع')>=0;
+  }
+  function moreBtn(){
+    try{
+      if(!isSalesList())return;
+      var page=document.querySelector('.page'); if(!page)return;
+      if(document.getElementById('mkm'))return;
+      var rows=page.querySelectorAll('[data-a="xview"]');
+      if(rows.length < (window.__SPLIM||50)) return;
+      var b=document.createElement('button');
+      b.id='mkm'; b.type='button'; b.className='btn';
+      b.style.cssText='width:100%;margin:12px 0';
+      b.textContent='المزيد';
+      b.onclick=function(){ window.__SPLIM=(window.__SPLIM||50)+50; b.remove(); try{window.__MK.render()}catch(e){} };
+      page.appendChild(b);
+    }catch(e){}
+  }
+  setInterval(moreBtn,1500);
+
+  /* فحص تحديث الصفحة كل دقيقتين ومن غير ما يقفلها */
+  function chk(){
+    fetch(location.pathname+'?b='+Date.now(),{cache:'no-store'}).then(function(r){return r.text()}).then(function(t){
+      var m=t.match(/window\.__MKBUILD='([^']+)'/);
+      if(m&&m[1]&&m[1]!==window.__MKBUILD){ location.reload(); }
+    }).catch(function(){});
+  }
+  setInterval(chk,120000);
+  document.addEventListener('visibilitychange',function(){ if(!document.hidden) setTimeout(chk,1500); });
+})();
 </script>
