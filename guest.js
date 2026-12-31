@@ -653,28 +653,28 @@ setInterval(function(){try{compactWin()}catch(e){}},800);
 
 
   /* keyboard order in the add panel: unit -> quantity -> price -> record.
-     The app focuses #bp_qty62 on Enter, but that input is hidden and the real
-     quantity fields are the per-unit inputs, so move focus to the visible one. */
+     The app moves Enter from the unit strip to #bp_qty62, which is hidden, and it
+     records the line straight from the quantity field. Listen on window capture
+     (before the app's document handler) so the caret walks the real fields. */
   function wireKeys() {
     if (wireKeys.done) return;
     wireKeys.done = true;
-    D.addEventListener('keydown', function (e) {
+    W.addEventListener('keydown', function (e) {
       try {
         if (e.key !== 'Enter') return;
         var t = e.target;
         if (!t || !t.closest || !t.closest('.page.mkwin')) return;
         if (t.closest('#bp_unit62')) {
-          setTimeout(function () {
-            var q = D.querySelector('[data-puqwrap^="bp:"] input');
-            if (q) { q.focus(); try { q.select(); } catch (x) {} }
-          }, 0);
+          e.preventDefault(); e.stopImmediatePropagation();
+          var q = D.querySelector('[data-puqwrap^="bp:"] input');
+          if (q) { q.focus(); try { q.select(); } catch (x) {} }
           return;
         }
         if (t.closest('[data-puqwrap^="bp:"]')) {
-          setTimeout(function () {
-            var pr = D.querySelector('#bp_price62');
-            if (pr) { pr.focus(); try { pr.select(); } catch (x) {} }
-          }, 0);
+          e.preventDefault(); e.stopImmediatePropagation();
+          var pr = D.querySelector('#bp_price62');
+          if (pr) { pr.focus(); try { pr.select(); } catch (x) {} }
+          return;
         }
       } catch (x) {}
     }, true);
