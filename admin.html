@@ -10841,7 +10841,7 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
 /* v117: المزيد في قايمة الفواتير + فحص تحديث أسرع */
 (function(){
   if(window.__MK117)return; window.__MK117=1;
-  window.__MKBUILD='b126-20261231-1845';
+  window.__MKBUILD='b129-20261231-2111';
   if(window.__SPLIM==null)window.__SPLIM=50;
 
   function isSalesList(){
@@ -11156,5 +11156,50 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
   }
   try{new MutationObserver(function(){ensure();}).observe(document.body,{childList:true,subtree:true});}catch(e){}
   var n=0,t=setInterval(function(){ensure();if(++n>600)clearInterval(t);},700);
+})();
+</script>
+<script id="speed3">
+/* speed3: every screen used to re-download the whole dataset on entry (payments alone was requested
+   31 times in one minute of tapping). Reads are now reused for 20 seconds and dropped the moment
+   anything is saved, so what is on screen stays the same and only the repeated traffic goes away. */
+(function(){
+ try{
+  if(window.__SPD3)return;window.__SPD3=1;
+  var of=window.fetch;if(typeof of!=='function')return;
+  var C={},TTL=20000,SOFT=3000;
+  var READRPC=/\/rest\/v1\/rpc\/(admin_exists|catalog_staff80|report80|shift56_search|dunning_config|admin_list_warehouses|admin_rep_custody|invoice_totals80|treasury_ledger|budget_period|admin_users_list|admin_list_invites|product_stock)/;
+  function isRead(s,m){if(m==='GET')return s.indexOf('/rest/v1/')>=0;return READRPC.test(s)}
+  function isWrite(s,m){return m!=='GET'&&s.indexOf('/rest/v1/')>=0&&!READRPC.test(s)}
+  function key(s,o){var b='';try{b=(o&&o.body)?String(o.body):''}catch(e){}return s+'|'+b}
+  function mk(c){
+   var h={'Content-Type':'application/json'};
+   try{var j=JSON.parse(c);if(Object.prototype.toString.call(j)==='[object Array]'&&j.length)h['Content-Range']='0-'+(j.length-1)+'/'+j.length}catch(e){}
+   return new Response(c,{status:200,headers:h});
+  }
+  function bg(k,s,o){
+   if(C[k]&&C[k].busy)return;C[k]=C[k]||{};C[k].busy=1;
+   of.call(window,s,o).then(function(r){return r.ok?r.text():null}).then(function(t){
+    if(t!==null&&t!==undefined){var old=C[k]&&C[k].body;C[k]={t:Date.now(),body:t};}
+    else if(C[k])C[k].busy=0;
+   }).catch(function(){if(C[k])C[k].busy=0});
+  }
+  window.fetch=function(u,o){
+   try{
+    var s=String(u),m=String((o&&o.method)||'GET').toUpperCase();
+    if(isWrite(s,m)){C={};}
+    if(isRead(s,m)){
+     var k=key(s,o),e=C[k];
+     if(e&&e.body&&(Date.now()-e.t)<TTL){
+      if((Date.now()-e.t)>SOFT)bg(k,s,o);
+      return Promise.resolve(mk(e.body));
+     }
+     var p=of.apply(window,arguments);
+     p.then(function(r){if(!r||!r.ok)return;try{r.clone().text().then(function(t){if(t!==undefined&&t!==null)C[k]={t:Date.now(),body:t}}).catch(function(){})}catch(x){}}).catch(function(){});
+     return p;
+    }
+   }catch(e){}
+   return of.apply(window,arguments);
+  };
+ }catch(e){}
 })();
 </script>
