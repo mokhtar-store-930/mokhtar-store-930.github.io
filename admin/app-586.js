@@ -165,7 +165,7 @@ function __mkMount(root,h){
    }
   }
  }catch(e){ window.__mkMountErr2=String(e&&e.message||e); }
- try{ var _mkIt=document.querySelector('.mkitems')||document.querySelector('.app .mkitems'); __mkCards(_mkIt||document.querySelector('.page.mkwin')||document.querySelector('.mkwin')); }catch(e){} try{ window.__mkWh270&&window.__mkWh270(); }catch(e){}
+ try{ var _mkIt=document.querySelector('.mkitems')||document.querySelector('.app .mkitems'); __mkCards(_mkIt||document.querySelector('.page.mkwin')||document.querySelector('.mkwin')); }catch(e){} try{ window.__mkWh271&&window.__mkWh271(); }catch(e){}
 }
 function render(){try{window.T253&&window.T253('render:top')}catch(e){}try{if(window.__G92busy&&window.__G92busy()){try{if(window.__G92pend)window.__G92pend()}catch(e){}return}}catch(e){}try{window.__XCH=xchange;window.__VCNT=vCount}catch(e){}var root=$('.app');var fid=R.activeElement&&R.activeElement.id,pos=null;try{pos=R.activeElement.selectionStart}catch(e){}var h;
  if(!ST.sess)h=(ST.needProf&&window.__vNoProf)?window.__vNoProf():vLogin();else if(!ST.role)h=(ST.needProf&&window.__vNoProf)?window.__vNoProf():((MODE!=='rep'&&!ST.adminExists)?vClaim():vSplash());else if(window.__ROLE_FILE_LOCK&&String(ST.role)!==String(window.__ROLE_FILE_LOCK)){h='<div class="page"><h2>الملف ده مش لحسابك</h2><div class="mut">الملف ده مخصص لدور '+({cashier:'الكاشير',manager:'المدير',storekeeper:'أمين المخزن',accountant:'المحاسب',orderclerk:'مسؤول الطلبات'}[window.__ROLE_FILE_LOCK]||window.__ROLE_FILE_LOCK)+'. سجّل خروج وادخل بالحساب الصح.</div><br><button class="btn" data-a="logout">خروج</button></div>'}
@@ -3441,23 +3441,35 @@ window.__MKREADY=1;
 })();
 
 
-/* v270: the warehouse row and the header total are owned by app-157 with inline !important, so set them inline too */
+/* v271: the meta band is laid out as rows: customer, warehouse+date, payment+total */
 (function(){
  try{
-  if(window.__mkWh270)return; window.__mkWh270=1;
+  if(window.__mkWh271)return; window.__mkWh271=1;
   function sp(el,p,v){try{if(el.style.getPropertyValue(p)===v&&el.style.getPropertyPriority(p)==='important')return;el.style.setProperty(p,v,'important')}catch(e){}}
-  window.__mkWh270=function(){
+  window.__mkWh271=function(){
    try{
     var w=document.querySelector('.mkwin'); if(!w)return;
-    var wh=w.querySelector('.mkwh');
-    if(wh){ sp(wh,'min-height','44px'); sp(wh,'height','44px'); sp(wh,'display','flex'); sp(wh,'align-items','center'); sp(wh,'overflow','visible');
-     var bx=wh.querySelector('.box'); if(bx){ sp(bx,'min-height','44px'); sp(bx,'height','44px'); sp(bx,'padding','2px 6px'); sp(bx,'display','flex'); sp(bx,'align-items','center'); sp(bx,'width','100%'); sp(bx,'box-sizing','border-box'); }
-     var se=wh.querySelector('select'); if(se){ sp(se,'display','block'); sp(se,'min-height','34px'); sp(se,'height','34px'); sp(se,'width','100%'); sp(se,'font-size','12.5px'); sp(se,'padding','0 6px'); sp(se,'opacity','1'); sp(se,'visibility','visible'); }
+    var m=w.querySelector('.mkmeta');
+    if(m){
+     sp(m,'display','flex'); sp(m,'flex-direction','column'); sp(m,'gap','6px'); sp(m,'height','auto'); sp(m,'max-height','none'); sp(m,'overflow','visible');
+     var p1=m.querySelector('.mkp1'), p2=m.querySelector('.mkp2'), p3=m.querySelector('.mkp3'), r2=m.querySelector('.mkrow2'), dt=m.querySelector('.mkdt'), lv=m.querySelector('.mklv'), tot=m.querySelector('.mktot'), cust=m.querySelector('.mkcust');
+     if(cust)sp(cust,'width','100%');
+     if(p1)sp(p1,'order','1');
+     if(r2){ sp(r2,'display','flex'); sp(r2,'order','2'); sp(r2,'min-height','44px'); sp(r2,'height','auto'); sp(r2,'align-items','center'); sp(r2,'width','100%'); }
+     if(p2)sp(p2,'display','none');
+     if(dt){ sp(dt,'order','3'); sp(dt,'min-height','40px'); sp(dt,'display','flex'); sp(dt,'align-items','center'); }
+     if(p3)sp(p3,'order','4');
+     if(lv)sp(lv,'order','5');
+     if(tot){ sp(tot,'order','0'); sp(tot,'min-height','40px'); }
+     var wh=m.querySelector('.mkwh');
+     if(wh){ sp(wh,'width','100%'); sp(wh,'min-height','44px'); sp(wh,'height','44px'); sp(wh,'display','flex'); sp(wh,'align-items','center');
+      var bx=wh.querySelector('.box'); if(bx){ sp(bx,'min-height','44px'); sp(bx,'height','44px'); sp(bx,'padding','2px 6px'); sp(bx,'display','flex'); sp(bx,'align-items','center'); sp(bx,'width','100%'); sp(bx,'box-sizing','border-box'); }
+      var se=wh.querySelector('select'); if(se){ sp(se,'display','block'); sp(se,'min-height','34px'); sp(se,'height','34px'); sp(se,'width','100%'); sp(se,'flex','1 1 auto'); sp(se,'font-size','12.5px'); sp(se,'padding','0 6px'); sp(se,'opacity','1'); sp(se,'visibility','visible'); }
+     }
     }
-    var tot=w.querySelector('.mktot');
-    if(tot){ var tb=tot.querySelector('b'); if(tb){ sp(tb,'white-space','nowrap'); sp(tb,'overflow','visible'); } }
+    var tot2=w.querySelector('.mktot'); if(tot2){ var tb=tot2.querySelector('b'); if(tb){ sp(tb,'white-space','nowrap'); sp(tb,'overflow','visible'); } }
    }catch(e){}
   };
-  window.__mkWh270();
+  window.__mkWh271();
  }catch(e){}
 })();
