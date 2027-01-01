@@ -3708,3 +3708,46 @@ window.__MKREADY=1;
   tick();
  }catch(e){}
 })();
+/* v277: picking a unit in the floating panel updates the four-cell row card too */
+(function(){
+ try{
+  if(window.__mkU277)return; window.__mkU277=1;
+  function XX(){return (window.__MK&&window.__MK.X)||window.X||{};}
+  function S(){return window.ST||(window.__MK&&window.__MK.ST)||{};}
+  function prod(pid){var ps=S().prods||[];for(var i=0;i<ps.length;i++){if(String(ps[i].id)===String(pid))return ps[i];}return null;}
+  function fmt(v){try{return Number(v).toLocaleString('ar-EG-u-nu-latn',{maximumFractionDigits:2})}catch(e){return String(v)}}
+  function priceOf(p,u){
+   try{var m=(window.__PU95&&window.__PU95.map)||{},r=m[String(p.id)];
+    if(r&&r.length){for(var i=0;i<r.length;i++){if(r[i].unit===u&&r[i].price!=null&&r[i].price!=='')return Number(r[i].price)}}}catch(e){}
+   try{if(typeof window.posPrice95==='function'){var v=window.posPrice95(p,u);if(v!=null&&isFinite(Number(v)))return Number(v)}}catch(e){}
+   return Number(u==='c'?p.carton_price:p.piece_price)||0;
+  }
+  function cards(){return document.querySelectorAll('.mkwin .mkitems > .box, .mkwin .mkitems > .mkline');}
+  window.__mkLastPanel=null;
+  setInterval(function(){try{var b=document.getElementById('mkup264');if(b)window.__mkLastPanel={k:b.getAttribute('data-k'),i:b.getAttribute('data-i')};}catch(e){}},150);
+  document.addEventListener('click',function(ev){
+   try{
+    var t=ev.target; if(!t||!t.closest)return;
+    var pk=t.closest('[data-mkupick]'); if(!pk)return;
+    var u=pk.getAttribute('data-mkupick'); var pi=window.__mkLastPanel; if(!pi)return;
+    var x=XX(); var o=(pi.k==='nv')?x.nv:x.nb; if(!o||!o.items)return;
+    var ln=o.items[+pi.i]; if(!ln)return;
+    var p=prod(ln.pid); if(!p)return;
+    ln.u=u; ln.price=priceOf(p,u);
+    try{if(typeof window.posPcs95==='function'){var pc=window.posPcs95(p,u);if(pc)ln.pcs=pc}}catch(e){}
+    var card=cards()[+pi.i];
+    if(card){
+     var pi2=card.querySelector('input[data-ch$=":price"]'); if(pi2)pi2.value=String(Math.round(ln.price*100)/100);
+     var on=card.querySelector('.seg button.on'); if(on)on.textContent=(u==='c'?'كرتونة':'قطعة');
+     var qv=Number(ln.q)||0,tt=qv*ln.price;
+     var tb=card.querySelector('.row.mut b'); if(tb)tb.innerHTML=fmt(tt)+'<span class="mkcursym"> ج</span>';
+     var g=0,items=o.items||[]; for(var i=0;i<items.length;i++)g+=(Number(items[i].q)||0)*(Number(items[i].price)||0);
+     if(o.disc)g=Math.max(0,g-Number(o.disc||0));
+     var s=fmt(g)+' ج';
+     var f=document.querySelector('.mkwin .mkwtot b'); if(f)f.textContent=s;
+     var m=document.querySelector('.mkwin .mktot b'); if(m)m.textContent=s;
+    }
+   }catch(e){}
+  },true);
+ }catch(e){}
+})();
