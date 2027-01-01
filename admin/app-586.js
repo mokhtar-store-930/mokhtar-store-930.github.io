@@ -124,17 +124,21 @@ function vRpt0(){var d=ST.orders.filter(function(o){return o.status==='delivered
 
 
 
+
 function __mkCards(w){
  try{
   if(!w)return;
   var rows=w.querySelectorAll('.mkitems > .box');
   for(var i=0;i<rows.length;i++){
    var r=rows[i];
+   try{ r.classList.remove('box'); }catch(e){}
+   if(!r.classList.contains('mkline'))r.classList.add('mkline');
    if(!r.classList.contains('mk4row'))r.classList.add('mk4row');
+   try{ r.style.removeProperty('display'); r.style.removeProperty('height'); r.style.removeProperty('max-height'); r.style.removeProperty('padding'); }catch(e){}
    var ks=r.children;
    for(var k=0;k<ks.length;k++){
     var c=ks[k];
-    if(c.classList&&(c.classList.contains('row')||c.classList.contains('mut'))){
+    if(c.classList&&c.classList.contains('row')){
      c.style.setProperty('display','contents','important');
     }
    }
