@@ -3421,3 +3421,23 @@ window.__MKREADY=1;
   },true);
  }catch(e){}
 })();
+
+/* v266: the cash/credit chips toggle in place; the app's own handler is bypassed */
+(function(){
+ try{
+  if(window.__mkPay266)return; window.__mkPay266=1;
+  document.addEventListener('click',function(ev){
+   try{
+    var t=ev.target;
+    var b=t&&t.closest?t.closest('.mkwin [data-a="xpay"]'):null;
+    if(!b)return;
+    ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();
+    var v=b.getAttribute('data-v');
+    var x=(window.__MK&&window.__MK.X)||window.X||{};
+    if(x.nv)x.nv.pay=v;
+    var ps=document.querySelectorAll('.mkwin [data-a="xpay"]');
+    for(var i=0;i<ps.length;i++){ if(ps[i].getAttribute('data-v')===v)ps[i].classList.add('on'); else ps[i].classList.remove('on'); }
+   }catch(e){}
+  },true);
+ }catch(e){}
+})();
