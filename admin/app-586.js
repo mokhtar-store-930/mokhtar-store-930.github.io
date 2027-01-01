@@ -128,6 +128,7 @@ function vRpt0(){var d=ST.orders.filter(function(o){return o.status==='delivered
 function __mkCards(w){
  try{
   if(!w)return;
+  try{ var _hd=(w.querySelectorAll?w.querySelectorAll('.mktblhead'):[]); for(var _q=0;_q<_hd.length;_q++){ _hd[_q].style.setProperty('display','none','important'); } }catch(e){}
   var rows=w.querySelectorAll('.mkitems > .box');
   for(var i=0;i<rows.length;i++){
    var r=rows[i];
