@@ -165,7 +165,7 @@ function __mkMount(root,h){
    }
   }
  }catch(e){ window.__mkMountErr2=String(e&&e.message||e); }
- try{ var _mkIt=document.querySelector('.mkitems')||document.querySelector('.app .mkitems'); __mkCards(_mkIt||document.querySelector('.page.mkwin')||document.querySelector('.mkwin')); }catch(e){}
+ try{ var _mkIt=document.querySelector('.mkitems')||document.querySelector('.app .mkitems'); __mkCards(_mkIt||document.querySelector('.page.mkwin')||document.querySelector('.mkwin')); }catch(e){} try{ window.__mkWh270&&window.__mkWh270(); }catch(e){}
 }
 function render(){try{window.T253&&window.T253('render:top')}catch(e){}try{if(window.__G92busy&&window.__G92busy()){try{if(window.__G92pend)window.__G92pend()}catch(e){}return}}catch(e){}try{window.__XCH=xchange;window.__VCNT=vCount}catch(e){}var root=$('.app');var fid=R.activeElement&&R.activeElement.id,pos=null;try{pos=R.activeElement.selectionStart}catch(e){}var h;
  if(!ST.sess)h=(ST.needProf&&window.__vNoProf)?window.__vNoProf():vLogin();else if(!ST.role)h=(ST.needProf&&window.__vNoProf)?window.__vNoProf():((MODE!=='rep'&&!ST.adminExists)?vClaim():vSplash());else if(window.__ROLE_FILE_LOCK&&String(ST.role)!==String(window.__ROLE_FILE_LOCK)){h='<div class="page"><h2>الملف ده مش لحسابك</h2><div class="mut">الملف ده مخصص لدور '+({cashier:'الكاشير',manager:'المدير',storekeeper:'أمين المخزن',accountant:'المحاسب',orderclerk:'مسؤول الطلبات'}[window.__ROLE_FILE_LOCK]||window.__ROLE_FILE_LOCK)+'. سجّل خروج وادخل بالحساب الصح.</div><br><button class="btn" data-a="logout">خروج</button></div>'}
@@ -3366,7 +3366,7 @@ window.__MKREADY=1;
    var us=Number(p.per)>1?['c','p']:['c'];
    var box=document.createElement('div');box.id='mkup264';
    box.setAttribute('data-k',kind);box.setAttribute('data-i',String(idx));
-   var _cr=chip.getBoundingClientRect();var _tw=Math.min(300,Math.round(window.innerWidth-24));var _lf=Math.round(_cr.left);if(_lf+_tw>window.innerWidth-6)_lf=Math.max(6,Math.round(window.innerWidth-_tw-6));if(_lf<6)_lf=6;var _th=Math.min(240,Math.round(window.innerHeight*0.4));var _tp=Math.round(_cr.bottom+6);if(_tp+_th>window.innerHeight-8)_tp=Math.max(8,Math.round(_cr.top-6-_th));box.setAttribute('style','position:fixed!important;left:'+_lf+'px!important;top:'+_tp+'px!important;width:'+_tw+'px!important;max-height:'+_th+'px!important;overflow-y:auto!important;z-index:99999!important;display:flex!important;gap:6px!important;flex-wrap:wrap!important;padding:8px!important;border:1px solid #d3d6ea!important;border-radius:12px!important;background:#fff!important;box-shadow:0 10px 24px rgba(10,12,38,.18)!important');
+   var _cr=chip.getBoundingClientRect();var _tw=Math.min(300,Math.round(window.innerWidth-24));var _lf=Math.round(_cr.left);if(_lf+_tw>window.innerWidth-6)_lf=Math.max(6,Math.round(window.innerWidth-_tw-6));if(_lf<6)_lf=6;var _th=Math.min(240,Math.round(window.innerHeight*0.4));var _tp=Math.round(_cr.bottom+6);if(_tp+_th>window.innerHeight-8)_tp=Math.max(8,Math.round(_cr.top-6-_th));box.setAttribute('style','box-sizing:border-box!important;position:fixed!important;left:'+_lf+'px!important;top:'+_tp+'px!important;width:'+_tw+'px!important;max-height:'+_th+'px!important;overflow-y:auto!important;z-index:99999!important;display:flex!important;gap:6px!important;flex-wrap:wrap!important;padding:8px!important;border:1px solid #d3d6ea!important;border-radius:12px!important;background:#fff!important;box-shadow:0 10px 24px rgba(10,12,38,.18)!important');
    var html='';
    for(var i=0;i<us.length;i++){var u=us[i];var nm=(u==='c'?'كرتونة':'قطعة');
     html+='<button type="button" class="chip'+(ln.u===u?' on':'')+'" data-mkupick="'+u+'" style="flex:1 1 0!important;min-width:0!important;height:30px!important">'+nm+' · '+fmt(priceOf(p,u))+'</button>';}
@@ -3439,18 +3439,25 @@ window.__MKREADY=1;
   },true);
  }catch(e){}
 })();
-/* v268: units panel floats out of the card; warehouse select and header total stop clipping */
+
+
+/* v270: the warehouse row and the header total are owned by app-157 with inline !important, so set them inline too */
 (function(){
  try{
-  if(window.__mkF268)return; window.__mkF268=1;
-  if(!document.getElementById('mk268css')){
-   var css='html.ovx-phone .page.mkwin .mkwh{min-height:44px!important;display:flex!important;align-items:center!important}';
-   css+='html.ovx-phone .page.mkwin .mkwh .box{min-height:44px!important;padding:2px 6px!important;display:flex!important;align-items:center!important;width:100%!important}';
-   css+='html.ovx-phone .page.mkwin .mkwh select{min-height:34px!important;height:34px!important;padding:0 6px!important;font-size:12.5px!important;line-height:1!important;display:block!important;width:100%!important}';
-   css+='html.ovx-phone .page.mkwin .mkwh .box>span{flex:0 0 auto!important}';
-   css+='html.ovx-phone .page.mkwin .mktot small{white-space:nowrap!important}';
-   var st=document.createElement('style');st.id='mk268css';st.textContent=css;
-   document.head.appendChild(st);
-  }
+  if(window.__mkWh270)return; window.__mkWh270=1;
+  function sp(el,p,v){try{if(el.style.getPropertyValue(p)===v&&el.style.getPropertyPriority(p)==='important')return;el.style.setProperty(p,v,'important')}catch(e){}}
+  window.__mkWh270=function(){
+   try{
+    var w=document.querySelector('.mkwin'); if(!w)return;
+    var wh=w.querySelector('.mkwh');
+    if(wh){ sp(wh,'min-height','44px'); sp(wh,'height','44px'); sp(wh,'display','flex'); sp(wh,'align-items','center'); sp(wh,'overflow','visible');
+     var bx=wh.querySelector('.box'); if(bx){ sp(bx,'min-height','44px'); sp(bx,'height','44px'); sp(bx,'padding','2px 6px'); sp(bx,'display','flex'); sp(bx,'align-items','center'); sp(bx,'width','100%'); sp(bx,'box-sizing','border-box'); }
+     var se=wh.querySelector('select'); if(se){ sp(se,'display','block'); sp(se,'min-height','34px'); sp(se,'height','34px'); sp(se,'width','100%'); sp(se,'font-size','12.5px'); sp(se,'padding','0 6px'); sp(se,'opacity','1'); sp(se,'visibility','visible'); }
+    }
+    var tot=w.querySelector('.mktot');
+    if(tot){ var tb=tot.querySelector('b'); if(tb){ sp(tb,'white-space','nowrap'); sp(tb,'overflow','visible'); } }
+   }catch(e){}
+  };
+  window.__mkWh270();
  }catch(e){}
 })();
