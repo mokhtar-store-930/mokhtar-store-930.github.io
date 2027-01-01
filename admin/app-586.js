@@ -3366,14 +3366,12 @@ window.__MKREADY=1;
    var us=Number(p.per)>1?['c','p']:['c'];
    var box=document.createElement('div');box.id='mkup264';
    box.setAttribute('data-k',kind);box.setAttribute('data-i',String(idx));
-   box.setAttribute('style','display:flex!important;gap:6px!important;flex-wrap:wrap!important;margin:6px 0!important;padding:6px!important;border:1px solid #d3d6ea!important;border-radius:10px!important;background:#f7f8fc!important;order:7!important');
+   var _cr=chip.getBoundingClientRect();var _tw=Math.min(300,Math.round(window.innerWidth-24));var _th=Math.min(240,Math.round(window.innerHeight*0.4));var _tp=Math.round(_cr.bottom+6);if(_tp+_th>window.innerHeight-8)_tp=Math.max(8,Math.round(_cr.top-6-_th));box.setAttribute('style','position:fixed!important;left:'+Math.max(6,Math.round(_cr.left))+'px!important;top:'+_tp+'px!important;width:'+_tw+'px!important;max-height:'+_th+'px!important;overflow-y:auto!important;z-index:99999!important;display:flex!important;gap:6px!important;flex-wrap:wrap!important;padding:8px!important;border:1px solid #d3d6ea!important;border-radius:12px!important;background:#fff!important;box-shadow:0 10px 24px rgba(10,12,38,.18)!important');
    var html='';
    for(var i=0;i<us.length;i++){var u=us[i];var nm=(u==='c'?'كرتونة':'قطعة');
     html+='<button type="button" class="chip'+(ln.u===u?' on':'')+'" data-mkupick="'+u+'" style="flex:1 1 0!important;min-width:0!important;height:30px!important">'+nm+' · '+fmt(priceOf(p,u))+'</button>';}
    box.innerHTML=html;
-   var row=chip.parentNode;
-   while(row&&row!==document&&!(row.classList&&row.classList.contains('row')))row=row.parentNode;
-   if(row&&row.parentNode)row.parentNode.insertBefore(box,row.nextSibling);
+   document.body.appendChild(box);
   }
   function apply(kind,idx,u){
    var x=XX(),o=kind==='nv'?x.nv:x.nb,ln=o&&o.items&&o.items[+idx];if(!ln)return;
@@ -3439,5 +3437,25 @@ window.__MKREADY=1;
     for(var i=0;i<ps.length;i++){ if(ps[i].getAttribute('data-v')===v)ps[i].classList.add('on'); else ps[i].classList.remove('on'); }
    }catch(e){}
   },true);
+ }catch(e){}
+})();
+
+/* v267: units panel floats out of the card; warehouse select and header total stop clipping */
+(function(){
+ try{
+  if(window.__mkF267)return; window.__mkF267=1;
+  if(!document.getElementById('mk267css')){
+   var st=document.createElement('style');st.id='mk267css';
+   st.textContent='html.ovx-phone .page.mkwin .mkwh .box{min-height:0!important;padding:0 6px!important;display:flex!important;align-items:center!important}
+'+
+    'html.ovx-phone .page.mkwin .mkwh select{min-height:34px!important;height:34px!important;padding:0 6px!important;font-size:12.5px!important;line-height:1!important}
+'+
+    'html.ovx-phone .page.mkwin .mktot{flex:0 0 auto!important;min-width:98px!important;padding:6px 10px!important}
+'+
+    'html.ovx-phone .page.mkwin .mktot b{white-space:nowrap!important;overflow:visible!important;max-width:none!important;font-size:15px!important;line-height:1.2!important}
+'+
+    'html.ovx-phone .page.mkwin .mktot small{white-space:nowrap!important}';
+   document.head.appendChild(st);
+  }
  }catch(e){}
 })();
