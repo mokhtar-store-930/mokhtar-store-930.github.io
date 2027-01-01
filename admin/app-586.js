@@ -388,6 +388,7 @@ function xchange(el){try{window.__XCH=xchange}catch(e){}var c=el.getAttribute('d
   }
   render()
  }
+}
 
 /* ===== Dashboard ===== */
 function vHome(){try{window.T253&&window.T253('vHome')}catch(e){}var t=cashFlow('t'),m=cashFlow('m');var rec=0,recOK=false,pay=0,payOK=false;try{(ST.custs||[]).forEach(function(c){var b=c&&c.balance;if(b!==null&&b!==undefined&&isFinite(Number(b))){rec+=Number(b);recOK=true}})}catch(e){}try{(X.sbal||[]).forEach(function(c){var b=c&&c.balance;if(b!==null&&b!==undefined&&isFinite(Number(b))){pay+=Math.max(0,Number(b));payOK=true}})}catch(e){}
