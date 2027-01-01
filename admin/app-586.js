@@ -123,25 +123,44 @@ function vRpt0(){var d=ST.orders.filter(function(o){return o.status==='delivered
 
 
 
+
+function __mkCards(w){
+ try{
+  if(!w)return;
+  var rows=w.querySelectorAll('.mkitems > .box');
+  for(var i=0;i<rows.length;i++){
+   var r=rows[i];
+   if(!r.classList.contains('mk4row'))r.classList.add('mk4row');
+   var ks=r.children;
+   for(var k=0;k<ks.length;k++){
+    var c=ks[k];
+    if(c.classList&&(c.classList.contains('row')||c.classList.contains('mut'))){
+     c.style.setProperty('display','contents','important');
+    }
+   }
+  }
+ }catch(e){}
+}
 function __mkMount(root,h){
  var reuse=(window.__MK_REUSE!==false);
  var keep=null;
  try{ keep=document.querySelector('.page.mkwin')||document.querySelector('.mkwin'); }catch(e){}
  root.innerHTML=h;
- if(!reuse||!keep)return;
  try{
-  if(!keep.querySelector('.mkwinhead'))return;
-  var np=root.querySelector('.page');
-  if(!np||np===keep)return;
-  if(!(np.querySelector('.mkentry')||np.querySelector('#pos_scan')||np.querySelector('.mkitems')))return;
-  var s2=keep.querySelector('.mkitems'), top2=s2?s2.scrollTop:0, wy=window.scrollY;
-  keep.innerHTML=np.innerHTML;
-  keep.className=np.className;
-  if(np.parentNode)np.parentNode.replaceChild(keep,np);
-  var s3=keep.querySelector('.mkitems'); if(s3&&top2)s3.scrollTop=top2;
-  if(wy)window.scrollTo(0,wy);
-  window.__mkMountHeal=(window.__mkMountHeal||0)+1;
+  if(reuse&&keep&&keep.querySelector('.mkwinhead')){
+   var np=root.querySelector('.page');
+   if(np&&np!==keep&&(np.querySelector('.mkentry')||np.querySelector('#pos_scan')||np.querySelector('.mkitems'))){
+    var s2=keep.querySelector('.mkitems'), top2=s2?s2.scrollTop:0, wy=window.scrollY;
+    keep.innerHTML=np.innerHTML;
+    keep.className=np.className;
+    if(np.parentNode)np.parentNode.replaceChild(keep,np);
+    var s3=keep.querySelector('.mkitems'); if(s3&&top2)s3.scrollTop=top2;
+    if(wy)window.scrollTo(0,wy);
+    window.__mkMountHeal=(window.__mkMountHeal||0)+1;
+   }
+  }
  }catch(e){ window.__mkMountErr2=String(e&&e.message||e); }
+ try{ __mkCards(document.querySelector('.page.mkwin')||document.querySelector('.mkwin')); }catch(e){}
 }
 function render(){try{window.T253&&window.T253('render:top')}catch(e){}try{if(window.__G92busy&&window.__G92busy()){try{if(window.__G92pend)window.__G92pend()}catch(e){}return}}catch(e){}try{window.__XCH=xchange;window.__VCNT=vCount}catch(e){}var root=$('.app');var fid=R.activeElement&&R.activeElement.id,pos=null;try{pos=R.activeElement.selectionStart}catch(e){}var h;
  if(!ST.sess)h=(ST.needProf&&window.__vNoProf)?window.__vNoProf():vLogin();else if(!ST.role)h=(ST.needProf&&window.__vNoProf)?window.__vNoProf():((MODE!=='rep'&&!ST.adminExists)?vClaim():vSplash());else if(window.__ROLE_FILE_LOCK&&String(ST.role)!==String(window.__ROLE_FILE_LOCK)){h='<div class="page"><h2>الملف ده مش لحسابك</h2><div class="mut">الملف ده مخصص لدور '+({cashier:'الكاشير',manager:'المدير',storekeeper:'أمين المخزن',accountant:'المحاسب',orderclerk:'مسؤول الطلبات'}[window.__ROLE_FILE_LOCK]||window.__ROLE_FILE_LOCK)+'. سجّل خروج وادخل بالحساب الصح.</div><br><button class="btn" data-a="logout">خروج</button></div>'}
