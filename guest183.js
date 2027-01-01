@@ -694,6 +694,8 @@ if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded'
         put(l1, cust, '1 1 auto');
         if (cust) { imp(cust, 'align-items', 'center'); imp(cust, 'gap', '6px'); }
         put(l3, tot, '1 1 0'); put(l3, lv, '1 1 0'); put(l3, pay, '1 1 0');
+        [tot, lv, pay].forEach(function (el) { if (!el) return; imp(el, 'color', '#0a0c26'); [].slice.call(el.querySelectorAll('*')).forEach(function (c) { imp(c, 'color', '#0a0c26'); }); });
+        if (cust) { var pb = cust.querySelector('.mkncbtn'); if (pb) { imp(pb, 'display', 'block'); imp(pb, 'visibility', 'visible'); } }
         [tot, lv, pay].forEach(function (el) {
           if (!el) return;
           imp(el, 'display', 'flex'); imp(el, 'align-items', 'center'); imp(el, 'justify-content', 'center');
