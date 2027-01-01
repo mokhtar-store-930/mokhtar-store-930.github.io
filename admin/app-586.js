@@ -121,9 +121,10 @@ function vRpt0(){var d=ST.orders.filter(function(o){return o.status==='delivered
 
 
 
+
 function __mkMount(root,h){
  var keep=null, keepParent=null, keepNext=null;
- try{ keep=document.querySelector('.page.mkwin'); if(keep){keepParent=keep.parentNode; keepNext=keep.nextSibling;} }catch(e){}
+ try{ keep=document.querySelector('.page.mkwin')||document.querySelector('.mkwin'); if(keep){keepParent=keep.parentNode; keepNext=keep.nextSibling;} }catch(e){}
  var reuse=false;
  try{
   if(keep&&h.indexOf('page mkwin')>=0){
@@ -155,7 +156,7 @@ function __mkMount(root,h){
  if(!reuse) root.innerHTML=h;
  try{
   if(keep&&keep.querySelector('.mkwinhead')){
-   var cur=document.querySelector('.page.mkwin');
+   var cur=document.querySelector('.page.mkwin')||document.querySelector('.mkwin');
    if(cur&&cur!==keep){
     var tA=(keep.querySelector('.mkwintitle')||{}).textContent||'';
     var tB=(cur.querySelector('.mkwintitle')||{}).textContent||'';
