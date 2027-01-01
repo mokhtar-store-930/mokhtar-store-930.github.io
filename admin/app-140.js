@@ -2552,6 +2552,8 @@
    });
   }
   function build(){
+   if(!(window.X&&window.X.ms==='tr'))return;
+   if(document.querySelector('.page.mkwin'))return;
    DENY3=[];
    var _stale=(CACHE&&CACHE.__at&&(Date.now()-CACHE.__at)<45000)?CACHE:null;
    if(BUSY)return _stale?Promise.resolve(_stale):BUSY;
