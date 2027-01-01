@@ -2171,13 +2171,13 @@
           var win = document.querySelector('.mkwin');
           if (!win) return;
           var rows = win.querySelectorAll('[data-exp-line]');
-          var sig = rows.length + '|' + win.querySelectorAll('.mkline').length + '|' + (win.classList.contains('mkphoneframe') ? 1 : 0) + '|' + (rows[0] ? (rows[0].getAttribute('style') || '').length : 0) + '|' + (rows[0] ? getComputedStyle(rows[0]).gridTemplateColumns : '');
+          var sig = rows.length + '|' + win.querySelectorAll('.mkline').length + '|' + (win.classList.contains('mkphoneframe') ? 1 : 0)  + '|' + (rows[0] ? getComputedStyle(rows[0]).gridTemplateColumns : '');
           if (sig === lastSig) return;
           if (mo) mo.disconnect();
           mkPhoneFrame();
           var i, rs = win.querySelectorAll('[data-exp-line]');
           for (i = 0; i < rs.length; i++) mkPhoneRow(rs[i]);
-          lastSig = rs.length + '|' + win.querySelectorAll('.mkline').length + '|' + (win.classList.contains('mkphoneframe') ? 1 : 0) + '|' + (rs[0] ? (rs[0].getAttribute('style') || '').length : 0) + '|' + (rs[0] ? getComputedStyle(rs[0]).gridTemplateColumns : '');
+          lastSig = rs.length + '|' + win.querySelectorAll('.mkline').length + '|' + (win.classList.contains('mkphoneframe') ? 1 : 0)  + '|' + (rs[0] ? getComputedStyle(rs[0]).gridTemplateColumns : '');
           if (mo) mo.observe(document.body, { childList: true, subtree: true });
         } catch (e) { if (mo) { try { mo.observe(document.body, { childList: true, subtree: true }); } catch (e2) {} } }
       }
@@ -2188,7 +2188,7 @@
           mo.observe(document.body, { childList: true, subtree: true });
         } catch (e) {}
         sched();
-        setInterval(run, 1500);
+        
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
       else start();
@@ -2205,13 +2205,13 @@
           var win = document.querySelector('.mkwin');
           if (!win) return;
           var rows = win.querySelectorAll('[data-exp-line]');
-          var sig = rows.length + '|' + win.querySelectorAll('.mkline').length + '|' + (win.classList.contains('mkphoneframe') ? 1 : 0) + '|' + (rows[0] ? (rows[0].getAttribute('style') || '').length : 0) + '|' + (rows[0] ? getComputedStyle(rows[0]).gridTemplateColumns : '');
+          var sig = rows.length + '|' + win.querySelectorAll('.mkline').length + '|' + (win.classList.contains('mkphoneframe') ? 1 : 0)  + '|' + (rows[0] ? getComputedStyle(rows[0]).gridTemplateColumns : '');
           if (sig === lastSig) return;
           if (mo) mo.disconnect();
           mkPhoneFrame();
           var i, rs = win.querySelectorAll('[data-exp-line]');
           for (i = 0; i < rs.length; i++) mkPhoneRow(rs[i]);
-          lastSig = rs.length + '|' + win.querySelectorAll('.mkline').length + '|' + (win.classList.contains('mkphoneframe') ? 1 : 0) + '|' + (rs[0] ? (rs[0].getAttribute('style') || '').length : 0) + '|' + (rs[0] ? getComputedStyle(rs[0]).gridTemplateColumns : '');
+          lastSig = rs.length + '|' + win.querySelectorAll('.mkline').length + '|' + (win.classList.contains('mkphoneframe') ? 1 : 0)  + '|' + (rs[0] ? getComputedStyle(rs[0]).gridTemplateColumns : '');
           if (mo) mo.observe(document.body, { childList: true, subtree: true });
         } catch (e) { if (mo) { try { mo.observe(document.body, { childList: true, subtree: true }); } catch (e2) {} } }
       }
@@ -2222,7 +2222,7 @@
           mo.observe(document.body, { childList: true, subtree: true });
         } catch (e) {}
         sched();
-        setInterval(run, 1500);
+        
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
       else start();
@@ -2239,13 +2239,13 @@
           var win = document.querySelector('.mkwin');
           if (!win) return;
           var rows = win.querySelectorAll('[data-exp-line]');
-          var sig = rows.length + '|' + win.querySelectorAll('.mkline').length + '|' + (win.classList.contains('mkphoneframe') ? 1 : 0) + '|' + (rows[0] ? (rows[0].getAttribute('style') || '').length : 0) + '|' + (rows[0] ? getComputedStyle(rows[0]).gridTemplateColumns : '');
+          var sig = rows.length + '|' + win.querySelectorAll('.mkline').length + '|' + (win.classList.contains('mkphoneframe') ? 1 : 0)  + '|' + (rows[0] ? getComputedStyle(rows[0]).gridTemplateColumns : '');
           if (sig === lastSig) return;
           if (mo) mo.disconnect();
           mkPhoneFrame();
           var i, rs = win.querySelectorAll('[data-exp-line]');
           for (i = 0; i < rs.length; i++) mkPhoneRow(rs[i]);
-          lastSig = rs.length + '|' + win.querySelectorAll('.mkline').length + '|' + (win.classList.contains('mkphoneframe') ? 1 : 0) + '|' + (rs[0] ? (rs[0].getAttribute('style') || '').length : 0) + '|' + (rs[0] ? getComputedStyle(rs[0]).gridTemplateColumns : '');
+          lastSig = rs.length + '|' + win.querySelectorAll('.mkline').length + '|' + (win.classList.contains('mkphoneframe') ? 1 : 0)  + '|' + (rs[0] ? getComputedStyle(rs[0]).gridTemplateColumns : '');
           if (mo) mo.observe(document.body, { childList: true, subtree: true });
         } catch (e) { if (mo) { try { mo.observe(document.body, { childList: true, subtree: true }); } catch (e2) {} } }
       }
@@ -2256,41 +2256,7 @@
           mo.observe(document.body, { childList: true, subtree: true });
         } catch (e) {}
         sched();
-        setInterval(run, 1500);
-      }
-      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
-      else start();
-      window.__mkRun = run;
-    })();
-    /*MKHOOK-END*/    /*MKHOOK-START*/
-    (function () {
-      var lastSig = '';
-      var timer = null;
-      var mo = null;
-      function run() {
-        try {
-          if (!document.documentElement.classList.contains('ovx-phone')) return;
-          var win = document.querySelector('.mkwin');
-          if (!win) return;
-          var rows = win.querySelectorAll('[data-exp-line]');
-          var sig = rows.length + '|' + win.querySelectorAll('.mkline').length + '|' + (win.classList.contains('mkphoneframe') ? 1 : 0);
-          if (sig === lastSig) return;
-          if (mo) mo.disconnect();
-          mkPhoneFrame();
-          var i, rs = win.querySelectorAll('[data-exp-line]');
-          for (i = 0; i < rs.length; i++) mkPhoneRow(rs[i]);
-          lastSig = rs.length + '|' + win.querySelectorAll('.mkline').length + '|' + (win.classList.contains('mkphoneframe') ? 1 : 0);
-          if (mo) mo.observe(document.body, { childList: true, subtree: true });
-        } catch (e) { if (mo) { try { mo.observe(document.body, { childList: true, subtree: true }); } catch (e2) {} } }
-      }
-      function sched() { if (timer) return; timer = setTimeout(function () { timer = null; run(); }, 80); }
-      function start() {
-        try {
-          mo = new MutationObserver(sched);
-          mo.observe(document.body, { childList: true, subtree: true });
-        } catch (e) {}
-        sched();
-        setInterval(run, 1500);
+        
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
       else start();
@@ -2324,7 +2290,41 @@
           mo.observe(document.body, { childList: true, subtree: true });
         } catch (e) {}
         sched();
-        setInterval(run, 1500);
+        
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+      else start();
+      window.__mkRun = run;
+    })();
+    /*MKHOOK-END*/    /*MKHOOK-START*/
+    (function () {
+      var lastSig = '';
+      var timer = null;
+      var mo = null;
+      function run() {
+        try {
+          if (!document.documentElement.classList.contains('ovx-phone')) return;
+          var win = document.querySelector('.mkwin');
+          if (!win) return;
+          var rows = win.querySelectorAll('[data-exp-line]');
+          var sig = rows.length + '|' + win.querySelectorAll('.mkline').length + '|' + (win.classList.contains('mkphoneframe') ? 1 : 0);
+          if (sig === lastSig) return;
+          if (mo) mo.disconnect();
+          mkPhoneFrame();
+          var i, rs = win.querySelectorAll('[data-exp-line]');
+          for (i = 0; i < rs.length; i++) mkPhoneRow(rs[i]);
+          lastSig = rs.length + '|' + win.querySelectorAll('.mkline').length + '|' + (win.classList.contains('mkphoneframe') ? 1 : 0);
+          if (mo) mo.observe(document.body, { childList: true, subtree: true });
+        } catch (e) { if (mo) { try { mo.observe(document.body, { childList: true, subtree: true }); } catch (e2) {} } }
+      }
+      function sched() { if (timer) return; timer = setTimeout(function () { timer = null; run(); }, 80); }
+      function start() {
+        try {
+          mo = new MutationObserver(sched);
+          mo.observe(document.body, { childList: true, subtree: true });
+        } catch (e) {}
+        sched();
+        
       }
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
       else start();
