@@ -3341,7 +3341,6 @@ A.ucmore370=function(){try{window.__UC84.loadMore()}catch(e){}};
 A.psmore371=function(){try{window.__PSMORE371()}catch(e){}};
 window.__MKREADY=1;
 })();
-
 /* v264: the unit chip on an invoice line opens the item's own units as a list */
 (function(){
  try{
@@ -3399,6 +3398,8 @@ window.__MKREADY=1;
    }
    closePop();
   }
+  window.__mkU264open=function(chip,k,i){try{openPop(chip,k,i)}catch(e){}};
+  window.__mkU264apply=function(k,i,u){try{apply(k,i,u)}catch(e){}};
   A.xu=function(d){
    try{
     var chip=document.querySelector('.mkwin [data-a="xu"][data-k="'+d.k+'"][data-i="'+d.i+'"]');
@@ -3408,6 +3409,9 @@ window.__MKREADY=1;
   };
   document.addEventListener('click',function(ev){
    try{
+    var t0=ev.target;
+    var ch=t0&&t0.closest?t0.closest('.mkwin [data-a="xu"]'):null;
+    if(ch&&window.__mkU264open){ev.preventDefault();ev.stopPropagation();if(ev.stopImmediatePropagation)ev.stopImmediatePropagation();window.__mkU264open(ch,ch.getAttribute('data-k'),ch.getAttribute('data-i'));return}
     var t=ev.target;
     var pk=t&&t.closest?t.closest('[data-mkupick]'):null;
     if(pk){ev.preventDefault();ev.stopPropagation();var b=document.getElementById('mkup264');if(b)apply(b.getAttribute('data-k'),b.getAttribute('data-i'),pk.getAttribute('data-mkupick'));return}
