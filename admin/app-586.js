@@ -3341,3 +3341,79 @@ A.ucmore370=function(){try{window.__UC84.loadMore()}catch(e){}};
 A.psmore371=function(){try{window.__PSMORE371()}catch(e){}};
 window.__MKREADY=1;
 })();
+
+/* v264: the unit chip on an invoice line opens the item's own units as a list */
+(function(){
+ try{
+  var A=window.__MK_A||window.A; if(!A||!A.xu||A.__mkU264)return; A.__mkU264=1;
+  var oldXu=A.xu;
+  function S(){return window.ST||(window.__MK&&window.__MK.ST)||{}}
+  function XX(){return (window.__MK&&window.__MK.X)||window.X||{}}
+  function prod(pid){var ps=S().prods||[];for(var i=0;i<ps.length;i++){if(String(ps[i].id)===String(pid))return ps[i]}return null}
+  function fmt(v){try{return Number(v).toLocaleString('ar-EG-u-nu-latn',{maximumFractionDigits:2})}catch(e){return String(v)}}
+  function priceOf(p,u){
+   try{var m=(window.__PU95&&window.__PU95.map)||{},r=m[String(p.id)];
+    if(r&&r.length){for(var i=0;i<r.length;i++){if(r[i].unit===u&&r[i].price!=null&&r[i].price!=='')return Number(r[i].price)}}
+   }catch(e){}
+   try{if(typeof window.posPrice95==='function'){var v=window.posPrice95(p,u);if(v!=null&&isFinite(Number(v)))return Number(v)}}catch(e){}
+   return Number(u==='c'?p.carton_price:p.piece_price)||0;
+  }
+  function rows(){return document.querySelectorAll('.mkwin .mkitems > .box')}
+  function closePop(){var e=document.getElementById('mkup264');if(e&&e.parentNode)e.parentNode.removeChild(e)}
+  function openPop(chip,kind,idx){
+   closePop();
+   var x=XX(),o=kind==='nv'?x.nv:x.nb,ln=o&&o.items&&o.items[+idx];if(!ln)return;
+   var p=prod(ln.pid);if(!p)return;
+   var us=Number(p.per)>1?['c','p']:['c'];
+   var box=document.createElement('div');box.id='mkup264';
+   box.setAttribute('data-k',kind);box.setAttribute('data-i',String(idx));
+   box.setAttribute('style','display:flex!important;gap:6px!important;flex-wrap:wrap!important;margin:6px 0!important;padding:6px!important;border:1px solid #d3d6ea!important;border-radius:10px!important;background:#f7f8fc!important;order:7!important');
+   var html='';
+   for(var i=0;i<us.length;i++){var u=us[i];var nm=(u==='c'?'كرتونة':'قطعة');
+    html+='<button type="button" class="chip'+(ln.u===u?' on':'')+'" data-mkupick="'+u+'" style="flex:1 1 0!important;min-width:0!important;height:30px!important">'+nm+' · '+fmt(priceOf(p,u))+'</button>';}
+   box.innerHTML=html;
+   var row=chip.parentNode;
+   while(row&&row!==document&&!(row.classList&&row.classList.contains('row')))row=row.parentNode;
+   if(row&&row.parentNode)row.parentNode.insertBefore(box,row.nextSibling);
+  }
+  function apply(kind,idx,u){
+   var x=XX(),o=kind==='nv'?x.nv:x.nb,ln=o&&o.items&&o.items[+idx];if(!ln)return;
+   var p=prod(ln.pid);if(!p)return;
+   ln.u=u;ln.price=priceOf(p,u);
+   try{if(typeof window.posPcs95==='function'){var pc=window.posPcs95(p,u);if(pc)ln.pcs=pc}}catch(e){}
+   var card=rows()[+idx];
+   if(card){
+    var pi=card.querySelector('input[data-ch$=":price"]');
+    if(pi)pi.value=String(Math.round(ln.price*100)/100);
+    var on=card.querySelector('.seg button.on');
+    if(on)on.textContent=(u==='c'?'كرتونة':'قطعة');
+    var qv=Number(ln.q)||0,tt=qv*ln.price;
+    var tb=card.querySelector('.row.mut b');
+    if(tb)tb.innerHTML=fmt(tt)+'<span class="mkcursym"> ج</span>';
+    var g=0,items=o.items||[];
+    for(var i=0;i<items.length;i++)g+=(Number(items[i].q)||0)*(Number(items[i].price)||0);
+    if(o.disc)g=Math.max(0,g-Number(o.disc||0));
+    var s=fmt(g)+' ج';
+    var f=document.querySelector('.mkwin .mkwtot b');if(f)f.textContent=s;
+    var m=document.querySelector('.mkwin .mktot b');if(m)m.textContent=s;
+   }
+   closePop();
+  }
+  A.xu=function(d){
+   try{
+    var chip=document.querySelector('.mkwin [data-a="xu"][data-k="'+d.k+'"][data-i="'+d.i+'"]');
+    if(chip){openPop(chip,d.k,d.i);return}
+   }catch(e){}
+   return oldXu(d);
+  };
+  document.addEventListener('click',function(ev){
+   try{
+    var t=ev.target;
+    var pk=t&&t.closest?t.closest('[data-mkupick]'):null;
+    if(pk){ev.preventDefault();ev.stopPropagation();var b=document.getElementById('mkup264');if(b)apply(b.getAttribute('data-k'),b.getAttribute('data-i'),pk.getAttribute('data-mkupick'));return}
+    var box=document.getElementById('mkup264');
+    if(box&&!box.contains(t)&&!(t&&t.closest&&t.closest('[data-a="xu"]')))closePop();
+   }catch(e){}
+  },true);
+ }catch(e){}
+})();
