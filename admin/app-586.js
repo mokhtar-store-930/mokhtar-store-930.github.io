@@ -3751,3 +3751,42 @@ window.__MKREADY=1;
   },true);
  }catch(e){}
 })();
+/* v278: the availability note follows the unit selected on the row */
+(function(){
+ try{
+  if(window.__mkU278)return; window.__mkU278=1;
+  function n(v){try{return Number(v).toLocaleString('ar-EG-u-nu-latn',{maximumFractionDigits:2})}catch(e){return String(v)}}
+  function noteFix(){
+   try{
+    var w=document.querySelector('.mkwin'); if(!w)return;
+    var X=(window.__MK&&window.__MK.X)||window.X||{};
+    var ST=window.ST||(window.__MK&&window.__MK.ST)||{};
+    var notes=w.querySelectorAll('.mkavail,.mut');
+    for(var k=0;k<notes.length;k++){
+     var e=notes[k]; if(e.children.length)continue;
+     var tx=e.textContent||''; if(tx.indexOf('المتاح في المخزن')<0)continue;
+     var card=e.closest?e.closest('.mkline,.box'):null;
+     if(!card){var pv=e.previousElementSibling;var g=0;
+      while(pv&&g<3){var cn=String(pv.className||'');if(cn.indexOf('mkline')>=0||cn.indexOf('box')>=0){card=pv;break;}pv=pv.previousElementSibling;g++;}}
+     if(!card)continue;
+     var rm=card.querySelector('[data-a="xrm"]'); if(!rm)continue;
+     var i=+rm.getAttribute('data-i'); var ln=X.nv&&X.nv.items&&X.nv.items[i]; if(!ln)continue;
+     var p=(ST.prods||[]).filter(function(x){return String(x.id)===String(ln.pid)})[0]; if(!p)continue;
+     var per=Number(p.per)||1;
+     var a=(window.__CNT&&window.__CNT.map)?window.__CNT.map[String(p.id)]:null;
+     if(a===null||a===undefined)continue;
+     var val;
+     if(String(ln.u)==='p'&&per>1){val=n(a*per)+' قطعة';}
+     else if(String(ln.u)==='c'){val=(window.__PUQ&&window.__PUQ.disp)?window.__PUQ.disp(p.id,a):n(a);}
+     else{continue;}
+     var cut=tx.lastIndexOf(': ');
+     var nt=(cut>=0?tx.slice(0,cut+2):tx+': ')+val;
+     if(nt!==tx)e.textContent=nt;
+    }
+   }catch(e){}
+  }
+  window.__mkNoteFix278=noteFix;
+  setInterval(noteFix,400);
+  noteFix();
+ }catch(e){}
+})();
