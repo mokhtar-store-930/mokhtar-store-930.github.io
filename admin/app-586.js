@@ -3366,7 +3366,7 @@ window.__MKREADY=1;
    var us=Number(p.per)>1?['c','p']:['c'];
    var box=document.createElement('div');box.id='mkup264';
    box.setAttribute('data-k',kind);box.setAttribute('data-i',String(idx));
-   var _cr=chip.getBoundingClientRect();var _tw=Math.min(300,Math.round(window.innerWidth-24));var _th=Math.min(240,Math.round(window.innerHeight*0.4));var _tp=Math.round(_cr.bottom+6);if(_tp+_th>window.innerHeight-8)_tp=Math.max(8,Math.round(_cr.top-6-_th));box.setAttribute('style','position:fixed!important;left:'+Math.max(6,Math.round(_cr.left))+'px!important;top:'+_tp+'px!important;width:'+_tw+'px!important;max-height:'+_th+'px!important;overflow-y:auto!important;z-index:99999!important;display:flex!important;gap:6px!important;flex-wrap:wrap!important;padding:8px!important;border:1px solid #d3d6ea!important;border-radius:12px!important;background:#fff!important;box-shadow:0 10px 24px rgba(10,12,38,.18)!important');
+   var _cr=chip.getBoundingClientRect();var _tw=Math.min(300,Math.round(window.innerWidth-24));var _lf=Math.round(_cr.left);if(_lf+_tw>window.innerWidth-6)_lf=Math.max(6,Math.round(window.innerWidth-_tw-6));if(_lf<6)_lf=6;var _th=Math.min(240,Math.round(window.innerHeight*0.4));var _tp=Math.round(_cr.bottom+6);if(_tp+_th>window.innerHeight-8)_tp=Math.max(8,Math.round(_cr.top-6-_th));box.setAttribute('style','position:fixed!important;left:'+_lf+'px!important;top:'+_tp+'px!important;width:'+_tw+'px!important;max-height:'+_th+'px!important;overflow-y:auto!important;z-index:99999!important;display:flex!important;gap:6px!important;flex-wrap:wrap!important;padding:8px!important;border:1px solid #d3d6ea!important;border-radius:12px!important;background:#fff!important;box-shadow:0 10px 24px rgba(10,12,38,.18)!important');
    var html='';
    for(var i=0;i<us.length;i++){var u=us[i];var nm=(u==='c'?'كرتونة':'قطعة');
     html+='<button type="button" class="chip'+(ln.u===u?' on':'')+'" data-mkupick="'+u+'" style="flex:1 1 0!important;min-width:0!important;height:30px!important">'+nm+' · '+fmt(priceOf(p,u))+'</button>';}
@@ -3444,10 +3444,10 @@ window.__MKREADY=1;
  try{
   if(window.__mkF268)return; window.__mkF268=1;
   if(!document.getElementById('mk268css')){
-   var css='html.ovx-phone .page.mkwin .mkwh .box{min-height:0!important;padding:0 6px!important;display:flex!important;align-items:center!important}';
-   css+='html.ovx-phone .page.mkwin .mkwh select{min-height:34px!important;height:34px!important;padding:0 6px!important;font-size:12.5px!important;line-height:1!important}';
-   css+='html.ovx-phone .page.mkwin .mktot{flex:0 0 auto!important;min-width:98px!important;padding:6px 10px!important}';
-   css+='html.ovx-phone .page.mkwin .mktot b{white-space:nowrap!important;overflow:visible!important;max-width:none!important;font-size:15px!important;line-height:1.2!important}';
+   var css='html.ovx-phone .page.mkwin .mkwh{min-height:44px!important;display:flex!important;align-items:center!important}';
+   css+='html.ovx-phone .page.mkwin .mkwh .box{min-height:44px!important;padding:2px 6px!important;display:flex!important;align-items:center!important;width:100%!important}';
+   css+='html.ovx-phone .page.mkwin .mkwh select{min-height:34px!important;height:34px!important;padding:0 6px!important;font-size:12.5px!important;line-height:1!important;display:block!important;width:100%!important}';
+   css+='html.ovx-phone .page.mkwin .mkwh .box>span{flex:0 0 auto!important}';
    css+='html.ovx-phone .page.mkwin .mktot small{white-space:nowrap!important}';
    var st=document.createElement('style');st.id='mk268css';st.textContent=css;
    document.head.appendChild(st);
