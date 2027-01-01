@@ -10050,7 +10050,7 @@ document.addEventListener('click',function(){setTimeout(mkbuyFixCards2,150)},tru
  if(window.__mkMeta4)return; window.__mkMeta4=1;
  function ap(el,p,v){try{el.style.setProperty(p,v,'important')}catch(e){}}
  function run(){
-  var metas=document.querySelectorAll('.page.mkwin>.mkmeta');
+  if(document.documentElement.classList.contains('ovx-phone'))return; var metas=document.querySelectorAll('.page.mkwin>.mkmeta');
   for(var i=0;i<metas.length;i++){
    var m=metas[i];
    ap(m,'display','grid');
