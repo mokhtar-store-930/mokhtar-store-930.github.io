@@ -3852,3 +3852,39 @@ window.__MKREADY=1;
   tick();
  }catch(e){}
 })();
+/* v281: last pass keeps the warehouse row and the header total intact; header total shows the number only */
+(function(){
+ try{
+  if(window.__mkU281)return; window.__mkU281=1;
+  function sp(el,p,v){try{if(el.style.getPropertyValue(p)===v&&el.style.getPropertyPriority(p)==='important')return;el.style.setProperty(p,v,'important')}catch(e){}}
+  function tick(){
+   try{
+    var w=document.querySelector('.mkwin'); if(!w)return;
+    try{if(window.__mkWh272)window.__mkWh272();}catch(e){}
+    var r2=w.querySelector('.mkrow2');
+    var m=w.querySelector('.mkmeta');
+    if(m){sp(m,'display','flex');sp(m,'flex-direction','column');
+     var p1=m.querySelector('.mkp1'),p3=m.querySelector('.mkp3'),lv=m.querySelector('.mklv'),p2=m.querySelector('.mkp2');
+     if(p1)sp(p1,'order','0'); if(p3)sp(p3,'order','2'); if(lv)sp(lv,'order','3'); if(p2)sp(p2,'order','4');
+    }
+    if(r2){sp(r2,'display','flex');sp(r2,'min-height','44px');sp(r2,'order','1');sp(r2,'align-items','center');sp(r2,'width','100%');sp(r2,'grid-column','1 / -1');}
+    var wh=w.querySelector('.mkwh');
+    if(wh){sp(wh,'min-height','44px');sp(wh,'height','44px');sp(wh,'display','flex');sp(wh,'align-items','center');sp(wh,'width','100%');}
+    var se=wh?wh.querySelector('select'):null;
+    if(se){sp(se,'display','none');sp(se,'visibility','hidden');}
+    var b=wh?wh.querySelector('.mkwhbtn272'):null;
+    if(b&&se){var o=se.options[se.selectedIndex];var nm=o?o.text:'';var spn=b.querySelector('span');
+     if(spn&&nm&&spn.textContent!==nm)spn.textContent=nm;
+     sp(b,'white-space','nowrap');sp(b,'height','34px');}
+    var t=w.querySelector('.mktot');
+    if(t){sp(t,'flex','0 0 auto');sp(t,'min-width','104px');sp(t,'overflow','visible');sp(t,'white-space','nowrap');
+     var cs=t.querySelectorAll('.mkcursym');for(var i=0;i<cs.length;i++)sp(cs[i],'display','none');
+     var tb=t.querySelector('b');if(tb){sp(tb,'white-space','nowrap');sp(tb,'overflow','visible');var tx=String(tb.textContent||'');if(tx.indexOf('ج')>=0){var nt=tx.replace(/ج/g,'').replace(/s+/g,' ').trim();if(nt)tb.textContent=nt;}}
+    }
+   }catch(e){}
+  }
+  window.__mkWh281=tick;
+  setInterval(tick,350);
+  tick();
+ }catch(e){}
+})();
