@@ -2102,7 +2102,7 @@
         if (!head || !bar || !meta || !foot) return;
         win.classList.add('mkphoneframe');
         mkPhoneStyle();
-        var S = function (el, p, v) { try { el.style.setProperty(p, v, 'important'); } catch (e) {} };
+        var S = function (el, p, v) { try { if (el.style.getPropertyValue(p) === String(v) && el.style.getPropertyPriority(p) === 'important') return; el.style.setProperty(p, v, 'important'); } catch (e) {} };
         var hide = function (el) { if (el) S(el, 'display', 'none'); };
         [].forEach.call(win.querySelectorAll('.mkwtabs,.mkhint,.mkmini,.mkscanbtn,.mkmore,[data-exp-hd]'), hide);
         [].forEach.call(win.querySelectorAll('button,.pill,.btn,.tab,span,div'), function (b) {
