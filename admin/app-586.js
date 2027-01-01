@@ -3439,22 +3439,17 @@ window.__MKREADY=1;
   },true);
  }catch(e){}
 })();
-
-/* v267: units panel floats out of the card; warehouse select and header total stop clipping */
+/* v268: units panel floats out of the card; warehouse select and header total stop clipping */
 (function(){
  try{
-  if(window.__mkF267)return; window.__mkF267=1;
-  if(!document.getElementById('mk267css')){
-   var st=document.createElement('style');st.id='mk267css';
-   st.textContent='html.ovx-phone .page.mkwin .mkwh .box{min-height:0!important;padding:0 6px!important;display:flex!important;align-items:center!important}
-'+
-    'html.ovx-phone .page.mkwin .mkwh select{min-height:34px!important;height:34px!important;padding:0 6px!important;font-size:12.5px!important;line-height:1!important}
-'+
-    'html.ovx-phone .page.mkwin .mktot{flex:0 0 auto!important;min-width:98px!important;padding:6px 10px!important}
-'+
-    'html.ovx-phone .page.mkwin .mktot b{white-space:nowrap!important;overflow:visible!important;max-width:none!important;font-size:15px!important;line-height:1.2!important}
-'+
-    'html.ovx-phone .page.mkwin .mktot small{white-space:nowrap!important}';
+  if(window.__mkF268)return; window.__mkF268=1;
+  if(!document.getElementById('mk268css')){
+   var css='html.ovx-phone .page.mkwin .mkwh .box{min-height:0!important;padding:0 6px!important;display:flex!important;align-items:center!important}';
+   css+='html.ovx-phone .page.mkwin .mkwh select{min-height:34px!important;height:34px!important;padding:0 6px!important;font-size:12.5px!important;line-height:1!important}';
+   css+='html.ovx-phone .page.mkwin .mktot{flex:0 0 auto!important;min-width:98px!important;padding:6px 10px!important}';
+   css+='html.ovx-phone .page.mkwin .mktot b{white-space:nowrap!important;overflow:visible!important;max-width:none!important;font-size:15px!important;line-height:1.2!important}';
+   css+='html.ovx-phone .page.mkwin .mktot small{white-space:nowrap!important}';
+   var st=document.createElement('style');st.id='mk268css';st.textContent=css;
    document.head.appendChild(st);
   }
  }catch(e){}
