@@ -20,6 +20,13 @@
       .replace(/\s+/g, ' ')
       .trim();
   }
+  function dless(s) {
+    return norm(s).replace(/[\u0628\u062A\u062B]/g, '\u0628').replace(/[\u062C\u062D\u062E]/g, '\u062D')
+      .replace(/[\u062F\u0630]/g, '\u062F').replace(/[\u0631\u0632]/g, '\u0631')
+      .replace(/[\u0633\u0634]/g, '\u0633').replace(/[\u0635\u0636]/g, '\u0635')
+      .replace(/[\u0637\u0638]/g, '\u0637').replace(/[\u0639\u063A]/g, '\u0639')
+      .replace(/[\u0641\u0642]/g, '\u0641');
+  }
   function toks(q) { var n = norm(q); return n ? n.split(' ') : []; }
 
   function unitsOf(p) {
@@ -271,8 +278,13 @@
       if (x && x.cc && x.cc !== 'الكل' && (p.cat || 'عام') !== x.cc) continue;
       if (q.length) {
         var t = norm(p.name) + ' ' + norm(p.barcode || '');
-        var ok = true;
-        for (var k = 0; k < q.length; k++) if (t.indexOf(q[k]) < 0) { ok = false; break; }
+        var ok = true, k = 0;
+        for (k = 0; k < q.length; k++) if (t.indexOf(q[k]) < 0) { ok = false; break; }
+        if (!ok) {
+          var t2 = dless(p.name) + ' ' + dless(p.barcode || '');
+          ok = true;
+          for (k = 0; k < q.length; k++) if (t2.indexOf(dless(q[k])) < 0) { ok = false; break; }
+        }
         if (!ok) continue;
       }
       out.push(p);
