@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><head>
+<!doctype html><html lang="ar" dir="rtl"><head><script>/* v310: esc متاحة لكل الشاشات */window.esc=window.esc||function(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")};</script>
 <meta http-equiv="Cache-Control" content="no-store">
 <style id="h522fit">
 .ovk .c .v{display:flex!important;align-items:baseline;justify-content:flex-start;gap:4px;white-space:nowrap!important;overflow:visible!important;max-width:100%}
@@ -593,7 +593,7 @@ for(var i=0;i<B.length;i++){
   if(plain&&!rs&&role)w('mk_role_'+role+'_'+B[i],plain);
   else if(rs&&!plain)w(B[i],rs);
 }
-}catch(e){}})();</script><script src="/admin/app-586.js?v=306"></script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=70;
+}catch(e){}})();</script><script src="/admin/app-586.js?v=310"></script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=70;
 /* v585: تحديث غير معطّل + الجلسة محفوظة */
 window.mkUpdApply=function(w){
   var snap={u:location.href,k:{}};
@@ -694,17 +694,32 @@ function vlLoad(){VL.busy=true;VL.err='';render();
     .catch(function(e){VL.busy=false;VL.err=/does not exist|schema cache|42P01|PGRST205/i.test(String(e&&e.message))?'شغّل SQL سجل التلاعب في Supabase الأول':'تعذر تحميل السجل، جرّب تاني';render()})}
 function vlDate(s){return window.__MKDT(s)}
 try{window.VL=VL;window.vlLoad=vlLoad}catch(e){}
+function vlInRange(r){
+  try{
+    var f=String(RR.from||''),t=String(RR.to||'');
+    if(!f&&!t)return true;
+    var d=String(r&&r.at||'').slice(0,10);
+    if(!d)return true;
+    if(f&&d<f)return false;
+    if(t&&d>t)return false;
+    return true;
+  }catch(e){return true}
+}
 function vVoid(){
-  if(!VL.loaded&&!VL.busy)setTimeout(function(){vlLoad()},10);
-  var h='<div class="page"><h2>سجل التلاعب</h2>'+rrHead(false);
+  if(!VL.loaded&&!VL.busy&&!VL.tried){VL.tried=1;setTimeout(function(){vlLoad()},10);}
+  var h='<div class="page"><h2>سجل التلاعب</h2>'+rrHead(true);
   var reps=(window.__MK_ST.reps||[]).filter(function(r){return ['cashier','manager','admin'].indexOf(r.role)>=0});var _seen={};reps.forEach(function(r){_seen[String(r.id)]=1});((typeof VL!=='undefined'&&VL&&VL.rows)||[]).forEach(function(r){var k=String(r.cashier_id||'');if(k&&!_seen[k]){_seen[k]=1;reps.push({id:r.cashier_id,name:r.cashier_name||'كاشير',role:'cashier'})}});
   h+='<div class="box"><label class="lbl" style="margin-top:0">فلتر بالكاشير</label><select data-ch="vlc:1"><option value="">كل الكاشيرين</option>'+
      reps.map(function(r){return '<option value="'+r.id+'" '+(VL.cashier===r.id?'selected':'')+'>'+esc(r.name||r.email||'')+'</option>'}).join('')+'</select>'+
-     '<div class="row" style="margin-top:10px"><span class="sp mut">'+VL.rows.length+' حركة</span><button class="btn ghost" style="width:auto;padding:10px 14px" data-a="vlreload">تحديث</button></div></div>';
+     '<div class="row" style="margin-top:10px"><span class="sp mut" id="vlcnt">'+n((VL.rows||[]).filter(vlInRange).length)+' حركة</span><button class="btn ghost" style="width:auto;padding:10px 14px" data-a="vlreload">تحديث</button></div></div>';
   if(VL.err)h+='<div class="err">'+esc(VL.err)+'</div>';
   if(window.__VLMISS)h+='<div class="err">سجل ناقص: '+window.__VLMISS+' حركة اتعملت ومسجلتش في السجل — راجع الحركة اللي عملتها</div>';
   if(VL.busy)h+='<div class="box"><div class="mut">جاري التحميل…</div></div>';
-  h+=VL.rows.map(function(r){var p=r.payload||{},items=(p.items||(p.sale&&p.sale.items)||[]);
+  h+='<div id="vlrows">'+vlRowsHtml((VL.rows||[]).filter(vlInRange))+'</div>';
+  if(!(VL.rows||[]).length&&!VL.busy&&!VL.err)h+='<div class="empty">مفيش حركات مسجلة</div>';
+  return h+'</div>'}
+function vlRowsHtml(list){
+  return (list||[]).map(function(r){var p=r.payload||{},items=(p.items||(p.sale&&p.sale.items)||[]);
     var isItem=r.kind==='item_removed';
     var bg=isItem?'background:#fdecea;border-color:#f5b5b0':'';
     return '<div class="box" style="'+bg+'"><div class="row"><b class="sp">'+(r.__e27?('تعديل فاتورة '+(r.kind==='b'?'شراء':'بيع')+(r.invoice_id?' #'+esc(r.invoice_id):'')):(isItem?'صنف محذوف':'فاتورة ملغية')+(r.sale_no?' • '+esc(r.sale_no):''))+'</b>'+
@@ -712,9 +727,7 @@ function vVoid(){
       '<div class="mut">'+esc(vlDate(r.at))+' • '+esc(r.cashier_name||'')+(r.total!=null?' • إجمالي '+n(r.total)+' ج':'')+'</div>'+
       (isItem&&p.line?'<div class="row" style="margin-top:6px"><span class="sp">'+esc(p.line.name||'')+'</span><b>'+n(p.line.q)+' × '+n(p.line.price)+'</b></div>':'')+
       (items.length?'<div class="mut" style="margin-top:6px">'+items.length+' صنف: '+items.slice(0,6).map(function(l){return esc(l.name||'')}).join(' • ')+(items.length>6?' …':'')+'</div>':'')+
-      (r.__e27?'<div class="mut" style="margin-top:6px">'+esc(vlEd27(r))+'</div>':'<button class="btn ghost" style="margin-top:8px" data-a="vlopen" data-v="'+r.id+'">فتح في فاتورة جديدة</button>')+'</div>'}).join('');
-  if(!VL.rows.length&&!VL.busy&&!VL.err)h+='<div class="empty">مفيش حركات مسجلة</div>';
-  return h+'</div>'}
+      (r.__e27?'<div class="mut" style="margin-top:6px">'+esc(vlEd27(r))+'</div>':'<button class="btn ghost" style="margin-top:8px" data-a="vlopen" data-v="'+r.id+'">فتح في فاتورة جديدة</button>')+'</div>'}).join('')}
 A.vlreload=function(){VL.loaded=false;vlLoad()};
 A.vlopen=function(d){var r=(VL.rows||[]).filter(function(x){return String(x.id)===String(d.v)})[0];if(!r)return;
   var p=r.payload||{},items=(p.items||(p.sale&&p.sale.items)||[]).map(function(l){return {pid:l.pid,name:l.name,u:l.u||'p',q:Number(l.q)||0,price:Number(l.price)||0}});
@@ -897,8 +910,7 @@ function lblPrintHtml(){
   var cur=RR.pcat||'الكل';
   var l=lblItems().slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name),'ar')});
   var head='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>ملصقات الرف - '+esc(cur)+'</title><style>'+LBL_CSS+'</style></head><body>';
-  if(!l.length)return head+'<div style="padding:20px;font-family:Tahoma">مفيش أصناف بسعر مسجل في القسم ده</div>
-</body></html>';
+  if(!l.length)return head+'<div style="padding:20px;font-family:Tahoma">مفيش أصناف بسعر مسجل في القسم ده</div>\n</body></html>';
   var cells=l.map(function(p){
     var op=lblOfferPrice(p),nm=esc(p.name);
     if(op!=null)return '<div class="lab offer"><div class="nm">'+nm+'</div><div class="pr"><b>'+n(op)+'</b><span class="cur">ج</span><span class="sep">بدل</span><s>'+n(p.piece_price)+'</s></div><span class="tag">عرض</span></div>';
@@ -11039,7 +11051,8 @@ html body .page.mkwin:has(#pos_scan) .mkrow97>div:not(.mks97):not(.mkq97){ flex:
     if(!sib||!sib.parentNode)return;
     var a=document.createElement('a');
     a.id='mknegstock';
-    a.href='negstock.html';
+    a.href='#negstock';
+    a.onclick=function(ev){try{ev.preventDefault();ev.stopPropagation()}catch(e){}try{if(window.__NEG900)window.__NEG900.open()}catch(e){}return false;};
     a.className=sib.className;
     a.setAttribute('style','display:block;width:100%;text-align:right;padding:9px 12px;margin:2px 0;font-weight:700;color:inherit;text-decoration:none;border-radius:10px;background:rgba(120,90,200,.10)');
     a.textContent='الأصناف السالبة';
@@ -11691,4 +11704,9 @@ html.ovx-phone .page.mkwin [data-exp-line]>:nth-child(2) .seg button.on{display:
 
 ;try{(function(){if(window.__MKFIXONE)return;window.__MKFIXONE=1;var t=0,last=0;function runAll(){var now=Date.now();if(now-last<60)return;last=now;var q=window.__MKFIXQ||[];if(q.length){try{q[q.length-1]()}catch(e){}}var _q2=window.__MKQ||[];for(var _j=0;_j<_q2.length;_j++){try{_q2[_j]()}catch(e){}}}function sched(){if(t)return;t=requestAnimationFrame(function(){t=0;runAll();});}try{new MutationObserver(sched).observe(document.body,{childList:true,subtree:true});}catch(e){}window.__MKFIXALL=sched;document.addEventListener("click",sched,true);document.addEventListener("input",sched,true);document.addEventListener("change",sched,true);document.addEventListener("focusin",sched,true);sched();})();}catch(e){}
 </script>
-<script src="/admin/sale-900.js?v=307"></script>
+<script src="/admin/sale-900.js?v=310"></script>
+<script src="/admin/buy-900.js?v=310"></script>
+<script src="/admin/count-900.js?v=310"></script>
+<script src="/admin/pwh-900.js?v=310"></script>
+<script src="/admin/neg-900.js?v=310"></script>
+<script src="/admin/wpr-900.js?v=310"></script>
