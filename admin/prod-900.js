@@ -49,6 +49,10 @@
     + '#prod900 .p9add{width:100%;height:40px;border-radius:11px;border:1px dashed #1e2380;background:#fff;color:#1e2380;font-weight:bold;font-size:13px;margin-top:2px}'
     + '#prod900 .p9big{height:52px!important;font-size:22px!important;font-weight:bold;text-align:center}'
     + '#prod900 .p9hint{font-size:11px;color:#4b5563;margin-top:6px;line-height:1.5}'
+    + '#prod900 .p9whp{display:grid;gap:5px 6px;align-items:center;margin-top:4px}'
+    + '#prod900 .p9whph{font-size:11px;font-weight:700;color:#1e2380;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+    + '#prod900 .p9whpn{font-size:11px;font-weight:700;color:#1e2380;white-space:normal;line-height:1.25;word-break:break-word}'
+    + '#prod900 .p9whp input{width:100%;height:34px;min-height:0;text-align:center;font-size:12.5px;font-weight:700;padding:0 4px}'
     + '#prod900 .p9row{display:flex;gap:6px}'
     + '#prod900 .p9row>div{flex:1;min-width:0}'
     + '#prod900 .p9btn{height:40px;border-radius:11px;border:1px solid #1e2380;background:#1e2380;color:#fff;font-weight:bold;font-size:13px;padding:0 12px}'
@@ -206,19 +210,45 @@
     el.textContent = txt + cur;
   }
 
+  function readWhp() {
+    try {
+      var ws = whList();
+      for (var i = 0; i < ws.length; i++) {
+        var w = ws[i];
+        var row = null;
+        for (var k = 0; k < S.whp.length; k++) { if (String(S.whp[k].warehouse_id) === String(w.id)) { row = S.whp[k]; break; } }
+        if (!row) { row = { warehouse_id: w.id }; S.whp.push(row); }
+        for (var j = 0; j < S.rows.length; j++) {
+          var inp = document.querySelector('[data-whp="' + w.id + '"][data-u="' + S.rows[j].unit + '"]');
+          if (inp) row[S.rows[j].unit] = String(inp.value || '');
+        }
+      }
+    } catch (e) {}
+  }
+
   function paintWhp() {
     var host = document.getElementById('p9whp');
     if (!host) return;
     var ws = whList();
     if (!ws.length) { host.innerHTML = '<div class="p9hint">مفيش مخازن متاحة.</div>'; return; }
-    var h = '';
+    var us = S.rows.map(function (r) { return r.unit; });
+    if (!us.length) us = ['c'];
+    var cols = '88px ' + us.map(function () { return '1fr'; }).join(' ');
+    var h = '<div class="p9whp" style="grid-template-columns:' + cols + '">';
+    h += '<span></span>';
+    for (var u = 0; u < us.length; u++) h += '<b class="p9whph">' + esc(uname(us[u])) + '</b>';
     for (var i = 0; i < ws.length; i++) {
       var w = ws[i];
-      var v = S.whp.filter(function (x) { return String(x.warehouse_id) === String(w.id); })[0] || {};
-      h += '<div class="p9ur"><div class="sp" style="font-size:12px;font-weight:bold;color:#1e2380">' + esc(w.name) + '</div>'
-        + '<div class="p9f"><span class="p9lb">كرتونة</span><input data-whp="' + esc(w.id) + '" data-u="c" inputmode="decimal" value="' + esc(v.c == null ? '' : v.c) + '"></div>'
-        + '<div class="p9f"><span class="p9lb">قطعة</span><input data-whp="' + esc(w.id) + '" data-u="p" inputmode="decimal" value="' + esc(v.p == null ? '' : v.p) + '"></div></div>';
+      var row = null;
+      for (var k = 0; k < S.whp.length; k++) { if (String(S.whp[k].warehouse_id) === String(w.id)) { row = S.whp[k]; break; } }
+      row = row || {};
+      h += '<span class="p9whpn">' + esc(w.name) + '</span>';
+      for (var j = 0; j < us.length; j++) {
+        var v = row[us[j]];
+        h += '<input data-whp="' + esc(w.id) + '" data-u="' + esc(us[j]) + '" inputmode="decimal" placeholder="—" value="' + esc(v == null ? '' : v) + '">';
+      }
     }
+    h += '</div>';
     host.innerHTML = h;
   }
 
@@ -470,12 +500,12 @@
     if (!f || !ws.length) { ok(); return; }
     var jobs = [];
     ws.forEach(function (w) {
-      ['c', 'p'].forEach(function (u) {
-        var inp = document.querySelector('[data-whp="' + w.id + '"][data-u="' + u + '"]');
+      S.rows.forEach(function (r) {
+        var inp = document.querySelector('[data-whp="' + w.id + '"][data-u="' + r.unit + '"]');
         if (!inp) return;
         var raw = String(inp.value || '').trim();
         if (!raw) return;
-        jobs.push(f('/rest/v1/warehouse_prices', { method: 'POST', prefer: 'resolution=merge-duplicates', body: [{ product_id: Number(pid), warehouse_id: Number(w.id), unit: u, price: nm(raw) }] }).catch(function () {}));
+        jobs.push(f('/rest/v1/warehouse_prices', { method: 'POST', prefer: 'resolution=merge-duplicates', body: [{ product_id: Number(pid), warehouse_id: Number(w.id), unit: r.unit, price: nm(raw) }] }).catch(function () {}));
       });
     });
     Promise.all(jobs).then(function () { ok(); }, function () { ok(); });
@@ -532,17 +562,21 @@
         readRows();
         var used = S.rows.map(function (r) { return String(r.unit); });
         var pick = ulist().filter(function (u) { return used.indexOf(u.code) < 0; })[0] || ulist()[0];
+        readWhp();
         S.rows.push({ unit: pick.code, factor: '', price: '', barcode: '' });
         paintUnits();
+        paintWhp();
         try { var el = document.getElementById('p9bc_' + (S.rows.length - 1)); if (el) { el.focus(); el.scrollIntoView({ block: 'center' }); } } catch (e) {}
         return;
       }
       if (a === 'del') {
         readRows();
         var i = Number(b.getAttribute('data-i'));
-        if (S.rows.length <= 1) { S.rows[0].barcode = ''; paintUnits(); return; }
+        if (S.rows.length <= 1) { S.rows[0].barcode = ''; paintUnits(); paintWhp(); return; }
+        readWhp();
         S.rows.splice(i, 1);
         paintUnits();
+        paintWhp();
         return;
       }
       if (a === 'scan') {
@@ -561,7 +595,7 @@
       var t = ev.target;
       if (t && t.id === 'p9cat' && t.value === '__new') { var n = document.getElementById('p9catnew'); if (n) { n.style.display = 'block'; n.focus(); } }
       if (t && t.id === 'p9stku') paintConv();
-      if (t && t.getAttribute && t.getAttribute('data-p9') === 'unit') { readRows(); paintUnits(); paintConv(); }
+      if (t && t.getAttribute && t.getAttribute('data-p9') === 'unit') { readRows(); readWhp(); paintUnits(); paintWhp(); paintConv(); }
     }, false);
     w.addEventListener('input', function (ev) {
       var t = ev.target;
