@@ -453,6 +453,7 @@
     var A = Ax(), p = STx() && STx().edit;
     if (!A || !A.saveprod || !p) return;
     readRows();
+    try { readWhp(); } catch (e) {}
     var name = String((document.getElementById('p9name') || {}).value || '').trim();
     var err = document.getElementById('p9err');
     if (!name) { if (err) { err.textContent = 'اكتب اسم الصنف'; err.style.color = '#b91c1c'; } return; }
@@ -758,28 +759,17 @@
     ws.forEach(function (w) {
       S.rows.forEach(function (r) {
         var inp = document.querySelector('[data-whp="' + w.id + '"][data-u="' + r.unit + '"]');
-        if (!inp) return;
-        var raw = String(inp.value || '').trim();
+        var raw = '';
+        var srow = null;
+        for (var _q = 0; _q < S.whp.length; _q++) { if (String(S.whp[_q].warehouse_id) === String(w.id)) { srow = S.whp[_q]; break; } }
+        if (srow && srow[r.unit] != null && String(srow[r.unit]).trim() !== '') raw = String(srow[r.unit]).trim();
+        else if (inp) raw = String(inp.value || '').trim();
         if (!raw) return;
         var pv = nm(raw);
         if (!(pv >= 0)) return;
         _sent.push({ wh: String(w.id), unit: r.unit, price: pv });
-        var _patchRow = function () {
-          var body = {};
-          if (String(r.unit) === 'c') body.carton_price = pv; else body.piece_price = pv;
-          var q = '/rest/v1/warehouse_prices?product_id=eq.' + encodeURIComponent(pid) + '&warehouse_id=eq.' + encodeURIComponent(w.id) + '&unit=eq.' + encodeURIComponent(r.unit);
-          return f(q, { method: 'PATCH', body: body, prefer: 'return=representation' }).then(function (got) {
-            if (got && got.length) return got;
-            var ins = { product_id: Number(pid), warehouse_id: w.id, unit: String(r.unit) };
-            if (String(r.unit) === 'c') ins.carton_price = pv; else ins.piece_price = pv;
-            return f('/rest/v1/warehouse_prices', { method: 'POST', body: ins, prefer: 'return=representation' });
-          });
-        };
         jobs.push(Promise.resolve(R('admin_save_unit_price', { p_pid: Number(pid), p_wh: String(w.id), p_unit: r.unit, p_price: pv }))
-          .then(function () { return _patchRow(); })
-          .catch(function (e) {
-            return _patchRow().catch(function (e2) { _errs.push(r.unit + '@' + w.id + ': ' + String((e && (e.message || e.hint)) || e || '').slice(0, 60)); });
-          }));
+          .catch(function (e) { _errs.push(r.unit + '@' + w.id + ': ' + String((e && (e.message || e.hint)) || e || '').slice(0, 60)); }));
       });
     });
     Promise.all(jobs).then(function () {
