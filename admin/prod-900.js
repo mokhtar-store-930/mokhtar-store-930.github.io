@@ -84,8 +84,8 @@
       + '<div class="p9ur"><input id="p9bc_' + i + '" dir="ltr" inputmode="numeric" placeholder="باركود ' + esc(uname(r.unit)) + '" value="' + esc(r.barcode || '') + '">'
       + '<button type="button" class="p9cam" data-p9="scan" data-i="' + i + '" title="مسح باركود">📷</button>'
       + '<button type="button" class="p9del" data-p9="del" data-i="' + i + '" title="حذف الوحدة">✕</button></div>'
-      + '<div class="p9ur"><div class="sp"><span class="p9lb">الوحدة</span><select data-p9="unit" data-i="' + i + '">' + opts + '</select></div>'
-      + '<div class="p9f"><span class="p9lb">فيها كام</span><input id="p9f_' + i + '" inputmode="decimal" value="' + esc(r.factor == null ? '' : r.factor) + '" placeholder="—"></div>'
+      + '<div class="p9ur"><div class="sp"><span class="p9lb">الوحدة</span><input list="p9ulist" data-p9="unit" data-i="' + i + '" value="' + esc(uname(r.unit || '')) + '" placeholder="اسم الوحدة"></div>'
+      + '<div class="p9f"><span class="p9lb">فيها كام</span><input id="p9f_' + i + '" inputmode="decimal" value="' + esc((r.par != null && r.par !== '') ? r.par : (r.factor == null ? '' : r.factor)) + '" placeholder="—"></div>'
       + '<div class="p9f"><span class="p9lb">السعر</span><input id="p9pr_' + i + '" inputmode="decimal" value="' + esc(r.price == null ? '' : r.price) + '"></div></div>'
       + '</div>';
   }
@@ -114,6 +114,7 @@
 
     h += '<div class="p9sec"><div class="p9st">الوحدات <b style="font-size:11px;color:#6b7280;font-weight:normal">(الوحدة، الكرتونة فيها كام، السعر)</b></div>';
     h += '<div class="p9ur" style="margin-bottom:8px"><div class="sp"><span class="p9lb">باركود الصنف</span><input id="p9bcprod" dir="ltr" inputmode="numeric" placeholder="باركود البحث" value="' + esc((STx() && STx().edit && STx().edit.barcode) || '') + '"></div></div>';
+    h += '<datalist id="p9ulist">' + ulist().map(function (u) { var _nm = u.name || DEF[u.code] || u.code; return '<option value="' + esc(_nm) + '">' + esc(_nm) + '</option>'; }).join('') + '</datalist>';
     h += '<div id="p9units">';
     for (var i = 0; i < S.rows.length; i++) h += unitRowHtml(S.rows[i], i);
     h += '</div><button type="button" class="p9add" data-p9="add">+ وحدة</button>';
@@ -184,7 +185,9 @@
       if (S.rows.length) {
         var parts = [];
         for (var k = 0; k < S.rows.length - 1 && k < 3; k++) {
-          parts.push(uname(S.rows[k].unit) + ' = ' + num(nm(S.rows[k].factor) || 1) + ' ' + uname(S.rows[k + 1].unit));
+          var _pv = nm(S.rows[k].par);
+          if (!(_pv > 0)) _pv = nm(S.rows[k].factor);
+          parts.push(uname(S.rows[k].unit) + ' = ' + num(_pv || 1) + ' ' + uname(S.rows[k + 1].unit));
         }
         s = parts.join(' · ');
       }
@@ -257,11 +260,18 @@
     if (String(S.loadedFor) === String(p.id)) return Promise.resolve();
     var f = api();
     var jobs = [];
+    S.pars = {};
+    jobs.push(f('/rest/v1/app_flags?select=v&k=eq.' + encodeURIComponent('unit_par:' + String(p.id))).then(function (r) {
+      var v = (r && r[0] && r[0].v) || '';
+      try { S.pars = v ? (typeof v === 'string' ? JSON.parse(v) : v) : {}; } catch (e) { S.pars = {}; }
+      if (!S.pars || typeof S.pars !== 'object') S.pars = {};
+    }).catch(function () { S.pars = {}; }));
     jobs.push(f('/rest/v1/product_units?select=unit,pieces,price,active&product_id=eq.' + encodeURIComponent(p.id)).then(function (r) {
       var rows = (r || []).filter(function (x) { return x.active !== false; }).sort(function (a, b) { return Number(b.pieces || 0) - Number(a.pieces || 0); });
       var _rel = relFactors(rows);
       S.rows = rows.map(function (x, i) {
-        return { unit: x.unit, factor: _rel[i], price: x.price == null ? '' : x.price, barcode: '' };
+        var _p = (S.pars && S.pars[String(x.unit)] != null) ? S.pars[String(x.unit)] : _rel[i];
+        return { unit: x.unit, factor: _p, par: _p, pieces: Number(x.pieces) || 1, price: x.price == null ? '' : x.price, barcode: '' };
       });
       if (!S.rows.length) S.rows = [{ unit: 'c', factor: '', price: p.carton_price || '', barcode: '' }];
       S.loadedFor = p.id;
@@ -338,8 +348,19 @@
       var f = document.getElementById('p9f_' + i);
       var pr = document.getElementById('p9pr_' + i);
       if (bc) S.rows[i].barcode = String(bc.value || '').trim();
-      if (sel) S.rows[i].unit = sel.value;
-      if (f) S.rows[i].factor = f.value;
+      if (sel) {
+        var _t = String(sel.value || '').trim();
+        var _c = _t;
+        try {
+          var _known = ulist() || [];
+          for (var _z = 0; _z < _known.length; _z++) {
+            var _n = String(_known[_z].name || DEF[_known[_z].code] || _known[_z].code);
+            if (_n === _t) { _c = String(_known[_z].code); break; }
+          }
+        } catch (e) {}
+        S.rows[i].unit = _c;
+      }
+      if (f) { S.rows[i].par = f.value; S.rows[i].factor = f.value; }
       if (pr) S.rows[i].price = pr.value;
     }
   }
@@ -355,10 +376,13 @@
   }
 
   function piecesOf(i) {
-    var own = nm((S.rows[i] || {}).factor);
     var pcs = 1;
-    for (var k = S.rows.length - 1; k > i; k--) pcs *= (nm(S.rows[k].factor) || 1);
-    if (own > 0) pcs *= own;
+    for (var k = S.rows.length - 1; k >= i; k--) {
+      var v = nm((S.rows[k] || {}).par);
+      if (!(v > 0)) v = nm((S.rows[k] || {}).factor);
+      if (!(v > 0)) v = 1;
+      pcs *= v;
+    }
     return pcs;
   }
 
@@ -548,6 +572,9 @@
   try { window.__ensureUnits900 = ensureUnits; } catch (e) {}
   try {
     window.__savePU900 = function (pid, rows) {
+      var _badRows = false;
+      (rows || []).forEach(function (r) { if (!r || !String(r.unit || '').trim()) _badRows = true; });
+      if (_badRows) return Promise.resolve();
       var codes = [];
       (rows || []).forEach(function (r) { if (r && r.unit && codes.indexOf(r.unit) < 0) codes.push(r.unit); });
       return new Promise(function (res) { ensureUnits(codes, function () { res(); }); }).then(function () {
@@ -576,8 +603,30 @@
     }
     if (!rows.length) { done('اتحفظ الصنف'); return; }
     var codes = [];
-    rows.forEach(function (r) { if (r.unit && codes.indexOf(r.unit) < 0) codes.push(r.unit); });
+    var _dup = '';
+    rows.forEach(function (r) {
+      if (!r.unit) { _dup = 'فاضي'; return; }
+      if (codes.indexOf(r.unit) >= 0) { if (!_dup) _dup = r.unit; return; }
+      codes.push(r.unit);
+    });
+    if (_dup) {
+      var _e1 = document.getElementById('p9err');
+      var _m1 = (_dup === 'فاضي') ? 'اكتب اسم لكل وحدة' : ('الوحدة «' + _dup + '» مكررة في نفس الصنف — اكتب اسم مختلف لكل وحدة');
+      if (_e1) { _e1.style.color = '#b91c1c'; _e1.textContent = _m1; }
+      try { if (window.toast) toast(_m1); } catch (x) {}
+      return;
+    }
+    var _parMap = {};
+    S.rows.forEach(function (r) { var v = nm(r.par); if (r.unit && v > 0) _parMap[String(r.unit)] = v; });
     ensureUnits(codes, function () {
+    var _flagKey = 'unit_par:' + String(pid);
+    var _flagVal = JSON.stringify(_parMap);
+    try {
+      f('/rest/v1/app_flags?k=eq.' + encodeURIComponent(_flagKey), { method: 'PATCH', body: { v: _flagVal }, prefer: 'return=representation' }).then(function (r) {
+        if (r && r.length) return r;
+        return f('/rest/v1/app_flags', { method: 'POST', body: { k: _flagKey, v: _flagVal }, prefer: 'return=representation' });
+      }).catch(function () {});
+    } catch (e) {}
     R('admin_save_product_units', { p_pid: Number(pid), p_rows: rows }).then(function () {
       try {
         f('/rest/v1/product_units?select=unit,pieces,price,active&product_id=eq.' + encodeURIComponent(pid)).then(function (got) {
