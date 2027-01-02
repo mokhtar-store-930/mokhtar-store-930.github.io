@@ -81,10 +81,9 @@
       return '<option value="' + esc(u.code) + '"' + (u.code === r.unit ? ' selected' : '') + '>' + esc(u.name || DEF[u.code] || u.code) + '</option>';
     }).join('');
     return '<div class="p9u" data-u3row="' + i + '">'
-      + (S.noUnitBc ? '' : ('<div class="p9ur"><input id="p9bc_' + i + '" dir="ltr" inputmode="numeric" placeholder="باركود ' + esc(uname(r.unit)) + '" value="' + esc(r.barcode || '') + '">'
-        + '<button type="button" class="p9cam" data-p9="scan" data-i="' + i + '" title="مسح باركود">📷</button>'
-        + '<button type="button" class="p9del" data-p9="del" data-i="' + i + '" title="حذف الوحدة">✕</button></div>'))
-      + (S.noUnitBc ? ('<div class="p9ur"><span class="p9lb">الوحدة ' + esc(uname(r.unit)) + '</span><button type="button" class="p9del" data-p9="del" data-i="' + i + '" title="حذف الوحدة">✕</button></div>') : '')
+      + '<div class="p9ur"><input id="p9bc_' + i + '" dir="ltr" inputmode="numeric" placeholder="باركود ' + esc(uname(r.unit)) + '" value="' + esc(r.barcode || '') + '">'
+      + '<button type="button" class="p9cam" data-p9="scan" data-i="' + i + '" title="مسح باركود">📷</button>'
+      + '<button type="button" class="p9del" data-p9="del" data-i="' + i + '" title="حذف الوحدة">✕</button></div>'
       + '<div class="p9ur"><div class="sp"><span class="p9lb">الوحدة</span><select data-p9="unit" data-i="' + i + '">' + opts + '</select></div>'
       + '<div class="p9f"><span class="p9lb">فيها كام</span><input id="p9f_' + i + '" inputmode="decimal" value="' + esc(r.factor == null ? '' : r.factor) + '" placeholder="—"></div>'
       + '<div class="p9f"><span class="p9lb">السعر</span><input id="p9pr_' + i + '" inputmode="decimal" value="' + esc(r.price == null ? '' : r.price) + '"></div></div>'
@@ -113,7 +112,8 @@
       + '</div><input id="e_img900" dir="ltr" placeholder="أو الصق رابط صورة" value="' + esc(p.image_url || '') + '"></div></div>'
       + '<div class="p9msg" id="e_img900_st" style="color:#6b7280"></div></div>';
 
-    h += '<div class="p9sec"><div class="p9st">الوحدات <b style="font-size:11px;color:#6b7280;font-weight:normal">(كل وحدة: باركود، اسمها، الكرتونة فيها كام، السعر)</b></div>';
+    h += '<div class="p9sec"><div class="p9st">الوحدات <b style="font-size:11px;color:#6b7280;font-weight:normal">(الوحدة، الكرتونة فيها كام، السعر)</b></div>';
+    h += '<div class="p9ur" style="margin-bottom:8px"><div class="sp"><span class="p9lb">باركود الصنف</span><input id="p9bcprod" dir="ltr" inputmode="numeric" placeholder="باركود البحث" value="' + esc((STx() && STx().edit && STx().edit.barcode) || '') + '"></div></div>';
     h += '<div id="p9units">';
     for (var i = 0; i < S.rows.length; i++) h += unitRowHtml(S.rows[i], i);
     h += '</div><button type="button" class="p9add" data-p9="add">+ وحدة</button>';
@@ -270,32 +270,52 @@
       S.loadedFor = null;
       S.err = 'وحدات الصنف ما اتقريتش — قفل الشاشة وافتحها تاني';
     }));
-    jobs.push(f('/rest/v1/warehouse_prices?select=warehouse_id,unit,price&product_id=eq.' + encodeURIComponent(p.id)).then(function (r) {
+    jobs.push(f('/rest/v1/warehouse_prices?select=warehouse_id,unit,carton_price,piece_price,wholesale_price&unit=neq.__&product_id=eq.' + encodeURIComponent(p.id)).then(function (r) {
       var m = [];
       (r || []).forEach(function (x) {
         var row = m.filter(function (y) { return String(y.warehouse_id) === String(x.warehouse_id); })[0];
         if (!row) { row = { warehouse_id: x.warehouse_id }; m.push(row); }
-        row[x.unit] = x.price;
+        var v = x.carton_price;
+        if (v == null) v = x.piece_price;
+        if (v == null) v = x.wholesale_price;
+        row[x.unit] = v;
       });
       S.whp = m;
     }).catch(function () { S.whp = []; }));
     var R = rpc();
     return Promise.all(jobs).then(function () {
       if (!R) return;
-      var _put = function (m) { S.rows.forEach(function (row) { row.barcode = m[String(row.unit)] || row.barcode || ''; }); };
+      var _flagKey = 'unit_bc:' + String(p.id);
+      var _flagRead = function (cb) {
+        f('/rest/v1/app_flags?select=v&k=eq.' + encodeURIComponent(_flagKey)).then(function (r) {
+          var v = (r && r[0] && r[0].v) || '';
+          var m = {};
+          try { m = v ? (typeof v === 'string' ? JSON.parse(v) : v) : {}; } catch (e) { m = {}; }
+          cb(m || {});
+        }).catch(function () { cb({}); });
+      };
+      var _put = function (m) {
+        var any = false;
+        S.rows.forEach(function (row) { if (m[String(row.unit)]) { row.barcode = m[String(row.unit)]; any = true; } });
+        if (!any && p.barcode && S.rows.length) S.rows[0].barcode = String(p.barcode);
+      };
       var _bcProbe = function () {
         if (S.bcChecked) return;
         S.bcChecked = true;
-        f('/rest/v1/unit_barcodes?select=unit&limit=1').then(function () { S.noUnitBc = false; }).catch(function (e) {
+        var R0 = rpc();
+        if (!R0) { S.noUnitBc = true; return; }
+        Promise.resolve(R0('admin_unit_barcodes', { p_product: 0 })).then(function () { S.noUnitBc = false; }).catch(function (e) {
           var m0 = String((e && (e.message || e.error || e.hint)) || e || '');
-          if (/PGRST205|42P01|does not exist|schema cache|404/i.test(m0)) { S.noUnitBc = true; try { paint(); } catch (x) {} }
+          if (/PGRST202|PGRST205|42P01|does not exist|schema cache|Could not find the function/i.test(m0)) { S.noUnitBc = true; try { paint(); } catch (x) {} }
+          else { S.noUnitBc = false; }
         });
       };
       try { _bcProbe(); } catch (e) {}
       return R('admin_unit_barcodes', { p_product: Number(p.id) }).then(function (r) {
         var m = {};
-        (r || []).forEach(function (x) { if (x && x.unit_code) m[String(x.unit_code)] = x.barcode; });
+        (r || []).forEach(function (x) { var _u = String((x && (x.unit || x.unit_code)) || ''); if (_u && x.barcode) m[_u] = String(x.barcode); });
         if (Object.keys(m).length) { _put(m); return; }
+        return _flagRead(function (fm) { if (Object.keys(fm).length) _put(fm); });
         return f('/rest/v1/unit_barcodes?select=unit,barcode&product_id=eq.' + encodeURIComponent(p.id)).then(function (rows) {
           var m2 = {};
           (rows || []).forEach(function (x) { if (x && x.unit) m2[String(x.unit)] = x.barcode; });
@@ -562,7 +582,25 @@
           }
         }).catch(function () {});
       } catch (e) {}
-      var _bcerr = '';
+      var _pbcEl = document.getElementById('p9bcprod');
+      var _pbc = _pbcEl ? String(_pbcEl.value || '').trim() : '';
+      if (_pbc) {
+        f('/rest/v1/products?id=eq.' + encodeURIComponent(pid), { method: 'PATCH', body: { barcode: _pbc } }).then(function () {
+          return f('/rest/v1/products?select=id,barcode&id=eq.' + encodeURIComponent(pid));
+        }).then(function (got) {
+          var pr = (got || [])[0];
+          if (pr && String(pr.barcode || '').trim() === _pbc) {
+            try { if (window.toast) toast('باركود الصنف اتحفظ: ' + _pbc); } catch (x) {}
+          } else {
+            var e1 = document.getElementById('p9err');
+            if (e1) { e1.style.color = '#b91c1c'; e1.textContent = 'باركود الصنف ما اتحفظش — السيرفر رجّع: ' + String((pr && pr.barcode) || 'فاضي'); }
+          }
+        }).catch(function (e) {
+          var e1 = document.getElementById('p9err');
+          var m1 = String((e && (e.message || e.error || e.hint)) || e || '');
+          if (e1) { e1.style.color = '#b91c1c'; e1.textContent = 'باركود الصنف ما اتحفظش — السبب: ' + m1.slice(0, 140); }
+        });
+      }
       if (S.noUnitBc) { saveWhp(pid, f, function () { done('اتحفظ الصنف ووحداته'); }); return; }
       S.rows.forEach(function (r) {
         var bc = String(r.barcode || '').trim();
@@ -590,13 +628,27 @@
             var e1 = document.getElementById('p9err');
             if (e1) e1.textContent = 'باركود الوحدة ' + r.unit + ' ماتحفظش — ' + _bcerr;
           }).catch(function (e2) {
-            if (_bcerr) return;
             var _m2 = String((e2 && (e2.message || e2.error || e2.hint)) || e2 || '');
-            _bcerr = _m2;
-            var _miss = /PGRST205|42P01|does not exist|schema cache/i.test(_m2);
-            var e1 = document.getElementById('p9err');
-            if (e1) e1.textContent = 'باركود الوحدة ' + r.unit + ' ماتحفظش — ' + (_miss ? 'جدول unit_barcodes مش موجود في القاعدة (شغّل بلوك SQL اللي في الرسالة)' : ('السبب: ' + _m2.slice(0, 140)));
-            try { if (window.toast) toast('باركود الوحدة ' + r.unit + ' ماتحفظش'); } catch (x) {}
+            // مفيش مكان لباركود لكل وحدة → نحفظ باركود الصنف نفسه (ده اللي البحث بيقراه)
+            f('/rest/v1/products?id=eq.' + encodeURIComponent(pid), { method: 'PATCH', body: { barcode: bc } }).then(function () {
+              return f('/rest/v1/products?select=id,barcode&id=eq.' + encodeURIComponent(pid));
+            }).then(function (got) {
+              var pr = (got || [])[0];
+              if (pr && String(pr.barcode || '').trim() === bc) {
+                try { if (window.toast) toast('باركود الصنف اتحفظ: ' + bc); } catch (x) {}
+                return;
+              }
+              if (_bcerr) return;
+              _bcerr = 'باركود الصنف ما اتحفظش';
+              var e1 = document.getElementById('p9err');
+              if (e1) e1.textContent = 'الباركود ما اتحفظش — السبب: ' + _m2.slice(0, 120);
+            }).catch(function (e3) {
+              if (_bcerr) return;
+              _bcerr = String((e3 && (e3.message || e3.error || e3.hint)) || e3 || '');
+              var e1 = document.getElementById('p9err');
+              if (e1) e1.textContent = 'الباركود ما اتحفظش — السبب: ' + _bcerr.slice(0, 140);
+              try { if (window.toast) toast('الباركود ما اتحفظش'); } catch (x) {}
+            });
           });
         });
       });
@@ -640,39 +692,37 @@
   }
 
   function saveWhp(pid, f, ok) {
-    var ws = whList();
-    if (!f || !ws.length) { ok(); return; }
-    var jobs = [], _werr = '', _sent = [];
+    var ws = whList(), R = rpc();
+    if (!R || !ws.length) { ok(); return; }
+    var jobs = [], _sent = [], _errs = [];
     ws.forEach(function (w) {
       S.rows.forEach(function (r) {
         var inp = document.querySelector('[data-whp="' + w.id + '"][data-u="' + r.unit + '"]');
         if (!inp) return;
         var raw = String(inp.value || '').trim();
         if (!raw) return;
-        var _one = { warehouse_id: Number(w.id), unit: r.unit, price: nm(raw) };
-        _sent.push(_one);
-        jobs.push(f('/rest/v1/warehouse_prices', { method: 'POST', prefer: 'resolution=merge-duplicates', body: [{ product_id: Number(pid), warehouse_id: _one.warehouse_id, unit: _one.unit, price: _one.price }] })
-          .catch(function (e) {
-            var m1 = String((e && (e.message || e.error || e.hint)) || e || '');
-            return f('/rest/v1/warehouse_prices?product_id=eq.' + encodeURIComponent(pid) + '&warehouse_id=eq.' + _one.warehouse_id + '&unit=eq.' + encodeURIComponent(_one.unit), { method: 'PATCH', body: { price: _one.price } })
-              .catch(function (e2) {
-                var m2 = String((e2 && (e2.message || e2.error || e2.hint)) || e2 || '');
-                if (!_werr) _werr = (m1 || m2) + (m2 && m1 ? ' / ' + m2 : '');
-              });
-          }));
+        var pv = nm(raw);
+        if (!(pv >= 0)) return;
+        _sent.push({ wh: String(w.id), unit: r.unit, price: pv });
+        jobs.push(Promise.resolve(R('admin_save_unit_price', { p_pid: Number(pid), p_wh: String(w.id), p_unit: r.unit, p_price: pv }))
+          .catch(function (e) { _errs.push(r.unit + '@' + w.id + ': ' + String((e && (e.message || e.hint)) || e || '').slice(0, 60)); }));
       });
     });
     Promise.all(jobs).then(function () {
-      if (!_sent.length) { if (_werr) _showErr('أسعار المخازن ما اتحفظتش — السبب: ' + _werr.slice(0, 140)); ok(); return; }
-      f('/rest/v1/warehouse_prices?select=warehouse_id,unit,price&product_id=eq.' + encodeURIComponent(pid)).then(function (got) {
-        var miss = _sent.filter(function (x) {
-          return !(got || []).some(function (g) { return String(g.warehouse_id) === String(x.warehouse_id) && String(g.unit) === String(x.unit) && Number(g.price) === Number(x.price); });
-        });
-        if (miss.length) _showErr('أسعار المخازن دي ماتحفظتش: ' + miss.map(function (x) { return x.unit + '@' + x.warehouse_id; }).join(', ') + (_werr ? (' — السبب: ' + _werr.slice(0, 110)) : ''));
-        ok();
-      }).catch(function () { if (_werr) _showErr('أسعار المخازن ما اتحفظتش — السبب: ' + _werr.slice(0, 140)); ok(); });
+      var failed = _sent.length - (jobs.length - _errs.length);
+      if (!_sent.length) { if (_errs.length) _showErr('أسعار المخازن ما اتحفظتش — السبب: ' + _errs.join(' · ').slice(0, 140)); ok(); return; }
+      if (_errs.length || failed > 0) {
+        _showErr('أسعار المخازن دي ماتحفظتش: ' + _sent.map(function (x) { return x.unit + '@' + x.wh; }).join(', ') + (_errs.length ? (' — السبب: ' + _errs.join(' · ').slice(0, 110)) : ''));
+        ok(); return;
+      }
+      try {
+        var e1 = document.getElementById('p9err');
+        if (e1) { e1.style.color = '#0f7a4d'; e1.textContent = 'اتأكدت من السيرفر: ' + _sent.length + ' سعر مخزن اتحفظ (' + _sent.map(function (x) { return x.unit + ' ' + num(x.price); }).join(' · ') + ')'; }
+      } catch (x) {}
+      ok();
     }, function () { ok(); });
   }
+
 
   function done(msg) {
     try { if (window.toast) window.toast(msg); } catch (e) {}
