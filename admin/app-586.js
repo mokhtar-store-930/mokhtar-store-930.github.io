@@ -614,7 +614,7 @@ function vCount(){try{window.T253&&window.T253('vCount')}catch(e){}if(X.csub==='
   return '<div class="page"><h2>جرد المخزون</h2><div class="mut" style="margin-bottom:8px">المخزن: <b>'+esc(WHNM())+'</b></div><div class="box"><div class="mut" style="padding:16px 0;text-align:center">'+esc(_m0)+'</div></div></div>';
  }
  var _cwh=((window.__WH||{}).id)||'';if(X.cntWh!==_cwh){X.cnt={};X.cntWh=_cwh}
- var q=X.cnq.trim().toLowerCase();var l=ST.prods.filter(function(p){return(X.cc==='الكل'||(p.cat||'عام')===X.cc)&&(!q||(p.name||'').toLowerCase().indexOf(q)>=0||(p.barcode&&String(p.barcode).toLowerCase().indexOf(q)>=0))});
+ var q=X.cnq.trim().toLowerCase();var l=ST.prods.filter(function(p){return(X.cc==='الكل'||(p.cat||'عام')===X.cc)&&(!q||(p.name||'').toLowerCase().indexOf(q)>=0||(p.barcode&&String(p.barcode).toLowerCase().indexOf(q)>=0)||(window.__UBC95&&window.__UBC95[q]&&String(window.__UBC95[q].pid)===String(p.id)))});
  var filled=Object.keys(X.cnt).filter(function(k){return X.cnt[k]!==''&&X.cnt[k]!==undefined&&X.cnt[k]!==null&&isFinite(Number(X.cnt[k]))}).length;
  var tot=0,dn=0;Object.keys(X.cnt).forEach(function(k){if(X.cnt[k]===''||X.cnt[k]===undefined||X.cnt[k]===null||!isFinite(Number(X.cnt[k])))return;var p=ST.prods.filter(function(x){return x.id==k})[0];if(!p)return;var d=Number(X.cnt[k])-WHSTK(p);if(d!==0)dn++;tot+=d*Number(p.cost||0)});
  return '<div class="page"><h2>جرد المخزون</h2><div class="mut" style="margin-bottom:8px">المخزن: <b>'+esc(WHNM())+'</b> — الفرق بيتطبق على نفس المخزن.</div><div class="chips" style="padding:0 0 8px"><button class="chip on" data-a="xcsub" data-v="new">جرد جديد</button><button class="chip" data-a="xcsub" data-v="log">سجل الجرد</button></div>'+

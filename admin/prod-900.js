@@ -560,10 +560,20 @@
   function saveUnits(pid, bcTop) {
     var R = rpc(), f = api();
     if (!R || !pid) { done('اتحفظ الصنف'); return; }
+    var _badPcs = '';
     var rows = S.rows.slice(0, 8).map(function (r, i) {
-      var f2 = (i >= S.rows.length - 1) ? 1 : (nm(r.factor) || 1);
+      var f2 = piecesOf(i);
+      f2 = Math.round(Number(f2) * 1000) / 1000;
+      if (!(f2 > 0) || Math.abs(f2 - Math.round(f2)) > 0.0001) _badPcs = uname(r.unit);
       return { unit: r.unit, pieces: f2, price: (nm(r.price) || null), active: true };
     }).filter(function (r) { return r.unit; });
+    if (_badPcs) {
+      var _e0 = document.getElementById('p9err');
+      var _m0 = 'كمية الوحدة «' + _badPcs + '» لازم تكون عدد صحيح أكبر من صفر — راجع خانات «فيها كام» قبل الحفظ';
+      if (_e0) { _e0.style.color = '#b91c1c'; _e0.textContent = _m0; }
+      try { if (window.toast) toast(_m0); } catch (x) {}
+      return;
+    }
     if (!rows.length) { done('اتحفظ الصنف'); return; }
     var codes = [];
     rows.forEach(function (r) { if (r.unit && codes.indexOf(r.unit) < 0) codes.push(r.unit); });
