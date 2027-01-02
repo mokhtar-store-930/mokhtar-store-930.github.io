@@ -3446,7 +3446,7 @@
    void 0;
    if(!pid){U3.pending={rows:out,rows0:rows};U3.msg='هتتحفظ مع الصنف';return render()}
    U3.busy=true;U3.err='';U3.msg='';
-   rpc('admin_save_product_units',{p_pid:Number(pid),p_rows:out}).then(function(){
+   (window.__savePU900?window.__savePU900(pid,out):rpc('admin_save_product_units',{p_pid:Number(pid),p_rows:out})).then(function(){
     if(Object.keys(body).length)api('/rest/v1/products?id=eq.'+encodeURIComponent(pid),{method:'PATCH',body:body}).then(function(){U3.patchErr=0}).catch(function(e){U3.patchErr=1;window.__LOADERR='وحدات الصنف اتحفظت، لكن سعر/حجم الكرتونة في الصنف ماتحدثش ('+String((e&&e.message)||e||'')+')';try{toast('تحذير: بيانات الكرتونة في الصنف ماتحدثتش')}catch(x){}});
     try{if(window.__PU95)window.__PU95.map={}}catch(e){};try{if(window.__UC84&&window.__UC84.reload)window.__UC84.reload()}catch(e){}
     try{(window.ST.prods||[]).forEach(function(pp){if(String(pp.id)===String(pid)){if(body.per)pp.per=body.per;if(body.carton_price!=null)pp.carton_price=body.carton_price;if(body.piece_price!=null)pp.piece_price=body.piece_price}})}catch(e){}
@@ -3469,7 +3469,7 @@
   U3.applyTo=function(id){
    var p=U3.pending;if(!p||!id)return;
    U3.pending=null;U3.pid=id;U3.rows=p.rows0;
-   return rpc('admin_save_product_units',{p_pid:Number(id),p_rows:p.rows}).then(function(){U3.saveErr=0}).catch(function(e){U3.saveErr=1;window.__LOADERR='وحدات الصنف الجديد ماتحفظتش ('+String((e&&e.message)||e||'')+')';try{toast('تحذير: وحدات الصنف الجديد ماتحفظتش')}catch(x){}});
+   return (window.__savePU900?window.__savePU900(id,p.rows):rpc('admin_save_product_units',{p_pid:Number(id),p_rows:p.rows})).then(function(){U3.saveErr=0}).catch(function(e){U3.saveErr=1;window.__LOADERR='وحدات الصنف الجديد ماتحفظتش ('+String((e&&e.message)||e||'')+')';try{toast('تحذير: وحدات الصنف الجديد ماتحفظتش')}catch(x){}});
   };
   function collect(){
    if(U3.pid)return;
@@ -4401,7 +4401,7 @@
    var r=_sp.apply(this,arguments);
    if(pid&&v&&v.rows&&v.rows.length){
     var out=v.rows.map(function(x,i){return {unit:x.unit,pieces:v.pcs[i],price:(n157(x.price)==null?null:n157(x.price)),active:true}});
-    rpc('admin_save_product_units',{p_pid:Number(pid),p_rows:out}).then(function(){
+    (window.__savePU900?window.__savePU900(pid,out):rpc('admin_save_product_units',{p_pid:Number(pid),p_rows:out})).then(function(){
      var vals=(window.__WPU3&&window.__WPU3.vals)||{},jobs=[];
      Object.keys(vals).forEach(function(k){
       var a=String(k).split('|'),w=a[0],u=a[1],raw=String(vals[k]==null?'':vals[k]).trim();
