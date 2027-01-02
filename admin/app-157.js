@@ -472,14 +472,55 @@
         ST.err = '';
       } catch (e) {}
     }
+    function retRem157(sale) {
+      var out = [], its = (sale && sale.items) || [], i;
+      for (i = 0; i < its.length; i++) out.push(Number(its[i].q) || 0);
+      try {
+        var rs = (X.rets || []).filter(function (x) {
+          return x && x.kind === 's' && !x.cancelled && !x.cancelled_at && String(x.source_sale_id) === String(sale.id);
+        });
+        rs.forEach(function (r) {
+          (r.items || []).forEach(function (l) {
+            var idx = null;
+            if (l.source_line != null && out[Number(l.source_line)] != null) idx = Number(l.source_line);
+            if (idx === null) {
+              for (var k = 0; k < its.length; k++) {
+                if (String(its[k].pid) === String(l.pid) && String(its[k].u) === String(l.u)) { idx = k; break; }
+              }
+            }
+            if (idx !== null && out[idx] != null) out[idx] = Math.max(0, Math.round((out[idx] - (Number(l.q) || 0)) * 1000) / 1000);
+          });
+        });
+      } catch (e) {}
+      return out;
+    }
+    function uName157(u) {
+      try { if (window.__RETU216 && window.__RETU216.name) return window.__RETU216.name(u); } catch (e) {}
+      try { if (window.__UL) return window.__UL(u); } catch (e) {}
+      return u || '';
+    }
+    function retCheck157(form) {
+      var sale = form && form.sale;
+      if (!sale || !sale.items || !sale.items.length) return { ok: false, msg: 'افتح الفاتورة الأول' };
+      var rem = retRem157(sale), any = 0, msg = '';
+      sale.items.forEach(function (l, i) {
+        var q = Number((form.q || {})[i]) || 0;
+        if (q <= 0) return;
+        any = 1;
+        if (q > rem[i]) msg = 'ما ينفعش ترجّع ' + q + ' ' + uName157(l.u) + ' — المتاح للارتجاع في السطر ده ' + rem[i] + ' ' + uName157(l.u) + ' بس';
+      });
+      if (msg) return { ok: false, msg: msg };
+      if (!any) return { ok: false, msg: 'ما ينفعش ترجّع صفر — اكتب كمية أكبر من صفر' };
+      return { ok: true };
+    }
     function retPayload(form) {
       var sale = form && form.sale;
       if (!sale || !sale.items || !sale.items.length) return null;
-      var items = [], ok = true;
+      var items = [], ok = true, rem = retRem157(sale);
       sale.items.forEach(function (l, i) {
         var q = Number((form.q || {})[i]) || 0;
         if (q > 0) {
-          if (q > Number(l.q || 0)) ok = false;
+          if (q > Number(rem[i] == null ? 0 : rem[i])) ok = false;
           items.push({ pid: l.pid, u: l.u, q: q, price: l.price, source_line: i });
         }
       });
@@ -495,6 +536,16 @@
       if (MKQ.busy) return;
       var form = kind === 'b' ? X.nb : X.rt;
       if (!form) { safeRender(); return; }
+      if (kind === 'r') {
+        var chk = retCheck157(form);
+        if (!chk.ok) {
+          MKQ.busy = 0; MKQ.armed = 0; MKQ.silent = 0; MKQ.cap = null;
+          ST.err = chk.msg;
+          try { rawToast.call(window, chk.msg); } catch (e) {}
+          safeRender(); return;
+        }
+        ST.err = '';
+      }
       if (kind === 'b') {
         if (!form.sup) { ST.err = 'اختار المورد'; safeRender(); return; }
         if (!form.items || !form.items.length) { ST.err = 'ضيف صنف الأول'; safeRender(); return; }
@@ -516,7 +567,7 @@
         var cap = MKQ.cap; MKQ.cap = null;
         var reason = err || ex;
         /* المرتجع: لو إجراء البرنامج رجع من غير ما يبعت أي طلب، بنستخدم بوّابته هو نفسه */
-        if (!cap && kind === 'r' && !fallbackTried && !reason) {
+        if (!cap && kind === 'r' && !fallbackTried && !reason && !ST.err) {
           fallbackTried = true;
           var pl = retPayload(form);
           if (pl) {
@@ -524,7 +575,15 @@
             var p2 = null, ex2 = null;
             try { p2 = window.__POSTRET103(pl.p, pl.wh); } catch (e) { ex2 = e; }
             MKQ.armed = 0;
-            if (p2 && p2.then) { p2.then(function () { done(); }, function (e) { done(e); }); return; }
+            if (p2 && p2.then) {
+              p2.then(function (res) {
+                try { resetKind(kind); } catch (e) {}
+                try { if (kind === 'r' && A.xback) A.xback(); } catch (e) {}
+                try { rawToast.call(window, 'تم حفظ المرتجع' + (res && res.no ? ' رقم ' + res.no : '')); } catch (e) {}
+                safeRender(); done();
+              }, function (e) { done(e); });
+              return;
+            }
             reason = ex2;
           }
         }
