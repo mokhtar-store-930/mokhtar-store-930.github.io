@@ -474,6 +474,34 @@
     }, 200);
   }
 
+  var UNAMES_ALL = { c: 'كرتونة', b: 'علبة', p: 'قطعة', dz: 'دستة', d: 'دستة' };
+  function ensureUnits(codes, cb) {
+    var f = api();
+    if (!f || !codes.length) { cb(); return; }
+    var jobs = codes.map(function (code) {
+      return f('/rest/v1/units?select=code&code=eq.' + encodeURIComponent(code)).then(function (r) {
+        if (r && r.length) return null;
+        return f('/rest/v1/units', {
+          method: 'POST',
+          prefer: 'resolution=merge-duplicates,return=minimal',
+          body: [{ code: code, name: UNAMES_ALL[code] || code, active: true }]
+        }).catch(function () { return null; });
+      }).catch(function () { return null; });
+    });
+    Promise.all(jobs).then(function () { cb(); }, function () { cb(); });
+  }
+  try { window.__ensureUnits900 = ensureUnits; } catch (e) {}
+  try {
+    window.__savePU900 = function (pid, rows) {
+      var codes = [];
+      (rows || []).forEach(function (r) { if (r && r.unit && codes.indexOf(r.unit) < 0) codes.push(r.unit); });
+      return new Promise(function (res) { ensureUnits(codes, function () { res(); }); }).then(function () {
+        var R = rpc();
+        return R('admin_save_product_units', { p_pid: Number(pid), p_rows: rows });
+      });
+    };
+  } catch (e) {}
+
   function saveUnits(pid, bcTop) {
     var R = rpc(), f = api();
     if (!R || !pid) { done('اتحفظ الصنف'); return; }
@@ -481,6 +509,9 @@
       return { unit: r.unit, pieces: piecesOf(i), price: (nm(r.price) || null), active: true };
     }).filter(function (r) { return r.unit; });
     if (!rows.length) { done('اتحفظ الصنف'); return; }
+    var codes = [];
+    rows.forEach(function (r) { if (r.unit && codes.indexOf(r.unit) < 0) codes.push(r.unit); });
+    ensureUnits(codes, function () {
     R('admin_save_product_units', { p_pid: Number(pid), p_rows: rows }).then(function () {
       S.rows.forEach(function (r) {
         var bc = String(r.barcode || '').trim();
@@ -489,9 +520,12 @@
       });
       saveWhp(pid, f, function () { done('اتحفظ الصنف ووحداته'); });
     }).catch(function (e) {
+      var msg = String((e && (e.message || e.error || e.hint)) || e);
       var m = document.getElementById('p9err');
-      if (m) { m.style.color = '#b91c1c'; m.textContent = 'الصنف اتحفظ، لكن الوحدات ما اتحفظتش: ' + String(e && e.message || e); }
+      if (m) { m.style.color = '#b91c1c'; m.textContent = 'الصنف اتحفظ، لكن الوحدات ما اتحفظتش: ' + msg; }
+      try { if (window.toast) window.toast('الوحدات ما اتحفظتش: ' + msg.slice(0, 80)); } catch (x) {}
       done('الصنف اتحفظ — الوحدات لأ');
+    });
     });
   }
 
