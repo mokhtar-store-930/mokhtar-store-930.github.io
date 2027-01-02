@@ -593,7 +593,7 @@ for(var i=0;i<B.length;i++){
   if(plain&&!rs&&role)w('mk_role_'+role+'_'+B[i],plain);
   else if(rs&&!plain)w(B[i],rs);
 }
-}catch(e){}})();</script><script src="/admin/app-586.js?v=311"></script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=70;
+}catch(e){}})();</script><script src="/admin/app-586.js?v=314"></script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=70;
 /* v585: تحديث غير معطّل + الجلسة محفوظة */
 window.mkUpdApply=function(w){
   var snap={u:location.href,k:{}};
@@ -2561,6 +2561,7 @@ window.__WHT.search=function(v){T.q=v;paint();var i=document.getElementById('tr_
   function activeUnits(){return (U.list||[]).filter(function(u){return u.active!==false})}
 
   window.UNITSBLOCK=function(p){
+   if(window.__UNITSBLOCK157)return window.__UNITSBLOCK157(p); /* v313: النسخة الحديثة هي اللي تتعرض */
    if(!p||!p.id)return '';
    if(!U.loaded&&!U.busy)U.load();
    var __n=Date.now();if(PB.pid!==p.id){PB.pid=p.id;PB.rows=null;PB.err='';PB.busy=false;PB.t0=__n;PB.load(p.id)}else if(PB.rows===null&&(!PB.busy||(__n-(PB.t0||0))>6000)){PB.busy=false;PB.t0=__n;PB.load(p.id)}
