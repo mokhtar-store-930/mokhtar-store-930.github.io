@@ -170,6 +170,7 @@
     '#buy900 .b9u.on{background:#1e2a78!important;border-color:#1e2a78!important;color:#fff!important;font-weight:800!important}',
     '#buy900 .b9ugap{flex:0 0 30px!important}',
     '#buy900 .b9addb{flex:0 0 auto!important;height:34px!important;min-height:0!important;padding:0 12px!important;border-radius:9px!important;border:1px solid #1e2380!important;background:#1e2380!important;color:#fff!important;font-weight:800!important;font-size:12.5px!important;font-family:inherit!important;white-space:nowrap!important}',
+    '#buy900 .b9ep{flex:0 0 74px!important;width:74px!important;height:34px!important;min-height:0!important;border-radius:9px!important;border:1px solid #1e2a78!important;background:#fff!important;text-align:center!important;font-size:13px!important;font-weight:700!important;padding:0 4px!important}',
     '#buy900 .b9eq{flex:0 0 44px!important;width:44px!important;height:34px!important;min-height:0!important;border-radius:9px!important;border:1px solid #1e2a78!important;background:#fff!important;text-align:center!important;',
     'font-size:13px!important;font-family:inherit!important;font-weight:700!important;color:#0b1020!important;padding:0 2px!important;margin:0!important}',
     '#buy900 .b9cols{flex:0 0 auto!important;display:flex!important;align-items:center!important;gap:6px!important;margin:6px 8px 0!important;padding:0 9px!important;height:20px!important;',
@@ -266,6 +267,7 @@
           '<div class="b9uslot" id="b9uslot" tabindex="0"></div>' +
           '<div class="b9ugap"></div>' +
           '<input id="b9eq" class="b9eq" inputmode="numeric" value="" placeholder="كمية" tabindex="0">' +
+          '<input id="b9ep" class="b9ep" inputmode="decimal" placeholder="سعر" tabindex="0">' +
           '<button type="button" class="b9addb" data-b9="add" aria-label="إضافة">إضافة</button>' +
         '</div>' +
       '</div>' +
@@ -311,6 +313,7 @@
     S.enname = w.querySelector('#b9enname');
     S.uslot = w.querySelector('#b9uslot');
     S.eq = w.querySelector('#b9eq');
+    S.ep = w.querySelector('#b9ep');
     S.enx = w.querySelector('[data-b9="enx"]');
     S.tot = w.querySelector('#b9tot');
     S.cnt = w.querySelector('#b9cnt');
@@ -368,6 +371,7 @@
   function setEntryUnit(u) {
     if (!S.entry) return;
     S.entry.u = u;
+    try { if (S.ep) S.ep.value = String(Math.round(priceOf(S.entry.p, u) * 100) / 100); } catch (e) {}
     var bs = S.entryBtns || [];
     for (var i = 0; i < bs.length; i++) {
       var on = bs[i].getAttribute('data-u') === u;
@@ -435,6 +439,7 @@
     var u = us.length ? us[0].unit : 'p';
     try { var x = Xx(); if (x && x.nv && x.nv.level === 'r') u = 'p'; } catch (e) {}
     S.entry = { p: p, u: u, q: 1 };
+    try { if (S.ep) S.ep.value = String(Math.round(priceOf(p, u) * 100) / 100); } catch (e) {}
     S.q.value = '';
     S.sugg = []; S.suggIx = 0;
     S.drop.style.display = 'none'; S.drop.innerHTML = ''; S.dropMode = '';
@@ -560,6 +565,10 @@
     var q = normalizeQty(S.eq.value);
     if (!(q > 0)) { try { S.eq.focus(); S.eq.select(); } catch (x) {} return; }
     var price = priceOf(e.p, e.u);
+    try {
+      var typed = parseFloat(String((S.ep && S.ep.value) || '').replace(/[^\d.\-]/g, ''));
+      if (isFinite(typed) && typed >= 0) price = typed;
+    } catch (x) {}
     var line = null, i;
     for (i = 0; i < b.items.length; i++) {
       if (String(b.items[i].pid) === String(e.p.id) && b.items[i].u === e.u) { line = b.items[i]; break; }
@@ -571,14 +580,30 @@
     try { S.q.value = ''; S.q.focus(); } catch (x) {}
   }
 
+  function watchSave() {
+    var n = 0;
+    var t = setInterval(function () {
+      n++;
+      try { sync(); } catch (e) {}
+      var b = nv();
+      if (b && !(b.items || []).length && S.mounted) { try { update(); } catch (e) {} }
+      if (n > 150) clearInterval(t);
+    }, 200);
+    try { setTimeout(function () { clearInterval(t); try { sync(); } catch (e) {} }, 32000); } catch (e) {}
+  }
+
   function doSave(mode) {
     var A = Ax(); if (!A) return;
     var b = nv(); if (!b) return;
     if (S.entry && normalizeQty(S.eq.value) > 0) addEntry();
     try {
-      if (mode === 'print' && A.bpprintsave62) { A.bpprintsave62(); return; }
+      if (mode === 'print' && A.bpprintsave62) { A.bpprintsave62(); watchSave(); return; }
       if (A.xsaveb) {
-        A.xsaveb({ a: 'xsaveb', m: mode });
+        var _rb = A.xsaveb({ a: 'xsaveb', m: mode });
+        watchSave();
+        if (_rb && typeof _rb.then === 'function') {
+          _rb.then(function () { try { sync(); } catch (e) {} setTimeout(function () { try { sync(); } catch (e) {} }, 60); }).catch(function () {});
+        }
         if (mode === 'new') {
           setTimeout(function () {
             try { var x = Xx(); if (x && x.bsub !== 'new' && A.xbsub) A.xbsub({ a: 'xbsub', v: 'new' }); } catch (e) {}

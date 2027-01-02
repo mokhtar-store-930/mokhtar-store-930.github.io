@@ -573,11 +573,29 @@
     try { S.q.value = ''; S.q.focus(); } catch (x) {}
   }
 
+  function watchSave() {
+    var n = 0;
+    var t = setInterval(function () {
+      n++;
+      try { sync(); } catch (e) {}
+      var b = nv();
+      if (b && !(b.items || []).length && S.mounted) { try { update(); } catch (e) {} }
+      if (n > 150) clearInterval(t);
+    }, 200);
+    try { setTimeout(function () { clearInterval(t); try { sync(); } catch (e) {} }, 32000); } catch (e) {}
+  }
+
   function doSave(mode) {
     var A = Ax(); if (!A || !A.xsave) return;
     var b = nv(); if (!b) return;
     if (S.entry && normalizeQty(S.eq.value) > 0) addEntry();
-    try { A.xsave({ a: 'xsave', m: mode }); } catch (e) { try { window.toast(String(e.message || e)); } catch (x) {} }
+    try {
+      var _r = A.xsave({ a: 'xsave', m: mode });
+      watchSave();
+      if (_r && typeof _r.then === 'function') {
+        _r.then(function () { try { sync(); } catch (e) {} setTimeout(function () { try { sync(); } catch (e) {} }, 60); }).catch(function () {});
+      }
+    } catch (e) { try { window.toast(String(e.message || e)); } catch (x) {} }
   }
 
   function setDiscNote() {
