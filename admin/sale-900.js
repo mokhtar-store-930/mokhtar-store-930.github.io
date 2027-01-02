@@ -209,7 +209,8 @@
     '#sale900 .s9chip{position:fixed!important;left:8px!important;right:8px!important;bottom:8px!important;z-index:939!important;height:46px!important;border-radius:14px!important;border:0!important;background:#1e2a78!important;',
     'color:#fff!important;font-family:inherit!important;font-size:13px!important;font-weight:700!important;display:none;align-items:center!important;justify-content:center!important;width:auto!important}',
     '#sale900.s9min{display:none!important}',
-    'html.s9open #lbl443fab,html.s9open #alAdmFab,html.s9open #mkscale_host,html.s9open .ovbn,html.s9open #mkwinchip{display:none!important}'
+    'html.s9open #lbl443fab,html.s9open #alAdmFab,html.s9open #mkscale_host,html.s9open .ovbn,html.s9open #mkwinchip{display:none!important}',
+    'html.s9open .mkwin,html.s9open #mkwinback,html.s9open #mkup264,html.s9open .mkup264{display:none!important}'
   ].join('');
 
   function styleOnce() {
@@ -385,7 +386,8 @@
 
   function paintSugg() {
     var l = S.sugg;
-    if (!l.length) { S.drop.style.display = 'none'; S.drop.innerHTML = ''; return; }
+    S.dropMode = 'prod';
+    if (!l.length) { if (S.dropMode !== 'cust') { S.drop.style.display = 'none'; S.drop.innerHTML = ''; } return; }
     var h = '';
     for (var i = 0; i < l.length; i++) {
       var p = l[i], us = unitsOf(p), sub = '';
@@ -405,12 +407,14 @@
 
   function pickProduct(p) {
     if (!p) return;
+    try { S.stockAsked = S.stockAsked || {}; if (p.id != null && !S.stockAsked[String(p.id)]) { S.stockAsked[String(p.id)] = 1; if (window.whuRows) window.whuRows(p.id); } } catch (e) {}
     var us = unitsOf(p);
     var u = us.length ? us[0].unit : 'p';
     try { var x = Xx(); if (x && x.nv && x.nv.level === 'r') u = 'p'; } catch (e) {}
     S.entry = { p: p, u: u, q: 1 };
     S.q.value = '';
-    S.sugg = []; paintSugg();
+    S.sugg = []; S.suggIx = 0;
+    S.drop.style.display = 'none'; S.drop.innerHTML = ''; S.dropMode = '';
     paintEntry();
     var b = (S.entryBtns || []).filter(function (x) { return x.getAttribute('data-u') === u; })[0] || S.entryBtns[0];
     if (b) { try { b.focus(); } catch (e) {} }
@@ -496,6 +500,16 @@
 
   function update() {
     if (!S.mounted || !nv()) return;
+    try {
+      var bb = nv();
+      S.stockAsked = S.stockAsked || {};
+      (bb.items || []).forEach(function (l) {
+        var k = String(l.pid);
+        if (S.stockAsked[k]) return;
+        S.stockAsked[k] = 1;
+        if (l.pid != null && window.whuRows) window.whuRows(l.pid);
+      });
+    } catch (e) {}
     syncList();
     syncTotals();
     if (S.whBtn) { var wn = whName() + ' ⌄'; if (S.whBtn.textContent !== wn) S.whBtn.textContent = wn; }
@@ -589,7 +603,7 @@
       var b = t && t.closest ? t.closest('[data-s9]') : null;
       if (!b) {
         if (!t.closest || !t.closest('#s9dn')) { if (S.dn) S.dn.style.display = 'none'; }
-        if (!t.closest || !t.closest('#s9drop')) { if (S.drop && S.drop.dataset.mode !== 'wh') { S.drop.style.display = 'none'; } }
+        if (!t.closest || !t.closest('#s9drop')) { if (S.drop && S.drop.dataset.mode !== 'wh') { S.drop.style.display = 'none'; S.dropMode = ''; } }
         return;
       }
       var act = b.getAttribute('data-s9');
@@ -607,12 +621,13 @@
           chip.textContent = 'فاتورة مفتوحة • ' + (b2 ? num(sumTotal(b2) - Number(b2.disc || 0)) : '0') + ' ج — اضغط للتكبير';
           chip.style.display = 'flex';
           break;
-        case 'save': doSave('save'); break;
+        case 'save': doSave('new'); break;
         case 'print': doSave('print'); break;
         case 'new': if (A && A.xnew) A.xnew(); break;
         case 'find': if (A && A.possearch) A.possearch(); else { S.q.focus(); } break;
         case 'pay': if (A && A.xpay) A.xpay({ a: 'xpay', v: b.getAttribute('data-v') }); syncTotals(); break;
         case 'pick': pickProduct(S.sugg[Number(b.getAttribute('data-i'))]); break;
+        case 'cpick': pickCust(S.csugg[Number(b.getAttribute('data-i'))]); break;
         case 'u': setEntryUnit(b.getAttribute('data-u')); try { b.focus(); } catch (e) {} break;
         case 'enx': S.entry = null; paintEntry(); S.q.focus(); break;
         case 'del': if (A && A.xrm) A.xrm({ a: 'xrm', k: 'nv', i: Number(b.getAttribute('data-i')) }); else if (b2) { b2.items.splice(Number(b.getAttribute('data-i')), 1); update(); } break;
@@ -679,7 +694,7 @@
 
     var eq = root.querySelector('#s9eq');
     eq.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); addEntry(); }
+      if (ev.key === 'Enter' || ev.key === 'Tab') { ev.preventDefault(); ev.stopPropagation(); addEntry(); }
     }, true);
     eq.addEventListener('input', function () {
       var v = String(eq.value || '').replace(/[^\d.]/g, '');
@@ -687,8 +702,21 @@
     });
 
     var cust = root.querySelector('#s9cust');
+    cust.addEventListener('input', function () { custSugg(); });
     cust.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); cust.blur(); }
+      if (ev.key === 'Enter' || ev.key === 'Tab') {
+        ev.preventDefault(); ev.stopPropagation();
+        var list = S.csugg || [];
+        if (list.length) { pickCust(list[S.custIx || 0]); return; }
+        cust.blur();
+      }
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        var l2 = S.csugg || [];
+        if (!l2.length) return;
+        ev.preventDefault(); ev.stopPropagation();
+        S.custIx = Math.max(0, Math.min(l2.length - 1, (S.custIx || 0) + (ev.key === 'ArrowDown' ? 1 : -1)));
+        custSugg();
+      }
     }, true);
     cust.addEventListener('change', function () {
       var b = nv(); if (!b) return;
@@ -732,6 +760,44 @@
     }, true);
   }
 
+  function custSugg() {
+    var st = STx(), q = String(S.cust.value || '').trim();
+    var list = (st && st.custs) || [];
+    S.csugg = [];
+    if (q) {
+      for (var i = 0; i < list.length && S.csugg.length < 6; i++) {
+        var c = list[i];
+        if (String(c.name || '').indexOf(q) >= 0 || String(c.phone || '').indexOf(q) >= 0) S.csugg.push(c);
+      }
+    }
+    if (!S.csugg.length) { if (S.dropMode === 'cust') { S.drop.style.display = 'none'; S.dropMode = ''; } return; }
+    if (S.custIx == null) S.custIx = 0;
+    if (S.custIx > S.csugg.length - 1) S.custIx = 0;
+    var h = '';
+    for (var k = 0; k < S.csugg.length; k++) {
+      var cc = S.csugg[k];
+      h += '<div class="s9it' + (k === S.custIx ? ' on' : '') + '" data-s9="cpick" data-i="' + k + '">' +
+        '<div class="s9in"><div class="s9inm">' + esc(cc.name) + '</div><div class="s9isub">' + esc(cc.phone || '') + '</div></div>' +
+        '<div class="s9ist">رصيد ' + num(cc.balance) + '</div></div>';
+    }
+    S.drop.innerHTML = h;
+    S.drop.style.display = 'block';
+    S.dropMode = 'cust';
+    var q2 = S.cust.getBoundingClientRect(), r2 = S.root.getBoundingClientRect();
+    S.drop.style.top = Math.round(q2.bottom - r2.top + 3) + 'px';
+  }
+
+  function pickCust(c) {
+    var b = nv();
+    if (!b || !c) return;
+    b.cust = c;
+    S.cust.value = c.name;
+    S.csugg = []; S.custIx = 0; S.dropMode = '';
+    S.drop.style.display = 'none'; S.drop.innerHTML = '';
+    try { S.q.focus(); } catch (e) {}
+    update();
+  }
+
   function doSearch() {
     S.sugg = matchProds(S.q.value);
     S.suggIx = 0;
@@ -769,7 +835,7 @@
   function wrapA() {
     var A = Ax();
     if (!A || A.__s9wrapped) return;
-    var names = ['xnew', 'xback', 'xsave', 'xpay', 'xu', 'xrm', 'xadd', 'xlvl', 'xcs', 'xcc', 'xnc'];
+    var names = ['xnew', 'xnewgo', 'xback', 'xsave', 'xpay', 'xu', 'xrm', 'xadd', 'xlvl', 'xcs', 'xcc', 'xnc'];
     names.forEach(function (k) {
       var f = A[k];
       if (typeof f !== 'function') return;

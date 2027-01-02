@@ -1,0 +1,401 @@
+/* count-900 — شاشة الجرد: رأس مضغوط + كارت قصير بسطرين، خانة عدد لكل وحدة،
+   المتاح بالوحدات بالظبط، الفرق بعد تحويل كل وحدة، وبحث عربي/باركود. */
+(function () {
+  if (window.__COUNT900) return;
+  window.__COUNT900 = 1;
+
+  function STx() { return (window.__MK && window.__MK.ST) || window.ST || null; }
+  function Xx() { return (window.__MK && window.__MK.X) || window.X || null; }
+  function Ax() { return (window.__MK && window.__MK.A) || window.A || null; }
+
+  function norm(s) {
+    return String(s == null ? '' : s).toLowerCase()
+      .replace(/[\u064B-\u0652\u0670\u0640\u06D6-\u06ED]/g, '')
+      .replace(/[\u0623\u0625\u0622\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A')
+      .replace(/\u0626/g, '\u064A')
+      .replace(/\u0624/g, '\u0648')
+      .replace(/\u0629/g, '\u0647')
+      .replace(/[^\w\u0600-\u06FF0-9]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function toks(q) { var n = norm(q); return n ? n.split(' ') : []; }
+
+  function unitsOf(p) {
+    if (!p) return [{ unit: 'p', pieces: 1 }];
+    var raw = null;
+    try { if (window.__U4 && window.__U4.unitsOf) raw = window.__U4.unitsOf(p); } catch (e) {}
+    var out = [], seen = {};
+    if (raw && raw.length) {
+      for (var i = 0; i < raw.length; i++) {
+        var u = raw[i] && raw[i].unit;
+        if (!u || seen[u]) continue;
+        seen[u] = 1;
+        out.push({ unit: u, pieces: Number(raw[i].pieces) || 1 });
+      }
+    }
+    if (!out.length) {
+      var per = Number(p.per || 1);
+      if (per > 1) out.push({ unit: 'c', pieces: per });
+      out.push({ unit: 'p', pieces: 1 });
+    }
+    out.sort(function (a, b) { return Number(b.pieces) - Number(a.pieces); });
+    return out;
+  }
+  function unitName(u) { return u === 'c' ? 'كرتونة' : (u === 'p' ? 'قطعة' : String(u || '')); }
+  function num(x) {
+    var v = Number(x || 0);
+    if (!isFinite(v)) v = 0;
+    var s = Math.abs(v).toFixed(2);
+    if (s.slice(-3) === '.00') s = s.slice(0, -3);
+    var p = s.split('.');
+    p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return (v < 0 ? '-' : '') + p.join('.');
+  }
+  function piecesOf(p) {
+    var v = null;
+    try { if (typeof window.WHSTK === 'function') v = window.WHSTK(p); } catch (e) {}
+    if (v === null || v === undefined || !isFinite(Number(v))) return null;
+    return Number(v);
+  }
+  function inUnits(p, pcs) {
+    if (pcs === null) return '—';
+    var us = unitsOf(p), left = Math.max(0, Math.round(pcs)), parts = [];
+    for (var i = 0; i < us.length; i++) {
+      var sz = Number(us[i].pieces) || 1;
+      var q = Math.floor(left / sz);
+      left -= q * sz;
+      if (q > 0) parts.push(q + ' ' + unitName(us[i].unit));
+    }
+    if (!parts.length) parts.push('0 ' + unitName(us[us.length - 1].unit));
+    return parts.join(' + ');
+  }
+
+  function whList() { try { return (window.__WH && window.__WH.list) || []; } catch (e) { return []; } }
+  function whId() { try { return (window.__WH || {}).id; } catch (e) { return null; } }
+  function whName() {
+    var l = whList(), id = whId();
+    for (var i = 0; i < l.length; i++) if (String(l[i].id) === String(id)) return l[i].name;
+    return l.length ? l[0].name : '—';
+  }
+
+  var CSS = [
+    'html body .page .cnt9old{display:none!important}',
+    'html body .cnt9bar{display:flex!important;align-items:center;gap:6px;margin:0 0 7px;flex-wrap:nowrap}',
+    'html body .cnt9wh{flex:1 1 auto;min-width:0;background:#fff;border:1px solid #d7dcee;border-radius:999px;padding:6px 11px;',
+    'font-size:11.5px;font-family:inherit;color:#1e2a78;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}',
+    'html body .cnt9mini{flex:0 0 auto;background:#fff;border:1px solid #d7dcee;border-radius:999px;padding:6px 11px;font-size:11.5px;font-family:inherit;color:#3a4260}',
+    'html body .cnt9card{background:#fff!important;border:1px solid #e6e9f4!important;border-radius:11px!important;padding:6px 8px!important;margin:0 0 6px!important;',
+    'height:70px!important;min-height:70px!important;max-height:70px!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;gap:2px!important;overflow:hidden!important}',
+    'html body .cnt9r1{display:flex!important;align-items:flex-start!important;gap:8px!important;height:30px!important;min-height:30px!important;overflow:hidden!important}',
+    'html body .cnt9nm{flex:1 1 auto!important;min-width:0!important}',
+    'html body .cnt9nm b{display:block!important;font-size:12px!important;line-height:15px!important;height:15px!important;font-weight:700!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;margin:0!important}',
+    'html body .cnt9nm small{display:block!important;font-size:9px!important;line-height:11px!important;height:11px!important;color:#8a92ab!important;margin:1px 0 0!important}',
+    'html body .cnt9sys{flex:0 0 auto!important;text-align:left!important;font-size:10px!important;line-height:12px!important;color:#5b6480!important;max-width:150px!important;height:26px!important;overflow:hidden!important}',
+    'html body .cnt9sys b{color:#0b1020!important;font-size:10.5px!important;font-weight:700!important}',
+    'html body .cnt9r2{display:flex!important;align-items:center!important;gap:10px!important;height:30px!important;min-height:30px!important;overflow:hidden!important}',
+    'html body .cnt9u{display:flex!important;align-items:center!important;gap:5px!important}',
+    'html body .cnt9u .lb{font-size:9.5px!important;color:#8a92ab!important}',
+    'html body .cnt9u input{width:56px!important;height:28px!important;min-height:0!important;border:1px solid #1e2a78!important;border-radius:9px!important;',
+    'text-align:center!important;font-size:12.5px!important;font-weight:700!important;font-family:inherit!important;color:#0b1020!important;background:#fff!important;padding:0 2px!important;margin:0!important}',
+    'html body .cnt9u input::placeholder{color:#b8bfd4!important;font-weight:600!important}',
+    'html body .cnt9dif{flex:1 1 auto!important;min-width:0!important;text-align:left!important;font-size:10.5px!important;line-height:14px!important;color:#98a0b8!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}',
+    'html body .cnt9dif.neg{color:#b91c1c!important;font-weight:700!important}',
+    'html body .cnt9empty{padding:16px!important;text-align:center!important;color:#98a0b8!important;font-size:12px!important}',
+    'html body #cnt9host{padding-bottom:210px}',
+    'html body #cnt9bar900{position:fixed!important;z-index:960!important;left:10px!important;right:10px!important;background:#fff!important;border:1px solid #dfe3f0!important;',
+    'border-radius:12px!important;box-shadow:0 14px 34px rgba(11,16,32,.2)!important;overflow:hidden!important;display:none}'
+  ].join('');
+  function css() {
+    if (document.getElementById('count900css')) return;
+    var s = document.createElement('style');
+    s.id = 'count900css';
+    s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+
+  function countPage() {
+    var st = STx();
+    if (!st || st.tab !== 'count') return null;
+    var x = Xx();
+    if (x && x.csub === 'log') return null;
+    return document.querySelector('.app .page');
+  }
+
+  /* hide the tall app blocks: warehouse box, print box, caption, long hint */
+  function hideOld(page) {
+    var boxes = page.querySelectorAll('.box');
+    for (var i = 0; i < boxes.length; i++) {
+      var bx = boxes[i];
+      if (bx.classList.contains('cnt9card')) continue;
+      var t = bx.innerText || '';
+      var hasInp = bx.querySelector('input[data-ch^="cnt"]');
+      var isPrint = (t.indexOf('طباعة') >= 0 && !hasInp && t.length < 30);
+      if (hasInp || t.indexOf('بالسيستم') >= 0 || t.indexOf('مخزن الجرد') >= 0 || isPrint) {
+        if (!bx.classList.contains('cnt9old')) bx.classList.add('cnt9old');
+      }
+    }
+    var ms = page.querySelectorAll('.mut');
+    for (var k = 0; k < ms.length; k++) {
+      var mt = ms[k].innerText || '';
+      if (mt.indexOf('الفرق بيتطبق') >= 0 || mt.indexOf('الكمية اللي في السيستم') >= 0) {
+        if (!ms[k].classList.contains('cnt9old')) ms[k].classList.add('cnt9old');
+      }
+    }
+  }
+
+  function printAct() {
+    var page = countPage();
+    if (!page) return null;
+    var bs = page.querySelectorAll('button[data-a]');
+    for (var i = 0; i < bs.length; i++) {
+      var t = bs[i].innerText || '';
+      if (t.indexOf('طباعة') >= 0) return bs[i].getAttribute('data-a');
+    }
+    return null;
+  }
+
+  function bar(page) {
+    var b = document.getElementById('cnt9bar');
+    if (b && b.parentNode === page) return b;
+    b = document.createElement('div');
+    b.id = 'cnt9bar';
+    b.className = 'cnt9bar';
+    b.innerHTML = '<button type="button" class="cnt9wh" data-cnt9wh="1">المخزن: — ⌄</button>' +
+      '<button type="button" class="cnt9mini" data-cnt9print="1">🖨️ طباعة</button>';
+    var anchor = null, kids = page.children;
+    for (var i = 0; i < kids.length; i++) {
+      var t = kids[i].innerText || '';
+      if (t.indexOf('جرد جديد') >= 0) { anchor = kids[i]; break; }
+    }
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(b, anchor);
+    else page.insertBefore(b, page.firstChild);
+    return b;
+  }
+
+  function host(page) {
+    var h = document.getElementById('cnt9host');
+    if (h && h.parentNode === page) return h;
+    h = document.createElement('div');
+    h.id = 'cnt9host';
+    var anchor = null, kids = page.children;
+    for (var i = 0; i < kids.length; i++) {
+      var t = kids[i].innerText || '';
+      if (t.indexOf('جرد جديد') >= 0) { anchor = kids[i]; break; }
+    }
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(h, anchor.nextSibling);
+    else page.appendChild(h);
+    return h;
+  }
+
+  function filt() {
+    var st = STx(), x = Xx();
+    if (!st || !st.prods) return [];
+    var q = toks((x && x.cnq) || '');
+    var out = [];
+    for (var i = 0; i < st.prods.length; i++) {
+      var p = st.prods[i];
+      if (!p || p.active === false) continue;
+      if (x && x.cc && x.cc !== 'الكل' && (p.cat || 'عام') !== x.cc) continue;
+      if (q.length) {
+        var t = norm(p.name) + ' ' + norm(p.barcode || '');
+        var ok = true;
+        for (var k = 0; k < q.length; k++) if (t.indexOf(q[k]) < 0) { ok = false; break; }
+        if (!ok) continue;
+      }
+      out.push(p);
+    }
+    return out.slice(0, 150);
+  }
+
+  function rowHtml(p) {
+    var us = unitsOf(p), pcs = piecesOf(p), h = '';
+    for (var i = 0; i < us.length; i++) {
+      h += '<div class="cnt9u"><span class="lb">' + unitName(us[i].unit) + '</span>' +
+        '<input inputmode="numeric" data-cnt9u="' + us[i].unit + '" data-pid="' + p.id + '" placeholder="—"></div>';
+    }
+    return '<div class="cnt9card" data-cnt9card="' + p.id + '">' +
+      '<div class="cnt9r1"><div class="cnt9nm"><b>' + String(p.name || '') + '</b><small>' + String(p.cat || 'عام') + '</small></div>' +
+        '<div class="cnt9sys">بالسيستم <b>' + inUnits(p, pcs) + '</b></div></div>' +
+      '<div class="cnt9r2">' + h + '<div class="cnt9dif" data-cnt9dif="' + p.id + '">الفرق —</div></div>' +
+    '</div>';
+  }
+
+  function paint() {
+    var page = countPage();
+    if (!page) {
+      var o = document.getElementById('cnt9host'); if (o && o.parentNode) o.parentNode.removeChild(o);
+      var b0 = document.getElementById('cnt9bar'); if (b0 && b0.parentNode) b0.parentNode.removeChild(b0);
+      return;
+    }
+    css();
+    hideOld(page);
+    var b = bar(page);
+    var wl = b.querySelector('[data-cnt9wh]');
+    var label = 'المخزن: ' + whName() + ' ⌄';
+    if (wl && wl.textContent !== label) wl.textContent = label;
+    var h = host(page);
+    var list = filt();
+    var sig = list.map(function (p) { return p.id; }).join(',');
+    if (h.getAttribute('data-sig') !== sig) {
+      var html = '';
+      for (var i = 0; i < list.length; i++) html += rowHtml(list[i]);
+      if (!list.length) html = '<div class="cnt9empty">مفيش أصناف مطابقة</div>';
+      h.innerHTML = html;
+      h.setAttribute('data-sig', sig);
+      var x = Xx(), cnt = (x && x.cnt) || {};
+      var inputs = h.querySelectorAll('input[data-cnt9u]');
+      for (var k = 0; k < inputs.length; k++) {
+        var pid = inputs[k].getAttribute('data-pid');
+        var pcs2 = cnt[pid];
+        if (pcs2 === undefined || pcs2 === '' || pcs2 === null) continue;
+        var p = productById(pid);
+        var parts = splitPieces(p, Number(pcs2));
+        var uu = inputs[k].getAttribute('data-cnt9u');
+        if (parts[uu]) inputs[k].value = parts[uu];
+        paintDiff(pid);
+      }
+    }
+  }
+
+  function productById(id) {
+    var st = STx();
+    if (!st || !st.prods) return null;
+    for (var i = 0; i < st.prods.length; i++) if (String(st.prods[i].id) === String(id)) return st.prods[i];
+    return null;
+  }
+  function splitPieces(p, pcs) {
+    var us = unitsOf(p), left = Math.max(0, Math.round(pcs)), out = {};
+    for (var i = 0; i < us.length; i++) {
+      var sz = Number(us[i].pieces) || 1;
+      var q = Math.floor(left / sz);
+      left -= q * sz;
+      out[us[i].unit] = q ? String(q) : '';
+    }
+    return out;
+  }
+  function countedPieces(pid) {
+    var card = document.querySelector('[data-cnt9card="' + pid + '"]');
+    if (!card) return null;
+    var p = productById(pid);
+    if (!p) return null;
+    var us = unitsOf(p), total = 0, any = false;
+    var inputs = card.querySelectorAll('input[data-cnt9u]');
+    for (var i = 0; i < inputs.length; i++) {
+      var u = inputs[i].getAttribute('data-cnt9u');
+      var v = String(inputs[i].value || '').replace(/[^\d.]/g, '');
+      if (v !== '') any = true;
+      var sz = 1;
+      for (var k = 0; k < us.length; k++) if (us[k].unit === u) sz = Number(us[k].pieces) || 1;
+      total += (Number(v) || 0) * sz;
+    }
+    return any ? total : null;
+  }
+  function paintDiff(pid) {
+    var p = productById(pid), el = document.querySelector('[data-cnt9dif="' + pid + '"]');
+    if (!p || !el) return;
+    var counted = countedPieces(pid), sys = piecesOf(p);
+    if (counted === null || sys === null) { el.textContent = 'الفرق —'; el.className = 'cnt9dif'; return; }
+    var d = counted - sys;
+    if (!d) { el.textContent = 'مطابق ✓'; el.className = 'cnt9dif'; return; }
+    var money = d * Number(p.cost || 0);
+    el.textContent = (d > 0 ? '+' : '−') + inUnits(p, Math.abs(d)) + (p.cost ? ' • ' + num(Math.abs(money)) + ' ج' : '');
+    el.className = 'cnt9dif' + (d < 0 ? ' neg' : '');
+  }
+  function setCnt(pid, val) {
+    var x = Xx();
+    if (!x) return;
+    x.cnt = x.cnt || {};
+    if (val === null) delete x.cnt[pid];
+    else x.cnt[pid] = val;
+  }
+
+  /* ---------- warehouse panel ---------- */
+  function panel() {
+    var p = document.getElementById('cnt9bar900');
+    if (p) return p;
+    p = document.createElement('div');
+    p.id = 'cnt9bar900';
+    document.body.appendChild(p);
+    return p;
+  }
+  function openWh(btn) {
+    var l = whList(), p = panel();
+    if (!l.length) { try { window.toast('مفيش مخازن متاحة'); } catch (e) {} return; }
+    var h = '';
+    for (var i = 0; i < l.length; i++) {
+      h += '<div data-cntwh="' + l[i].id + '" style="display:flex;align-items:center;gap:8px;padding:11px 12px;border-bottom:1px solid #f1f3fa;font-size:13px">' +
+        '<span style="flex:1">' + String(l[i].name) + '</span>' +
+        (String(l[i].id) === String(whId()) ? '<span style="font-size:11px;color:#0f7a4d">الحالي</span>' : '') + '</div>';
+    }
+    p.innerHTML = h;
+    var r = btn.getBoundingClientRect();
+    p.style.top = Math.round(r.bottom + 4) + 'px';
+    p.style.display = 'block';
+  }
+  function pickWh(id) {
+    try {
+      if (window.__WH) window.__WH.id = id;
+      try { localStorage.setItem('mk_wh_id', String(id)); } catch (e) {}
+      var x = Xx();
+      if (x) { x.cnt = {}; x.cntWh = id; }
+      if (window.__WH && window.__WH.paint) { try { window.__WH.paint(); } catch (e) {} }
+      window.__RFORCE = 1; window.__CLICKT = Date.now();
+      try { if (typeof window.render === 'function') window.render(); } catch (e) {}
+    } catch (e) {}
+    var p = document.getElementById('cnt9bar900');
+    if (p) p.style.display = 'none';
+    setTimeout(paint, 80); setTimeout(paint, 1600); setTimeout(paint, 3300);
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener('input', function (ev) {
+    var t = ev.target;
+    if (!t || !t.getAttribute) return;
+    if (t.getAttribute('data-ch') === 'cnq:') {
+      var x = Xx(); if (x) x.cnq = t.value;
+      clearTimeout(S.tq); S.tq = setTimeout(paint, 40);
+      return;
+    }
+    var u = t.getAttribute('data-cnt9u');
+    if (u) {
+      var pid = t.getAttribute('data-pid');
+      var v = String(t.value || '').replace(/[^\d.]/g, '');
+      if (v !== t.value) t.value = v;
+      setCnt(pid, countedPieces(pid));
+      paintDiff(pid);
+    }
+  }, true);
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    var wh = t.closest('[data-cnt9wh]');
+    if (wh) {
+      ev.preventDefault(); ev.stopPropagation();
+      var p = document.getElementById('cnt9bar900');
+      if (p && p.style.display === 'block') { p.style.display = 'none'; return; }
+      openWh(wh);
+      return;
+    }
+    var pr = t.closest('[data-cnt9print]');
+    if (pr) {
+      ev.preventDefault(); ev.stopPropagation();
+      var act = printAct(), A = Ax();
+      if (act && A && A[act]) { try { A[act]({ a: act }); } catch (e) {} }
+      return;
+    }
+    var it = t.closest('[data-cntwh]');
+    if (it) { ev.preventDefault(); ev.stopPropagation(); pickWh(it.getAttribute('data-cntwh')); return; }
+    var p2 = document.getElementById('cnt9bar900');
+    if (p2 && p2.style.display === 'block' && !t.closest('#cnt9bar900')) p2.style.display = 'none';
+  }, true);
+
+  var S = { tq: 0 };
+  document.addEventListener('click', function () { setTimeout(paint, 60); setTimeout(paint, 1500); setTimeout(paint, 3200); }, false);
+  document.addEventListener('change', function () { setTimeout(paint, 60); }, false);
+  setTimeout(paint, 900);
+  setTimeout(paint, 2600);
+  window.__COUNT900PAINT = paint;
+})();
