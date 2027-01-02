@@ -399,19 +399,32 @@
     if (!l.length) { if (S.dropMode !== 'cust') { S.drop.style.display = 'none'; S.drop.innerHTML = ''; } return; }
     var h = '';
     for (var i = 0; i < l.length; i++) {
-      var p = l[i], us = unitsOf(p), sub = '';
-      for (var k = 0; k < us.length && k < 2; k++) {
+      var p = l[i], us = unitsOf(p), sub = '', avail = '';
+      var _pcs = 0;
+      try { _pcs = Number(typeof window.__PSTK === 'function' ? window.__PSTK(p) : p.stock) || 0; } catch (e) { _pcs = Number(p.stock) || 0; }
+      for (var k = 0; k < us.length && k < 3; k++) {
         if (k) sub += ' · ';
         sub += unitName(us[k].unit) + ' ' + num(priceOf(p, us[k].unit)) + ' ج' + (k === 0 ? ' (شراء)' : '');
+        var per = Number(us[k].pieces || 1) || 1;
+        var qv = per > 1 ? Math.floor(_pcs / per) : _pcs;
+        avail += '<div>' + esc(unitName(us[k].unit)) + ' ' + num(qv) + '</div>';
       }
       h += '<div class="b9it' + (i === S.suggIx ? ' on' : '') + '" data-b9="pick" data-i="' + i + '">' +
         '<div class="b9in"><div class="b9inm">' + esc(p.name) + '</div><div class="b9isub">' + esc(sub) + '</div></div>' +
-        '<div class="b9ist">مخزون ' + esc(stockOf(p)) + '</div></div>';
+        '<div class="b9ist" style="line-height:1.5">' + avail + '</div></div>';
     }
     S.drop.innerHTML = h;
     S.drop.style.display = 'block';
     var q = S.q.getBoundingClientRect(), r = S.root.getBoundingClientRect();
-    S.drop.style.top = Math.round(q.bottom - r.top + 3) + 'px';
+    var foot = S.root.querySelector('.' + 'b9' + 'foot');
+    var fb = foot ? foot.getBoundingClientRect().top : r.bottom;
+    var topPx = Math.round(q.bottom - r.top + 2);
+    var maxH = Math.max(140, Math.round(fb - q.bottom - 10));
+    S.drop.style.setProperty('top', topPx + 'px', 'important');
+    S.drop.style.setProperty('bottom', 'auto', 'important');
+    S.drop.style.setProperty('max-height', maxH + 'px', 'important');
+    S.drop.style.setProperty('overflow-y', 'auto', 'important');
+    S.drop.style.setProperty('-webkit-overflow-scrolling', 'touch', 'important');
   }
 
   function pickProduct(p) {
