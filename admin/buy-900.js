@@ -520,6 +520,11 @@
   }
 
   /* ---------- actions ---------- */
+  function isEnt(ev) {
+    if (!ev) return false;
+    return ev.key === 'Enter' || ev.key === 'Go' || ev.key === 'Done' || ev.keyCode === 13 || ev.which === 13;
+  }
+
   function addEntry() {
     var e = S.entry, b = nv(), A = Ax();
     if (!e || !b || !A) return;
@@ -665,7 +670,7 @@
     var q = root.querySelector('#b9q');
     q.addEventListener('input', doSearch);
     q.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter') {
+      if (isEnt(ev)) {
         ev.preventDefault(); ev.stopPropagation();
         var p = S.sugg[S.suggIx];
         if (!p) { var l = matchProds(q.value); if (l.length === 1) p = l[0]; }
@@ -695,7 +700,7 @@
         try { bs[ni].focus(); } catch (e) {}
         return;
       }
-      if (ev.key === 'Enter' || ev.key === ' ') {
+      if (isEnt(ev) || ev.key === ' ') {
         ev.preventDefault(); ev.stopPropagation();
         var e = S.eq; if (e) { try { e.focus(); e.select(); } catch (x) {} }
       }
@@ -703,7 +708,7 @@
 
     var eq = root.querySelector('#b9eq');
     eq.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter' || ev.key === 'Tab') { ev.preventDefault(); ev.stopPropagation(); addEntry(); }
+      if (isEnt(ev) || ev.key === 'Tab') { ev.preventDefault(); ev.stopPropagation(); addEntry(); }
     }, true);
     eq.addEventListener('input', function () {
       var v = String(eq.value || '').replace(/[^\d.]/g, '');
@@ -713,7 +718,7 @@
     var cust = root.querySelector('#b9cust');
     cust.addEventListener('input', function () { supSugg(); });
     cust.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter' || ev.key === 'Tab') {
+      if (isEnt(ev) || ev.key === 'Tab') {
         ev.preventDefault(); ev.stopPropagation();
         var list = S.csugg || [];
         if (list.length) { pickSup(list[S.supIx || 0]); return; }
@@ -761,7 +766,7 @@
       var t = ev.target;
       if (!t || !t.getAttribute) return;
       var a = t.getAttribute('data-b9');
-      if ((a === 'lq' || a === 'lp') && ev.key === 'Enter') {
+      if ((a === 'lq' || a === 'lp') && isEnt(ev)) {
         ev.preventDefault(); ev.stopPropagation();
         try { t.blur(); } catch (e) {}
         try { S.q.focus(); } catch (e) {}
