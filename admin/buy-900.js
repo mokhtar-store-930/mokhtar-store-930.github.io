@@ -490,9 +490,10 @@
   function loadUBC95() {
     try {
       if (window.__UBC95L) return;
+      var R = null;
+      try { R = (window.__MK && window.__MK.rpc) || window.rpc || null; } catch (e) { R = null; }
+      if (typeof R !== 'function') return;
       window.__UBC95L = 1;
-      var R = rpc();
-      if (!R) return;
       R('pos_unit_barcodes', {}).then(function (rows) {
         (rows || []).forEach(function (x) { if (x && x.b) UBC95[String(x.b)] = { pid: x.p, unit: x.u }; });
         try { window.__UBC95 = UBC95; } catch (e) {}

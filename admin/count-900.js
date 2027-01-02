@@ -132,7 +132,7 @@
     'html body .page.cnt9on [data-a="stprint"]{display:none!important}',
     'html body .page.cnt9on>.row>button{min-height:0!important;height:34px!important;padding:0 10px!important;font-size:12px!important}',
     'html body .page.cnt9on .cnt9bar{margin:2px 0 5px!important}',
-    'html body .cnt9card{margin:0 0 4px!important;padding:4px 8px!important;height:64px!important;min-height:64px!important;max-height:64px!important;overflow:hidden!important}',
+    'html body .cnt9card{margin:0 0 4px!important;padding:4px 8px 6px!important;height:auto!important;min-height:64px!important;max-height:none!important;overflow:visible!important}',
     'html body .cnt9r1{height:24px!important;min-height:24px!important}',
     'html body .cnt9r2{height:32px!important;min-height:32px!important}',
     'html body .cnt9u input{height:26px!important}',
@@ -247,7 +247,7 @@
       var t = kids[i].innerText || '';
       if (t.indexOf('جرد جديد') >= 0) { anchor = kids[i]; break; }
     }
-    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(b, anchor);
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(b, anchor.nextSibling);
     else page.insertBefore(b, page.firstChild);
     return b;
   }
@@ -262,6 +262,8 @@
       var t = kids[i].innerText || '';
       if (t.indexOf('جرد جديد') >= 0) { anchor = kids[i]; break; }
     }
+    var bb = document.getElementById('cnt9bar');
+    if (bb && bb.parentNode === page && bb.nextSibling) { page.insertBefore(h, bb.nextSibling); return h; }
     if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(h, anchor.nextSibling);
     else page.appendChild(h);
     return h;
@@ -302,7 +304,8 @@
     return '<div class="cnt9card" data-cnt9card="' + p.id + '">' +
       '<div class="cnt9r1"><div class="cnt9nm"><b>' + String(p.name || '') + '</b></div>' +
         '<div class="cnt9sys">بالسيستم <b>' + inUnits(p, pcs) + '</b></div></div>' +
-      '<div class="cnt9r2">' + h + '<div class="cnt9dif" data-cnt9dif="' + p.id + '">الفرق —</div></div>' +
+      '<div class="cnt9r2">' + h + '</div>' +
+      '<div class="cnt9dif" data-cnt9dif="' + p.id + '" style="display:block !important;width:100% !important;height:auto !important;min-height:18px !important;line-height:1.7 !important;overflow:visible !important;margin:6px 0 0;padding-top:6px;border-top:1px dashed #e2e8f0;font-size:13px;font-weight:700;color:#64748b">الفرق —</div>' +
     '</div>';
   }
 
@@ -370,6 +373,7 @@
         var uu = inputs[k].getAttribute('data-cnt9u');
         if (parts[uu]) inputs[k].value = parts[uu];
         paintDiff(pid);
+        try { syncStrip(); } catch (e) {}
       }
     }
   }
@@ -411,12 +415,55 @@
     var p = productById(pid), el = document.querySelector('[data-cnt9dif="' + pid + '"]');
     if (!p || !el) return;
     var counted = countedPieces(pid), sys = piecesOf(p);
-    if (counted === null || sys === null) { el.textContent = 'الفرق —'; el.className = 'cnt9dif'; return; }
+    try {
+      el.style.setProperty('display', 'block', 'important');
+      el.style.setProperty('width', '100%', 'important');
+      el.style.setProperty('height', 'auto', 'important');
+      el.style.setProperty('min-height', '18px', 'important');
+      el.style.setProperty('line-height', '1.7', 'important');
+      el.style.setProperty('overflow', 'visible', 'important');
+      el.style.setProperty('flex', '0 0 100%', 'important');
+    } catch (e) {}
+    if (counted === null || sys === null) { el.textContent = 'الفرق —'; el.className = 'cnt9dif'; try { el.style.color = '#64748b'; } catch (e) {} return; }
     var d = counted - sys;
-    if (!d) { el.textContent = 'مطابق ✓'; el.className = 'cnt9dif'; return; }
+    if (!d) { el.textContent = 'مطابق ✓'; el.className = 'cnt9dif'; try { el.style.color = '#166534'; } catch (e) {} return; }
     var money = d * Number(p.cost || 0);
-    el.textContent = (d > 0 ? '+' : '−') + inUnits(p, Math.abs(d)) + (p.cost ? ' • ' + num(Math.abs(money)) + ' ج' : '');
+    el.textContent = 'الفرق ' + (d > 0 ? '+' : '−') + inUnits(p, Math.abs(d)) + (p.cost ? ' • ' + num(Math.abs(money)) + ' ج' : '');
     el.className = 'cnt9dif' + (d < 0 ? ' neg' : '');
+    try { el.style.color = d < 0 ? '#b91c1c' : '#b45309'; } catch (e) {}
+  }
+  function syncStrip() {
+    var box = document.querySelector('[data-cntsum]');
+    if (!box) return;
+    var ins = document.querySelectorAll('input[data-cnt9u]');
+    var seen = {}, filled = 0, dn = 0, tot = 0;
+    for (var i = 0; i < ins.length; i++) {
+      var pid = String(ins[i].getAttribute('data-pid') || '');
+      if (!pid || seen[pid]) continue;
+      var total = countedPieces(pid);
+      if (total === null) continue;
+      seen[pid] = 1;
+      var p = productById(pid);
+      if (!p) continue;
+      var sys = piecesOf(p);
+      filled++;
+      var d = (sys === null) ? 0 : (total - sys);
+      if (d) dn++;
+      tot += d * (Number(p.cost) || 0);
+    }
+    var f1 = box.querySelector('[data-cntsum-fill]'), f2 = box.querySelector('[data-cntsum-dn]'), f3 = box.querySelector('[data-cntsum-tot]');
+    if (f1) f1.textContent = String(filled);
+    if (f2) f2.textContent = String(dn);
+    if (f3) { f3.textContent = num(tot) + ' ج'; try { f3.style.color = tot < 0 ? '#b91c1c' : '#1e2380'; } catch (e) {} }
+    var btn = box.querySelector('[data-a="xapply"]');
+    if (btn) {
+      try { btn.disabled = !filled; } catch (e) {}
+      btn.textContent = 'اعتماد الجرد وتسوية المخزون (' + filled + ' صنف)';
+    }
+    var err = box.querySelector('.err');
+    if (err && filled > 0) { try { err.style.display = 'none'; err.textContent = ''; } catch (e) {} }
+    var st = STx();
+    if (st && filled > 0 && st.err === 'اكتب كميات الأول') { try { st.err = ''; } catch (e) {} }
   }
   function setCnt(pid, val) {
     var x = Xx();
@@ -480,6 +527,7 @@
       if (v !== t.value) t.value = v;
       setCnt(pid, countedPieces(pid));
       paintDiff(pid);
+      try { syncStrip(); } catch (e) {}
     }
   }, true);
 
@@ -551,6 +599,7 @@
   function applyFromScreen() {
     var rows = screenCounts();
     var st = STx();
+    if (rows.length && st && st.err === 'اكتب كميات الأول') { try { st.err = ''; } catch (e) {} }
     if (!rows.length) {
       try { if (st) { st.err = 'اكتب كميات الأول'; st.busy = false; } } catch (e) {}
       try { if (window.render) window.render(); } catch (e) {}
@@ -586,6 +635,32 @@
     });
   }
 
+  try {
+    if (!window.__CNT9_PAYLOAD) {
+      window.__CNT9_PAYLOAD = 1;
+      var _origPayload = window.__CNT79_payload;
+      window.__CNT79_payload = function () {
+        try {
+          if (document.getElementById('cnt9host')) {
+            var mine = screenCounts();
+            if (mine && mine.length) return mine;
+          }
+        } catch (e) {}
+        try { return _origPayload ? _origPayload() : []; } catch (e) { return []; }
+      };
+    }
+  } catch (e) {}
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (!t || !t.closest) return;
+    var btn = t.closest('[data-a="xapply"]');
+    if (!btn) return;
+    if (!document.getElementById('cnt9host')) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    try { applyFromScreen(); } catch (e) {}
+  }, true);
   var S = { tq: 0 };
   document.addEventListener('click', function () { setTimeout(paint, 60); setTimeout(paint, 1500); setTimeout(paint, 3200); }, false);
   document.addEventListener('change', function () { setTimeout(paint, 60); }, false);
