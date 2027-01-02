@@ -277,6 +277,68 @@
     return pcs;
   }
 
+  function hasChanges() {
+    try {
+      var p = STx() && STx().edit;
+      var name = String((document.getElementById('p9name') || {}).value || '').trim();
+      if (name && (!p || String(name) !== String(p.name || ''))) return true;
+      for (var i = 0; i < S.rows.length; i++) {
+        if (String(S.rows[i].barcode || '').trim()) return true;
+        if (String(S.rows[i].price || '').trim()) return true;
+      }
+      var q = document.getElementById('p9qty');
+      if (q && String(q.value || '').trim()) return true;
+      var img = document.getElementById('e_img900');
+      if (img && String(img.value || '').trim()) return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function closeScreen() {
+    var p = STx() && STx().edit;
+    var fresh = !(p && p.id);
+    if (fresh && hasChanges()) {
+      var ok = true;
+      try { ok = window.confirm('تخرج من غير حفظ؟'); } catch (e) { ok = true; }
+      if (!ok) return;
+    }
+    try { var st = STx(); if (st) st.edit = null; } catch (e) {}
+    destroy();
+    try { var A = Ax(); if (A && A.closest) A.closest({ a: 'closest' }); } catch (e) {}
+    try { if (window.__MK && window.__MK.render) window.__MK.render(); } catch (e) {}
+  }
+
+  function syncOldUnits() {
+    try {
+      var pp = 0;
+      for (var k = 0; k < S.rows.length; k++) {
+        if (String(S.rows[k].unit) === 'p') { pp = nm(S.rows[k].price); break; }
+      }
+      if (!pp) {
+        var top = S.rows[0] || {};
+        var per = S.rows.length ? piecesOf(0) : 1;
+        pp = per > 1 ? Math.round((nm(top.price) / per) * 1000) / 1000 : nm(top.price);
+      }
+      for (var i = 0; i < 3; i++) {
+        var sel = document.getElementById('u3_n_' + i);
+        if (!sel) break;
+        var r = S.rows[i];
+        if (r) {
+          try { sel.value = r.unit; } catch (e) {}
+          var pr = document.getElementById('u3_p_' + i);
+          if (pr) pr.value = String(nm(r.price) || '');
+          var f = document.getElementById('u3_f_' + i);
+          if (f && i > 0) f.value = String(nm(r.factor) || 1);
+        } else {
+          var pr2 = document.getElementById('u3_p_' + i);
+          if (pr2) pr2.value = String(pp || '');
+          var f2 = document.getElementById('u3_f_' + i);
+          if (f2 && i > 0) f2.value = '1';
+        }
+      }
+    } catch (e) {}
+  }
+
   function doSave() {
     var A = Ax(), p = STx() && STx().edit;
     if (!A || !A.saveprod || !p) return;
@@ -328,6 +390,22 @@
       bcIn.value = String(p.barcode || bcTop || '');
     } catch (e) {}
 
+    syncOldUnits();
+
+    /* صنف جديد: الكمية الافتتاحية بالقطع تروح لحقل الرصيد الافتتاحي القديم */
+    if (!pid) {
+      try {
+        var qv = nm((document.getElementById('p9qty') || {}).value);
+        var qu = (document.getElementById('p9stku') || {}).value || 'c';
+        var qi = 0;
+        for (var z = 0; z < S.rows.length; z++) { if (String(S.rows[z].unit) === String(qu)) { qi = z; break; } }
+        var pcsOut = Math.round(qv * (S.rows.length ? piecesOf(qi) : 1) * 1000) / 1000;
+        put('e_stock', pcsOut > 0 ? String(pcsOut) : '0');
+        var wsel2 = document.getElementById('p9wh');
+        if (wsel2) put('e_stock_wh', wsel2.value);
+      } catch (e) {}
+    }
+
     /* بلوك الوحدات القديم ملوش لازمة دلوقتي — نوقفه وقت الحفظ */
     var _u3save = null;
     try { if (window.__U3 && window.__U3.save) { _u3save = window.__U3.save; window.__U3.save = function () {}; } } catch (e) {}
@@ -354,7 +432,14 @@
           return;
         }
         try { if (_u3save && window.__U3) window.__U3.save = _u3save; } catch (e) {}
-        saveUnits(pid, bcTop);
+        if (pid) { saveUnits(pid, bcTop); return; }
+        var f2 = api();
+        if (!f2 || !bcTop) { done('اتحفظ الصنف'); return; }
+        f2('/rest/v1/products?barcode=eq.' + encodeURIComponent(bcTop) + '&select=id').then(function (rr) {
+          var nid = rr && rr[0] && rr[0].id;
+          if (!nid) { done('اتحفظ الصنف'); return; }
+          saveUnits(nid, bcTop);
+        }).catch(function () { done('اتحفظ الصنف'); });
       }
     }, 200);
   }
@@ -441,7 +526,7 @@
       if (!b) return;
       var a = b.getAttribute('data-p9');
       ev.preventDefault();
-      if (a === 'close') { destroy(); return; }
+      if (a === 'close') { closeScreen(); return; }
       if (a === 'save') { doSave(); return; }
       if (a === 'add') {
         readRows();

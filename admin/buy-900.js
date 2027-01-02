@@ -32,9 +32,8 @@
     for (var i = 0; i < st.prods.length; i++) if (String(st.prods[i].id) === String(id)) return st.prods[i];
     return null;
   }
-  function unitName(u) {
-    return u === 'c' ? 'كرتونة' : (u === 'p' ? 'قطعة' : String(u || ''));
-  }
+  var UNAMES900 = { c: 'كرتونة', b: 'علبة', p: 'قطعة', dz: 'دستة', d: 'دستة' };
+  function unitName(u) { var k = String(u || ''); return UNAMES900[k] || k; }
   function unitsOf(p) {
     if (!p) return [];
     var raw = null;
@@ -170,6 +169,7 @@
     'font-size:11px!important;font-family:inherit!important;padding:0 2px!important;white-space:nowrap!important;overflow:hidden!important;margin:0!important}',
     '#buy900 .b9u.on{background:#1e2a78!important;border-color:#1e2a78!important;color:#fff!important;font-weight:800!important}',
     '#buy900 .b9ugap{flex:0 0 30px!important}',
+    '#buy900 .b9addb{flex:0 0 auto!important;height:34px!important;min-height:0!important;padding:0 12px!important;border-radius:9px!important;border:1px solid #1e2380!important;background:#1e2380!important;color:#fff!important;font-weight:800!important;font-size:12.5px!important;font-family:inherit!important;white-space:nowrap!important}',
     '#buy900 .b9eq{flex:0 0 44px!important;width:44px!important;height:34px!important;min-height:0!important;border-radius:9px!important;border:1px solid #1e2a78!important;background:#fff!important;text-align:center!important;',
     'font-size:13px!important;font-family:inherit!important;font-weight:700!important;color:#0b1020!important;padding:0 2px!important;margin:0!important}',
     '#buy900 .b9cols{flex:0 0 auto!important;display:flex!important;align-items:center!important;gap:6px!important;margin:6px 8px 0!important;padding:0 9px!important;height:20px!important;',
@@ -266,6 +266,7 @@
           '<div class="b9uslot" id="b9uslot" tabindex="0"></div>' +
           '<div class="b9ugap"></div>' +
           '<input id="b9eq" class="b9eq" inputmode="numeric" value="" placeholder="كمية" tabindex="0">' +
+          '<button type="button" class="b9addb" data-b9="add" aria-label="إضافة">إضافة</button>' +
         '</div>' +
       '</div>' +
       '<div class="b9cols"><span class="c1">الوحدات</span><span class="c2"></span><span class="c3">الكمية</span>' +
@@ -638,6 +639,25 @@
     try { var A = Ax(); if (A && A.scan) A.scan({ t: 'is:nv' }); } catch (e) {}
   }
 
+  function killUpick() {
+    try {
+      var els = document.querySelectorAll('[data-mkupick]');
+      for (var i = 0; i < els.length; i++) {
+        var box = els[i].parentElement;
+        if (box && box.parentElement && box !== document.body) box.parentElement.removeChild(box);
+      }
+    } catch (e) {}
+  }
+
+  var _lastAdd = 0;
+  function commitQty(ev) {
+    var t = Date.now();
+    if (t - _lastAdd < 320) { if (ev && ev.preventDefault) try { ev.preventDefault(); } catch (e) {} return; }
+    _lastAdd = t;
+    if (ev) { try { if (ev.preventDefault) ev.preventDefault(); } catch (e) {} try { if (ev.stopPropagation) ev.stopPropagation(); } catch (e) {} }
+    addEntry();
+  }
+
   /* ---------- wiring ---------- */
   function wire(root) {
     root.addEventListener('click', function (ev) {
@@ -670,8 +690,9 @@
         case 'pay': if (A && A.xbpay) A.xbpay({ a: 'xbpay', v: b.getAttribute('data-v') }); syncTotals(); break;
         case 'pick': pickProduct(S.sugg[Number(b.getAttribute('data-i'))]); break;
         case 'cpick': pickSup(S.csugg[Number(b.getAttribute('data-i'))]); break;
-        case 'u': setEntryUnit(b.getAttribute('data-u')); try { b.focus(); } catch (e) {} break;
+        case 'u': setEntryUnit(b.getAttribute('data-u')); killUpick(); setTimeout(killUpick, 0); setTimeout(killUpick, 120); try { b.focus(); } catch (e) {} break;
         case 'enx': S.entry = null; paintEntry(); S.q.focus(); break;
+        case 'add': commitQty(null); break;
         case 'del': if (A && A.xrm) A.xrm({ a: 'xrm', k: 'nb', i: Number(b.getAttribute('data-i')) }); else if (b2) { b2.items.splice(Number(b.getAttribute('data-i')), 1); update(); } break;
         case 'lu': if (A && A.xu) A.xu({ a: 'xu', k: 'nb', i: Number(b.getAttribute('data-i')), u: b.getAttribute('data-u') }); update(); break;
         case 'disc': openDisc(); break;
@@ -735,14 +756,6 @@
     }, true);
 
     var eq = root.querySelector('#b9eq');
-    var _lastAdd = 0;
-    function commitQty(ev) {
-      var t = Date.now();
-      if (t - _lastAdd < 320) { if (ev && ev.preventDefault) try { ev.preventDefault(); } catch (e) {} return; }
-      _lastAdd = t;
-      if (ev) { try { if (ev.preventDefault) ev.preventDefault(); } catch (e) {} try { if (ev.stopPropagation) ev.stopPropagation(); } catch (e) {} }
-      addEntry();
-    }
     eq.addEventListener('keydown', function (ev) {
       if (isEnt(ev) || ev.key === 'Tab') { commitQty(ev); return; }
     }, true);
@@ -891,6 +904,49 @@
   }
 
   /* the app's own click/keyboard handlers run first, then we look at the state */
+  /* الإضافة من أي حدث Enter/Mobile-Go — مستمع على الصفحة كلها مش على الحقل */
+  function qtyTarget() {
+    try {
+      var a = document.activeElement;
+      if (a && a.id === 'b9eq') return a;
+      if (S.mounted) { var e = document.getElementById('b9eq'); if (e && e === a) return e; }
+    } catch (e) {}
+    return null;
+  }
+  function pageQtyKey(ev) {
+    if (!S.mounted || !S.entry) return;
+    var el = qtyTarget();
+    if (!el) return;
+    var k = ev && (ev.key || '');
+    var code = ev && (ev.keyCode || ev.which);
+    if (k === 'Enter' || k === 'Go' || k === 'Done' || code === 13) {
+      if (ev) { try { ev.preventDefault(); } catch (e) {} try { ev.stopPropagation(); } catch (e) {} }
+      commitQty(ev);
+    }
+  }
+  function pageQtyBefore(ev) {
+    if (!S.mounted || !S.entry) return;
+    var el = qtyTarget();
+    if (!el) return;
+    var ty = String((ev && ev.inputType) || '');
+    if (ty === 'insertLineBreak' || ty === 'insertParagraph') {
+      try { ev.preventDefault(); } catch (e) {}
+      commitQty(ev);
+    }
+  }
+  document.addEventListener('keydown', pageQtyKey, true);
+  document.addEventListener('keyup', pageQtyKey, true);
+  document.addEventListener('keypress', pageQtyKey, true);
+  document.addEventListener('beforeinput', pageQtyBefore, true);
+  document.addEventListener('compositionend', function (ev) {
+    if (!S.mounted || !S.entry) return;
+    if (!qtyTarget()) return;
+    if (/[\n\r]/.test(String((ev && ev.data) || ''))) commitQty(ev);
+  }, true);
+  document.addEventListener('submit', function (ev) {
+    if (!S.mounted) return;
+    if (qtyTarget()) { try { ev.preventDefault(); } catch (e) {} commitQty(ev); }
+  }, true);
   document.addEventListener('click', function () { setTimeout(sync, 0); }, false);
   document.addEventListener('keydown', function () { setTimeout(sync, 0); }, false);
   document.addEventListener('change', function () { setTimeout(sync, 0); }, false);
