@@ -96,9 +96,9 @@
     'html body .cnt9wh{flex:1 1 auto;min-width:0;background:#fff;border:1px solid #d7dcee;border-radius:999px;padding:6px 11px;',
     'font-size:11.5px;font-family:inherit;color:#1e2a78;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}',
     'html body .cnt9mini{flex:0 0 auto;background:#fff;border:1px solid #d7dcee;border-radius:999px;padding:6px 11px;font-size:11.5px;font-family:inherit;color:#3a4260}',
-    'html body .cnt9filt{display:flex!important;align-items:center!important;gap:6px!important;width:100%!important;margin:0 0 6px!important}',
+    'html body .cnt9filt{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;width:100%!important;margin:0 0 6px!important}',
     'html body .cnt9filt input{flex:1 1 auto!important;min-width:0!important;height:36px!important;min-height:0!important;border:1px solid #d7dcee!important;border-radius:11px!important;background:#fff!important;font-size:12.5px!important;font-family:inherit!important;padding:0 10px!important;box-sizing:border-box!important}',
-    'html body .cnt9filt select{flex:0 0 104px!important;width:104px!important;height:36px!important;min-height:0!important;border:1px solid #d7dcee!important;border-radius:11px!important;background:#fff!important;font-size:12.5px!important;font-family:inherit!important;padding:0 6px!important;box-sizing:border-box!important}',
+    'html body .cnt9filt select{flex:0 0 auto!important;width:100%!important;height:36px!important;min-height:0!important;border:1px solid #d7dcee!important;border-radius:11px!important;background:#fff!important;font-size:12.5px!important;font-family:inherit!important;padding:0 6px!important;box-sizing:border-box!important}',
     'html body .cnt9bar{flex-wrap:wrap!important}',
     'html body .cnt9filter{display:flex!important;align-items:center!important;gap:6px!important;margin:0 0 6px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;flex-wrap:nowrap!important}',
     'html body .cnt9filter input,html body .cnt9filter select{height:36px!important;min-height:0!important;border:1px solid #d7dcee!important;border-radius:11px!important;background:#fff!important;font-size:12.5px!important;font-family:inherit!important;padding:0 10px!important;box-sizing:border-box!important}',
@@ -486,6 +486,13 @@
   document.addEventListener('click', function (ev) {
     var t = ev.target;
     if (!t || !t.closest) return;
+    /* اعتماد الجرد: نبعت القيم من الشاشة نفسها، مش من موديل التطبيق */
+    var ap = t.closest('[data-a="xapply"]');
+    if (ap) {
+      ev.preventDefault(); ev.stopPropagation(); if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+      applyFromScreen();
+      return;
+    }
     var wh = t.closest('[data-cnt9wh]');
     if (wh) {
       ev.preventDefault(); ev.stopPropagation();
@@ -506,6 +513,53 @@
     var p2 = document.getElementById('cnt9bar900');
     if (p2 && p2.style.display === 'block' && !t.closest('#cnt9bar900')) p2.style.display = 'none';
   }, true);
+
+  function screenCounts() {
+    var out = [], seen = {};
+    var ins = document.querySelectorAll('input[data-cnt9u]');
+    for (var i = 0; i < ins.length; i++) {
+      var pid = String(ins[i].getAttribute('data-pid') || '');
+      if (!pid || seen[pid]) continue;
+      var total = countedPieces(pid);
+      if (total === null) continue;
+      seen[pid] = 1;
+      out.push({ pid: Number(pid), counted: Math.round(total * 1000) / 1000 });
+    }
+    return out;
+  }
+  function applyFromScreen() {
+    var rows = screenCounts();
+    var st = STx();
+    if (!rows.length) {
+      try { if (st) { st.err = 'اكتب كميات الأول'; st.busy = false; } } catch (e) {}
+      try { if (window.render) window.render(); } catch (e) {}
+      try { if (window.toast) toast('اكتب كميات الأول'); } catch (e) {}
+      return;
+    }
+    // زامن موديل التطبيق كمان (لو الشاشة القديمة هي اللي هتحفظ)
+    try {
+      var x1 = Xx(); if (x1) { x1.cnt = x1.cnt || {}; rows.forEach(function (r) { x1.cnt[String(r.pid)] = String(r.counted); }); } 
+      var x2 = window.X; if (x2 && x2 !== x1) { x2.cnt = x2.cnt || {}; rows.forEach(function (r) { x2.cnt[String(r.pid)] = String(r.counted); }); }
+    } catch (e) {}
+    if (!confirm('تعديل المخزون حسب الجرد؟')) return;
+    try { if (st) { st.busy = true; st.err = ''; } } catch (e) {}
+    var A0 = Ax();
+    if (A0 && typeof A0.xapply === 'function') { try { A0.xapply({ a: 'xapply' }); return; } catch (e) {} }
+    var R = (window.__MK && window.__MK.rpc) || window.rpc;
+    if (typeof R !== 'function') { try { if (window.toast) toast('مش قادر أوصل للسيرفر'); } catch (e) {} return; }
+    R('apply_count', { p_counts: rows }).then(function () {
+      try { if (st) { st.busy = false; st.err = ''; } } catch (e) {}
+      try { var x3 = Xx(); if (x3) x3.cnt = {}; } catch (e) {}
+      try { if (window.toast) toast('تم الجرد — اتسجل ' + rows.length + ' صنف'); } catch (e) {}
+      try { forcePaint(); } catch (e) {}
+      try { if (window.render) window.render(); } catch (e) {}
+    }).catch(function (e) {
+      var m = String((e && e.message) || e || '');
+      try { if (st) { st.busy = false; st.err = /bad_counted/.test(m) ? 'الجرد بيقبل أعداد صحيحة بس — شيل الكسر' : (/would go negative/.test(m) ? 'الكمية أكبر من المتاح' : ('الجرد ماتحفظش: ' + m.slice(0, 120))); } } catch (x) {}
+      try { if (window.toast) toast('الجرد ماتحفظش'); } catch (x) {}
+      try { if (window.render) window.render(); } catch (x) {}
+    });
+  }
 
   var S = { tq: 0 };
   document.addEventListener('click', function () { setTimeout(paint, 60); setTimeout(paint, 1500); setTimeout(paint, 3200); }, false);
