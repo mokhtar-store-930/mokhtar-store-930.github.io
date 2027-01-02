@@ -516,6 +516,27 @@
 
   function screenCounts() {
     var out = [], seen = {};
+    /* الشاشة القديمة بتحط خانة لكل وحدة باسم cntu:<pid>:<unit> */
+    var uins = document.querySelectorAll('input[data-ch^="cntu:"]');
+    if (uins.length) {
+      var mm = {};
+      for (var ui = 0; ui < uins.length; ui++) {
+        var uel = uins[ui];
+        var udc = String(uel.getAttribute('data-ch') || '');
+        var ups = udc.split(':');
+        var upid = ups[1], uu = ups.slice(2).join(':');
+        var uv = String(uel.value == null ? '' : uel.value).trim();
+        if (!upid || uv === '') continue;
+        var uf = 1;
+        try {
+          var UL = ((window.__CNTU || {}).lst || {})[upid] || [];
+          for (var li = 0; li < UL.length; li++) { if (String(UL[li].unit) === String(uu)) { uf = Number(UL[li].pieces) || 1; break; } }
+        } catch (e) {}
+        mm[upid] = (mm[upid] || 0) + (Number(uv) || 0) * uf;
+      }
+      Object.keys(mm).forEach(function (k) { out.push({ pid: Number(k), counted: Math.round(mm[k] * 1000) / 1000 }); });
+      if (out.length) return out;
+    }
     var ins = document.querySelectorAll('input[data-cnt9u]');
     for (var i = 0; i < ins.length; i++) {
       var pid = String(ins[i].getAttribute('data-pid') || '');
@@ -541,6 +562,10 @@
       var x1 = Xx(); if (x1) { x1.cnt = x1.cnt || {}; rows.forEach(function (r) { x1.cnt[String(r.pid)] = String(r.counted); }); } 
       var x2 = window.X; if (x2 && x2 !== x1) { x2.cnt = x2.cnt || {}; rows.forEach(function (r) { x2.cnt[String(r.pid)] = String(r.counted); }); }
     } catch (e) {}
+    var A9 = Ax();
+    if (window.__CNT79_payload && A9 && typeof A9.xapply === 'function') {
+      try { A9.xapply({ a: 'xapply' }); return; } catch (e) {}
+    }
     if (!confirm('تعديل المخزون حسب الجرد؟')) return;
     try { if (st) { st.busy = true; st.err = ''; } } catch (e) {}
     var A0 = Ax();
@@ -567,4 +592,31 @@
   setTimeout(paint, 900);
   setTimeout(paint, 2600);
   window.__COUNT900PAINT = paint;
+
+  /* keep what the user typed alive across every re-render of the count screen */
+  function restoreCnt315() {
+    try {
+      var S = window.__CNTU;
+      if (!S || !S.m) return;
+      var ins = document.querySelectorAll('input[data-ch^="cntu:"]');
+      var touched = null;
+      for (var i = 0; i < ins.length; i++) {
+        var el = ins[i];
+        var dc = String(el.getAttribute('data-ch') || '');
+        var ps = dc.split(':');
+        var pid = ps[1], u = ps.slice(2).join(':');
+        var m = S.m[pid];
+        if (!m) continue;
+        var v = m[u];
+        if (v === undefined || v === null) continue;
+        if (String(el.value) !== String(v)) { el.value = v; touched = el; }
+      }
+      if (touched) {
+        try { touched.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+      }
+    } catch (e) {}
+  }
+  window.__CNTRESTORE315 = restoreCnt315;
+  setInterval(restoreCnt315, 200);
+  document.addEventListener('click', function () { setTimeout(restoreCnt315, 80); setTimeout(restoreCnt315, 600); }, false);
 })();

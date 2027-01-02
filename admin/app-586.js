@@ -644,13 +644,45 @@ function vRpt(){var h=rrHead(RR.sub!=='debt'&&RR.sub!=='inv'&&RR.sub!=='ov'&&RR.
  else if(RR.sub==='inv'){var by={},tot=0,ret=0;ST.prods.forEach(function(p){var v=p.stock*Number(p.cost||0),r=p.stock*Number(p.piece_price||0);var k=p.cat||'عام';by[k]=(by[k]||0)+v;tot+=v;ret+=r});
   b='<div class="box"><div class="row"><span class="sp">قيمة المخزون بالتكلفة</span><b class="total">'+n(tot)+' ج</b></div><div class="row mut"><span class="sp">بسعر البيع تقريباً</span><span>'+n(ret)+' ج</span></div></div>'+Object.keys(by).sort(function(a,c){return by[c]-by[a]}).map(function(k){return '<div class="box" style="padding:12px"><div class="row"><b class="sp">'+esc(k)+'</b><b>'+n(by[k])+' ج</b></div></div>'}).join('')}
  return '<div class="page"><h2>التقارير</h2>'+h+(ST.err&&RR.sub!=='ov'?'<div class="err">'+esc(ST.err)+'</div>':'')+b+'</div>'}
+try{window.__CNT79_payload=function(){var out=[];try{
+ var uins=document.querySelectorAll('input[data-ch^="cntu:"]');
+ if(uins.length){var mm={};for(var ui=0;ui<uins.length;ui++){var uel=uins[ui];var udc=String(uel.getAttribute('data-ch')||'');
+   var ups=udc.split(':');var upid=ups[1];var uu=ups.slice(2).join(':');var uv=String(uel.value==null?'':uel.value).trim();
+   if(!upid||uv==='')continue;
+   var uf=1;try{var UL=((window.__CNTU||{}).lst||{})[upid]||[];for(var li=0;li<UL.length;li++){if(String(UL[li].unit)===String(uu)){uf=Number(UL[li].pieces)||1;break}}}catch(e){}
+   mm[upid]=(mm[upid]||0)+(Number(uv)||0)*uf;}
+  var uout=[];Object.keys(mm).forEach(function(k3){uout.push({pid:+k3,counted:Math.round(mm[k3]*1000)/1000})});
+  if(uout.length)return uout;}
+ var rs=document.querySelectorAll('[data-cntrow]');
+ for(var i=0;i<rs.length;i++){var r=rs[i],pid=r.getAttribute('data-cntrow');if(!pid)continue;
+  var p=ST.prods.filter(function(x){return String(x.id)===String(pid)})[0];var k=Number(p&&p.per)||1;
+  var c1=r.querySelector('input[data-ch="cntc:'+pid+'"]'),c2=r.querySelector('input[data-ch="cntp:'+pid+'"]'),c3=r.querySelector('input[data-ch="cnt:'+pid+'"]');
+  var any=false,pcs=0;
+  if(c1||c2){var v1=c1?String(c1.value||'').trim():'',v2=c2?String(c2.value||'').trim():'';if(v1!==''||v2!==''){any=true;pcs=(Number(v1)||0)*k+(Number(v2)||0)}}
+  else if(c3){var v3=String(c3.value||'').trim();if(v3!==''){any=true;pcs=Number(v3)||0}}
+  if(any)out.push({pid:+pid,counted:Math.round(pcs*1000)/1000});
+ }}catch(e){}
+ if(out.length)return out;
+ var fall=[];try{Object.keys(X.cnt).forEach(function(k2){var vv=X.cnt[k2];if(vv===''||vv===undefined||vv===null||!isFinite(Number(vv)))return;fall.push({pid:+k2,counted:Math.round(Number(vv)*1000)/1000})})}catch(e){}
+ return fall};
+window.__CNT79_reset=function(){try{X.cnt={}}catch(e){}};}catch(e){}
 var XB={xcsub:function(d){X.csub=d.v;ST.err='';if(d.v==='log')loadCountLog();else render()},xccat:function(d){X.cc=d.v;render()},xclopen:function(d){X.clopen=X.clopen===+d.id?null:+d.id;render()},
  xrsub:function(d){RR.sub=d.v;ST.err='';if(d.v==='debt'||d.v==='inv'||d.v==='ov'||d.v==='items'||d.v==='card'||d.v==='void'||d.v==='loss'||d.v==='price'){render()}else loadRR()},xrrep:function(d){RR.rep=d.id;render()},
  xapply:function(){var c=[];try{c=(window.__CNT79_payload?window.__CNT79_payload():[])}catch(e){c=[]}if(!c.length){ST.err='اكتب كميات الأول';return render()}if(c.some(function(x){return x.counted<0})){ST.err='الكمية لا يمكن أن تكون سالبة';return render()}if(typeof WHSTK==='function'&&c.some(function(x){try{return WHSTK({id:x.pid})===null}catch(e){return false}})){ST.err='الرصيد لسه ماجاش — استنى تحميل أرصدة المخزن الأول ومتحفظش جرد على صفر';return render()}
   var dn=c.filter(function(x){var p=ST.prods.filter(function(z){return z.id===x.pid})[0];return p&&p.stock!==x.counted}).length;if(!confirm('اعتماد جرد '+c.length+' صنف في مخزن «'+(typeof WHNM==='function'?WHNM():'—')+'»؟ هيتعدّل المخزون في '+dn+' صنف.'))return;ST.busy=true;ST.err='';render();
   rpc('apply_count',{p_counts:c,p_cat:X.cc}).then(function(r){X.cnt={};try{if(window.__CNT79_reset)window.__CNT79_reset()}catch(e){}try{var _C92=window.__CNT;if(_C92){_C92.map=null;_C92.wh=null}if(window.__CNTLOAD)window.__CNTLOAD()}catch(e){}ST.busy=false;return Promise.resolve(loadAll()).then(function(){return done('تم الجرد • '+(r&&r.lines||0)+' فروقات')},function(){return done('تم الجرد • '+(r&&r.lines||0)+' فروقات')})}).catch(function(e){ST.busy=false;ST.err=/42501|permission denied|not allowed|row-level security/i.test(String(e.message||''))?'مش مسموح لك تعمل جرد':(/apply_count|does not exist|schema cache|PGRST|Could not find the function/i.test(String(e.message||''))?'خدمة الجرد مش متاحة دلوقتي، كلم الإدارة':'تعذّر ترحيل الجرد، جرّب تاني');render()})}};
 Object.keys(XB).forEach(function(k){A[k]=XB[k]});
-(function(){var old=xchange;xchange=function(el){var c=el.getAttribute('data-ch');if(c&&c.indexOf('rr')===0){var p=c.split(':');if(p[0]==='rrf'){RR.from=el.value;return loadRR()}if(p[0]==='rrt'){RR.to=el.value;return loadRR()}if(p[0]==='rrrep'){RR.rep=el.value;return render()}}if(c&&c.indexOf('cnq:')===0){X.cnq=el.value;return render()}return old(el)}})();
+(function(){var old=xchange;xchange=function(el){var c=el.getAttribute('data-ch');if(c&&c.indexOf('rr')===0){var p=c.split(':');if(p[0]==='rrf'){RR.from=el.value;return loadRR()}if(p[0]==='rrt'){RR.to=el.value;return loadRR()}if(p[0]==='rrrep'){RR.rep=el.value;return render()}}if(c&&c.indexOf('cnq:')===0){X.cnq=el.value;return render()}
+ if(c&&(c.indexOf('cntc:')===0||c.indexOf('cntp:')===0)){var _pp=c.split(':')[1];var _row=document.querySelector('[data-cntrow="'+_pp+'"]');
+  if(_row){var _pc=_row.querySelector('input[data-ch="cntc:'+_pp+'"]'),_pp2=_row.querySelector('input[data-ch="cntp:'+_pp+'"]');
+   var _pv=_pc?String(_pc.value||'').trim():'',_qv=_pp2?String(_pp2.value||'').trim():'';
+   var _pr=ST.prods.filter(function(x){return String(x.id)===String(_pp)})[0];var _k=Number(_pr&&_pr.per)||1;
+   if(_pv===''&&_qv===''){try{delete X.cnt[_pp]}catch(e){}}
+   else{X.cnt[_pp]=Math.round(((Number(_pv)||0)*_k+(Number(_qv)||0))*1000)/1000}
+   try{cntPaint(_pp)}catch(e){}
+  }
+  return}
+ return old(el)}})();
 
 /* ===== rep login by code / QR ===== */
 var LC=null;try{var lm=String(location.hash||'').match(/lc=([0-9A-Za-z]{8,32})/);if(lm){LC=lm[1];history.replaceState(null,'',location.href.split('#')[0])}}catch(e){}
