@@ -44,7 +44,7 @@
     return out;
   }
   var UNAMES = { c: 'كرتونة', b: 'علبة', p: 'قطعة', dz: 'دستة', d: 'دستة' };
-  function unitName(u) { var k = String(u || ''); return UNAMES[k] || k; }
+  function unitName(u) { var k = String(u || ''); return UNAMES[k] || ''; }
   function num(x) {
     var v = Number(x || 0);
     if (!isFinite(v)) v = 0;
@@ -89,6 +89,15 @@
     'html body .cnt9wh{flex:1 1 auto;min-width:0;background:#fff;border:1px solid #d7dcee;border-radius:999px;padding:6px 11px;',
     'font-size:11.5px;font-family:inherit;color:#1e2a78;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}',
     'html body .cnt9mini{flex:0 0 auto;background:#fff;border:1px solid #d7dcee;border-radius:999px;padding:6px 11px;font-size:11.5px;font-family:inherit;color:#3a4260}',
+    'html body .cnt9filt{display:flex!important;align-items:center!important;gap:6px!important;width:100%!important;margin:0 0 6px!important}',
+    'html body .cnt9filt input{flex:1 1 auto!important;min-width:0!important;height:36px!important;min-height:0!important;border:1px solid #d7dcee!important;border-radius:11px!important;background:#fff!important;font-size:12.5px!important;font-family:inherit!important;padding:0 10px!important;box-sizing:border-box!important}',
+    'html body .cnt9filt select{flex:0 0 104px!important;width:104px!important;height:36px!important;min-height:0!important;border:1px solid #d7dcee!important;border-radius:11px!important;background:#fff!important;font-size:12.5px!important;font-family:inherit!important;padding:0 6px!important;box-sizing:border-box!important}',
+    'html body .cnt9bar{flex-wrap:wrap!important}',
+    'html body .cnt9filter{display:flex!important;align-items:center!important;gap:6px!important;margin:0 0 6px!important;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;flex-wrap:nowrap!important}',
+    'html body .cnt9filter input,html body .cnt9filter select{height:36px!important;min-height:0!important;border:1px solid #d7dcee!important;border-radius:11px!important;background:#fff!important;font-size:12.5px!important;font-family:inherit!important;padding:0 10px!important;box-sizing:border-box!important}',
+    'html body .cnt9filter input{flex:1 1 auto!important;min-width:0!important}',
+    'html body .cnt9filter select{flex:0 0 108px!important;width:108px!important}',
+    'html body .cnt9filter .lbl,html body .cnt9filter label{display:none!important}',
     'html body .cnt9card{background:#fff!important;border:1px solid #e6e9f4!important;border-radius:11px!important;padding:6px 8px!important;margin:0 0 6px!important;',
     'height:70px!important;min-height:70px!important;max-height:70px!important;display:flex!important;flex-direction:column!important;justify-content:space-between!important;gap:2px!important;overflow:hidden!important}',
     'html body .cnt9r1{display:flex!important;align-items:flex-start!important;gap:8px!important;height:30px!important;min-height:30px!important;overflow:hidden!important}',
@@ -148,6 +157,15 @@
       if (bx.classList.contains('cnt9card')) continue;
       var t = bx.innerText || '';
       var hasInp = bx.querySelector('input[data-ch^="cnt"]');
+      var isFilter = !!bx.querySelector('input[data-ch^="cntq"],select[data-ch^="cntc"],input[data-ch^="cntc"]');
+      if (isFilter) {
+        if (!bx.classList.contains('cnt9filter')) bx.classList.add('cnt9filter');
+        try {
+          var si = bx.querySelector('input[data-ch^="cntq"]');
+          if (si && !si.placeholder) si.placeholder = 'ابحث باسم الصنف أو الباركود';
+        } catch (e) {}
+        continue;
+      }
       var isPrint = (t.indexOf('طباعة') >= 0 && !hasInp && t.length < 30);
       if (hasInp || t.indexOf('بالسيستم') >= 0 || t.indexOf('مخزن الجرد') >= 0 || isPrint) {
         if (!bx.classList.contains('cnt9old')) bx.classList.add('cnt9old');
@@ -163,6 +181,21 @@
         try { bt.style.setProperty('display', 'none', 'important'); } catch (e) {}
       }
     }
+    try {
+      var stray = page.querySelectorAll('input');
+      for (var z = 0; z < stray.length; z++) {
+        var si2 = stray[z];
+        if (si2.closest('#cnt9bar') || si2.closest('.cnt9card')) continue;
+        var ch = si2.getAttribute('data-ch') || '';
+        if (ch) continue;
+        if (!String(si2.placeholder || '').trim() && !String(si2.value || '').trim()) {
+          try { si2.style.setProperty('display', 'none', 'important'); } catch (e) {}
+          if (si2.parentElement && si2.parentElement.children.length === 1) {
+            try { si2.parentElement.style.setProperty('display', 'none', 'important'); } catch (e) {}
+          }
+        }
+      }
+    } catch (e) {}
     var ms = page.querySelectorAll('.mut');
     for (var k = 0; k < ms.length; k++) {
       var mt = ms[k].innerText || '';
@@ -189,8 +222,19 @@
     b = document.createElement('div');
     b.id = 'cnt9bar';
     b.className = 'cnt9bar';
-    b.innerHTML = '<button type="button" class="cnt9wh" data-cnt9wh="1">المخزن: — ⌄</button>' +
-      '<button type="button" class="cnt9mini" data-cnt9print="1">🖨️ طباعة</button>';
+    var cats = ['الكل'];
+    try {
+      var st0 = STx();
+      (st0 && st0.prods || []).forEach(function (pp) {
+        var c = String((pp && pp.cat) || 'عام');
+        if (cats.indexOf(c) < 0) cats.push(c);
+      });
+    } catch (e) {}
+    var catOpts = cats.map(function (c) { return '<option value="' + c + '">' + c + '</option>'; }).join('');
+    b.innerHTML = '<div class="cnt9filt"><input id="cnt9q" placeholder="ابحث باسم الصنف أو الباركود" autocomplete="off">'
+      + '<select id="cnt9cat">' + catOpts + '</select></div>'
+      + '<button type="button" class="cnt9wh" data-cnt9wh="1">المخزن: — ⌄</button>'
+      + '<button type="button" class="cnt9mini" data-cnt9print="1">🖨️ طباعة</button>';
     var anchor = null, kids = page.children;
     for (var i = 0; i < kids.length; i++) {
       var t = kids[i].innerText || '';
@@ -239,7 +283,8 @@
   function rowHtml(p) {
     var us = unitsOf(p), pcs = piecesOf(p), h = '';
     for (var i = 0; i < us.length; i++) {
-      h += '<div class="cnt9u"><span class="lb">' + unitName(us[i].unit) + '</span>' +
+      var _un = unitName(us[i].unit);
+      h += '<div class="cnt9u">' + (_un ? '<span class="lb">' + _un + '</span>' : '') +
         '<input inputmode="numeric" data-cnt9u="' + us[i].unit + '" data-pid="' + p.id + '" placeholder="—"></div>';
     }
     return '<div class="cnt9card" data-cnt9card="' + p.id + '">' +
@@ -247,6 +292,30 @@
         '<div class="cnt9sys">بالسيستم <b>' + inUnits(p, pcs) + '</b></div></div>' +
       '<div class="cnt9r2">' + h + '<div class="cnt9dif" data-cnt9dif="' + p.id + '">الفرق —</div></div>' +
     '</div>';
+  }
+
+  var W9 = { wired: false };
+  function wireFilter() {
+    if (W9.wired) return;
+    var q = document.getElementById('cnt9q');
+    var c = document.getElementById('cnt9cat');
+    if (!q || !c) return;
+    W9.wired = true;
+    q.addEventListener('input', function () {
+      try { var x = Xx(); if (x) x.cnq = q.value; } catch (e) {}
+      forcePaint();
+    }, false);
+    c.addEventListener('change', function () {
+      try { var x = Xx(); if (x) x.cc = c.value; } catch (e) {}
+      forcePaint();
+    }, false);
+  }
+  function forcePaint() {
+    try {
+      var h = document.getElementById('cnt9host');
+      if (h) h.setAttribute('data-sig', '');
+    } catch (e) {}
+    try { paint(); } catch (e) {}
   }
 
   function paint() {
@@ -259,6 +328,13 @@
     css();
     hideOld(page);
     var b = bar(page);
+    try { wireFilter(); } catch (e) {}
+    try {
+      var q0 = document.getElementById('cnt9q'), c0 = document.getElementById('cnt9cat');
+      var xx = Xx() || {};
+      if (q0 && document.activeElement !== q0 && String(q0.value) !== String(xx.cnq || '')) q0.value = String(xx.cnq || '');
+      if (c0 && String(c0.value) !== String(xx.cc || 'الكل')) { try { c0.value = String(xx.cc || 'الكل'); } catch (e) {} }
+    } catch (e) {}
     var wl = b.querySelector('[data-cnt9wh]');
     var label = 'المخزن: ' + whName() + ' ⌄';
     if (wl && wl.textContent !== label) wl.textContent = label;
