@@ -64,6 +64,12 @@
         W.rows = (r || []).map(function (x) {
           return { warehouse_id: x.warehouse_id, unit: x.unit || 'p', price: x.price };
         });
+        try {
+          var seen = {}, extra = [];
+          W.rows.forEach(function (x) { if (x.unit && !seen[x.unit]) { seen[x.unit] = 1; extra.push(x.unit); } });
+          window.__EXTRA_UNITS9 = window.__EXTRA_UNITS9 || {};
+          window.__EXTRA_UNITS9[pid] = extra;
+        } catch (e) {}
         W.busy = false;
         redraw();
       })
@@ -174,6 +180,27 @@
       }
     }
   }
+
+  /* الباركود الواحد القديم يتشال من الشاشة لما باركود الوحدات موجود (القيمة بتفضل في الصفحة للحفظ) */
+  function hideOldBc() {
+    try {
+      var bc = document.getElementById('e_bc');
+      if (!bc) return;
+      if (!document.getElementById('ps_bc_p') && !document.getElementById('ps_bc_c')) return;
+      var row = bc.closest ? bc.closest('.row') : null;
+      if (row) row.style.setProperty('display', 'none', 'important');
+      else bc.style.setProperty('display', 'none', 'important');
+      var host = (row && row.parentNode) || bc.parentNode;
+      if (host) {
+        var lbls = host.querySelectorAll('label.lbl');
+        for (var i = 0; i < lbls.length; i++) {
+          var tx = (lbls[i].textContent || '');
+          if (tx.indexOf('الباركود') >= 0 && tx.indexOf('باركود الوحدات') < 0) lbls[i].style.setProperty('display', 'none', 'important');
+        }
+      }
+    } catch (e) {}
+  }
+  window.__WPR9HIDEBC = hideOldBc;
   window.__WPR9DEDUPE = dedupe;
 
   document.addEventListener('input', function (ev) {
@@ -191,5 +218,6 @@
     if (t.closest('[data-wpr9reload]')) { ev.preventDefault(); ev.stopPropagation(); W.rows = null; W.pid = null; W.err = ''; load(W.p); return; }
   }, true);
 
-  document.addEventListener('click', function () { setTimeout(dedupe, 60); setTimeout(dedupe, 400); }, false);
+  document.addEventListener('click', function () { setTimeout(dedupe, 60); setTimeout(hideOldBc, 120); setTimeout(dedupe, 400); }, false);
+  setTimeout(hideOldBc, 800); setTimeout(hideOldBc, 2500);
 })();

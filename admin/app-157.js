@@ -2468,7 +2468,7 @@
       var C = window.__CNT;
       if (!C || !rawApi || !id) return;
       C.wh = id; C.map = null; C.loading = true;
-      rawApi('/rest/v1/product_stock?warehouse_id=eq.' + id + '&select=product_id,qty').then(function (rows) {
+      ((window.ST&&window.ST.sess)?rawApi('/rest/v1/product_stock?warehouse_id=eq.' + id + '&select=product_id,qty'):Promise.resolve([])).then(function (rows) {
         if (C.wh !== id) return;
         var m = {};
         (rows || []).forEach(function (r) { m[r.product_id] = r.qty; });
@@ -3270,6 +3270,16 @@
    U3.pid=pid;U3.busy=true;U3.err='';U3.msg='';U3.rows=[];
    api('/rest/v1/product_units?select=unit,pieces,price,active&product_id=eq.'+encodeURIComponent(pid)).then(function(r){
     var rows=(r||[]).filter(function(x){return x.active!==false}).sort(function(a,b){return Number(b.pieces||0)-Number(a.pieces||0)});
+    try{
+     var _ex=(window.__EXTRA_UNITS9||{})[String(pid)]||[];
+     if(_ex.length){
+      var _have={};rows.forEach(function(x){_have[String(x.unit)]=1});
+      var _per=Number(p&&p.per||1)||1,_pcs=1;
+      _ex.forEach(function(u){if(!u||_have[String(u)])return;_have[String(u)]=1;
+       rows.push({unit:u,pieces:(String(u)==='c'?_per:(Number(u&&u.pieces)||_pcs)),price:null,active:true,_extra9:1})});
+      rows.sort(function(a,b){return Number(b.pieces||0)-Number(a.pieces||0)});
+     }
+    }catch(e){}
     U3.rows=rows.map(function(x,i){
      var prev=rows[i-1];
      return {unit:x.unit,price:(x.price==null?'':x.price),f:(i===0?'':(Number(prev.pieces||1)/Number(x.pieces||1)))};

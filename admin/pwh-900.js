@@ -47,6 +47,8 @@
 
   function load(cb) {
     var a = api();
+    var st = STx();
+    if (!st || !st.sess) { if (cb) cb(); return; }
     if (!P.id) { P.map = null; P.err = 0; if (cb) cb(); return; }
     if (!a || P.loading) { if (cb && !P.loading) cb(); return; }
     P.loading = true; P.err = 0;
