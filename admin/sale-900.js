@@ -142,6 +142,7 @@
     '#sale900 .s9b.navy{background:#1e2a78!important;border-color:#1e2a78!important;color:#fff!important}',
     '#sale900 .s9b.gold{background:linear-gradient(180deg,#f7cf63,#e0a11a)!important;border-color:#e0a11a!important;color:#3a2600!important}',
     '#sale900 .s9b.sm{height:34px!important;font-size:12.5px!important;font-weight:600!important}',
+    '#sale900 .s9cbal{display:none;font-size:11px;font-weight:700;margin:2px 2px 4px;padding:0 2px}',
     '#sale900 .s9cust{width:100%!important;height:38px!important;min-height:0!important;border-radius:11px!important;border:1px solid #d7dcee!important;background:#fff!important;padding:0 10px!important;',
     'font-size:13px!important;font-family:inherit!important;color:#0b1020!important;margin:0!important}',
     '#sale900 .s9meta{display:flex!important;align-items:center!important;gap:8px!important;font-size:11.5px!important;color:#5b6480!important;padding:0 2px!important;height:18px!important;background:#fff!important}',
@@ -240,6 +241,7 @@
           '<button type="button" class="s9b sm" data-s9="new">جديدة</button>' +
         '</div>' +
         '<input id="s9cust" class="s9cust" placeholder="العميل: اسم او موبايل (فاضي = نقدي)" autocomplete="off">' +
+        '<div id="s9cbal" class="s9cbal"></div>' +
         '<div class="s9meta"><button type="button" class="s9wh" data-s9="wh" id="s9wh">المخزن الرئيسي ⌄</button>' +
           '<span class="s9sp" style="flex:1"></span><span id="s9date" dir="ltr"></span></div>' +
         '<div class="s9pay">' +
@@ -298,6 +300,7 @@
     S.dn = w.querySelector('#s9dn');
     S.q = w.querySelector('#s9q');
     S.cust = w.querySelector('#s9cust');
+    S.cbal = w.querySelector('#s9cbal');
     S.enname = w.querySelector('#s9enname');
     S.uslot = w.querySelector('#s9uslot');
     S.eq = w.querySelector('#s9eq');
@@ -495,6 +498,18 @@
     if (S.cust && S.cust !== document.activeElement) {
       var want = b.cust ? b.cust.name : '';
       if (S.cust.value !== want) S.cust.value = want;
+    }
+    if (S.cbal) {
+      var _c = null;
+      try { var _b = b.cust; if (_b && _b.id != null) { var _st = STx(); var _l = (_st && _st.custs) || []; for (var _i = 0; _i < _l.length; _i++) { if (String(_l[_i].id) === String(_b.id)) { _c = _l[_i]; break; } } if (!_c) _c = _b; } } catch (e) {}
+      if (!_c) { S.cbal.style.display = 'none'; S.cbal.textContent = ''; }
+      else {
+        var _v = Number(_c.balance || 0);
+        var _lbl = _v > 0 ? 'مدين' : (_v < 0 ? 'دائن' : '');
+        S.cbal.textContent = _v ? ('رصيد ' + num(Math.abs(_v)) + ' ج ' + _lbl) : 'الرصيد 0 — مسدد';
+        S.cbal.style.color = _v > 0 ? '#15803d' : (_v < 0 ? '#b91c1c' : '#6b7280');
+        S.cbal.style.display = 'block';
+      }
     }
   }
 
@@ -698,13 +713,35 @@
     }, true);
 
     var eq = root.querySelector('#s9eq');
+    var _lastAdd = 0;
+    function commitQty(ev) {
+      var t = Date.now();
+      if (t - _lastAdd < 320) { if (ev && ev.preventDefault) try { ev.preventDefault(); } catch (e) {} return; }
+      _lastAdd = t;
+      if (ev) { try { if (ev.preventDefault) ev.preventDefault(); } catch (e) {} try { if (ev.stopPropagation) ev.stopPropagation(); } catch (e) {} }
+      addEntry();
+    }
     eq.addEventListener('keydown', function (ev) {
-      if (isEnt(ev) || ev.key === 'Tab') { ev.preventDefault(); ev.stopPropagation(); addEntry(); }
+      if (isEnt(ev) || ev.key === 'Tab') { commitQty(ev); return; }
     }, true);
-    eq.addEventListener('input', function () {
+    eq.addEventListener('keyup', function (ev) { if (isEnt(ev)) commitQty(ev); }, true);
+    eq.addEventListener('beforeinput', function (ev) {
+      var ty = String((ev && ev.inputType) || '');
+      if (ty === 'insertLineBreak' || ty === 'insertParagraph') commitQty(ev);
+    }, true);
+    eq.addEventListener('compositionend', function (ev) {
+      if (/[\n\r]/.test(String((ev && ev.data) || ''))) commitQty(ev);
+    }, true);
+    eq.addEventListener('input', function (ev) {
+      if (/[\n\r]/.test(String((ev && ev.data) || ''))) { commitQty(ev); return; }
       var v = String(eq.value || '').replace(/[^\d.]/g, '');
       if (v !== eq.value) eq.value = v;
-    });
+    }, true);
+    document.addEventListener('keyup', function (ev) {
+      var ae = document.activeElement;
+      if (ae && ae.id === 's9eq' && isEnt(ev)) commitQty(ev);
+    }, true);
+
 
     var cust = root.querySelector('#s9cust');
     cust.addEventListener('input', function () { custSugg(); });
@@ -783,7 +820,7 @@
       var cc = S.csugg[k];
       h += '<div class="s9it' + (k === S.custIx ? ' on' : '') + '" data-s9="cpick" data-i="' + k + '">' +
         '<div class="s9in"><div class="s9inm">' + esc(cc.name) + '</div><div class="s9isub">' + esc(cc.phone || '') + '</div></div>' +
-        '<div class="s9ist">رصيد ' + num(cc.balance) + '</div></div>';
+        '<div class="s9ist" style="color:' + (Number(cc.balance || 0) > 0 ? '#15803d' : (Number(cc.balance || 0) < 0 ? '#b91c1c' : '#6b7280')) + '">' + (Number(cc.balance || 0) ? 'رصيد ' + num(Math.abs(cc.balance)) + ' ج ' + (Number(cc.balance) > 0 ? 'مدين' : 'دائن') : 'الرصيد 0 — مسدد') + '</div></div>';
     }
     S.drop.innerHTML = h;
     S.drop.style.display = 'block';
@@ -837,6 +874,20 @@
   document.addEventListener('change', function () { setTimeout(sync, 0); }, false);
 
   /* and wrap the sale actions so the screen follows them at once */
+  function followUp(qid) {
+    var n = 0;
+    var tick = function () { try { sync(); } catch (e) {} if (n++ < 8) setTimeout(tick, 120); };
+    setTimeout(tick, 0);
+    var grab = function () {
+      try {
+        if (!isOpen()) return;
+        var q = document.getElementById(qid);
+        if (q) { q.focus(); if (q.setSelectionRange) { var v = String(q.value || '').length; try { q.setSelectionRange(v, v); } catch (e) {} } }
+      } catch (e) {}
+    };
+    setTimeout(grab, 180); setTimeout(grab, 620); setTimeout(grab, 1200);
+  }
+
   function wrapA() {
     var A = Ax();
     if (!A || A.__s9wrapped) return;
@@ -847,6 +898,7 @@
       A[k] = function () {
         var r = f.apply(this, arguments);
         try { sync(); } catch (e) {}
+        if (k === 'xsave' || k === 'xsaveb' || k === 'xnew' || k === 'xnewb' || k === 'xnewgo' || k === 'xnewbgo') followUp('s9q');
         return r;
       };
     });

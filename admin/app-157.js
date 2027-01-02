@@ -3219,6 +3219,27 @@
    return l;
   }
   function nm(c){var u=ulist().filter(function(x){return x.code===c})[0];return u?(u.name||defName(u.code)):defName(c)}
+  function bcOf(p,u){
+   try{
+    var pid=String((p&&p.id)||'');
+    var m=(window.__UB9||{})[pid];
+    if(!m)return '';
+    return m[String(u)]||'';
+   }catch(e){return ''}
+  }
+  function loadBc(p){
+   try{
+    var pid=String((p&&p.id)||'');
+    if(!pid)return;
+    window.__UB9=window.__UB9||{};
+    if(window.__UB9[pid])return;
+    window.__UB9[pid]={};
+    rpc('admin_unit_barcodes',{p_product:Number(pid)}).then(function(rows){
+     var m={};(rows||[]).forEach(function(r){if(r&&r.unit_code)m[String(r.unit_code)]=r.barcode});
+     window.__UB9[pid]=m;try{render()}catch(e){}
+    }).catch(function(){});
+   }catch(e){}
+  }
   function num(v){var x=parseFloat(String(v==null?'':v).replace(/[^\d.\-]/g,''));return isFinite(x)?x:null}
   function chain(rows){
    var n=rows.length,pcs=[],i;
@@ -3266,7 +3287,7 @@
    return rows;
   }
   function load(pid,p){
-   if(U3.pid===pid)return;
+   if(U3.pid!=null&&String(U3.pid)===String(pid))return;
    U3.pid=pid;U3.busy=true;U3.err='';U3.msg='';U3.rows=[];
    api('/rest/v1/product_units?select=unit,pieces,price,active&product_id=eq.'+encodeURIComponent(pid)).then(function(r){
     var rows=(r||[]).filter(function(x){return x.active!==false}).sort(function(a,b){return Number(b.pieces||0)-Number(a.pieces||0)});
@@ -3288,11 +3309,31 @@
     else{U3.basePcs=Number((rows[rows.length-1]||{}).pieces||1)||1}
     U3.busy=false;
    }).catch(function(e){U3.busy=false;U3.err=String(e&&e.message||e);U3.rows=seed(p)})
-   .then(function(){try{render()}catch(x){}});
+   .then(function(){try{u3repaint(p)}catch(x){}});
+  }
+  function u3repaint(p){
+   try{
+    var bs=document.querySelectorAll('.box');
+    for(var i=0;i<bs.length;i++){
+     var b=bs[i];
+     var t=b.textContent||'';
+     if(t.indexOf('وحدات الصنف')<0)continue;
+     if(b.querySelector('[id^="u3_n_"]'))return true;
+     if(b.getAttribute('data-u3r')==='1')return true;
+     var html=window.UNITSBLOCK(p);
+     var w=document.createElement('div');w.innerHTML=html;
+     var nw=w.firstChild;
+     if(!nw)return false;
+     nw.setAttribute('data-u3r','1');
+     b.parentNode.replaceChild(nw,b);
+     return true;
+    }
+   }catch(e){}
+   return false;
   }
   window.UNITSBLOCK=function(p){
    var pid=p&&p.id?p.id:null;
-   if(pid)load(pid,p);
+   if(pid){load(pid,p);loadBc(p);}
    else if(p&&!p.__u3s){p.__u3s=1;U3.pid=null;U3.rows=seed(p);U3.basePcs=Number(p&&p.per||1)||1;}
    var rows=(U3.rows&&U3.rows.length)?U3.rows:(pid?[]:seed(p));
    if(!rows.length&&!U3.busy){rows=seed(p);U3.rows=rows}
@@ -3300,11 +3341,29 @@
    h+='<div class="row"><span class="sp" style="font-weight:bold">وحدات الصنف</span><b class="mut" style="font-size:12px">3 كحد أقصى</b></div>';
    h+='<div class="mut" style="font-size:12px;margin:4px 0 8px">اسم كل وحدة من «إدارة الوحدات»، وسعرها، وكام وحدة من اللي تحتها فيها.</div>';
    if(U3.err)h+='<div class="err">'+e3(U3.err)+'</div>';
-   if(!rows.length){h+='<div class="mut">جاري تحميل وحدات الصنف...</div></div>';return h}
+   if(!rows.length){
+    if(U3.busy){
+     h+='<div class="mut">جاري تحميل وحدات الصنف...</div></div>';
+     try{
+      if(!U3._rep){
+       U3._rep=1;var _n=0;
+       var _tk=setInterval(function(){
+        _n++;
+        try{u3repaint(p)}catch(e){}
+        if((U3.rows&&U3.rows.length)||_n>10){clearInterval(_tk);U3._rep=0}
+       },400);
+      }
+     }catch(e){}
+     return h
+    }
+    rows=seed(p);U3.rows=rows;U3.pid=pid||U3.pid;
+   }
    rows.forEach(function(r,i){
     var t=i===0?'الوحدة الأولى':(i===1?'الوحدة التانية':'الوحدة التالتة');
     h+='<div style="margin-top:8px;padding:10px;background:#fff;border:1px solid #e5e7f0;border-radius:12px">';
     h+='<div class="row"><b class="sp">'+t+'</b>'+(i>0?'<button type="button" class="btn ghost" style="width:34px;padding:0;height:32px" onclick="try{__U3.rm('+i+')}catch(e){}">✕</button>':'')+'</div>';
+    h+='<label class="lbl" style="margin-top:0">باركود '+e3(nm(r.unit))+'</label>';
+    h+='<div class="row" style="gap:6px"><input id="u3_bc_'+i+'" class="sp" dir="ltr" inputmode="numeric" placeholder="باركود '+e3(nm(r.unit))+'" value="'+e3(bcOf(p,r.unit))+'"><button type="button" class="btn ghost" style="width:52px;padding:0" data-a="scan" data-t="u3_bc_'+i+'" aria-label="مسح باركود">📷</button></div>';
     h+='<div class="row" style="gap:6px">';
     h+='<div class="sp"><label class="lbl" style="margin-top:0">الوحدة</label><select id="u3_n_'+i+'">'+ulist().map(function(u){return '<option value="'+e3(u.code)+'"'+(u.code===r.unit?' selected':'')+'>'+e3(u.name||defName(u.code))+'</option>'}).join('')+'</select></div>';
     h+='<div style="width:100px"><label class="lbl" style="margin-top:0">السعر ('+e3(nm(r.unit))+')</label><input id="u3_p_'+i+'" inputmode="decimal" value="'+e3(r.price)+'" placeholder="0"></div>';
@@ -3324,6 +3383,7 @@
    h+='</div>';
    return h;
   };
+  try{window.__UNITSBLOCK157=window.UNITSBLOCK}catch(e){}
   function absNow(){
    var rows=U3.rows||[],n=rows.length,out=[];
    if(!n)return out;
@@ -3346,6 +3406,16 @@
    U3.basePcs=1;
    U3.msg='';
    try{render()}catch(e){}
+   /* السطر الجديد يبان على طول، والتركيز يروح على باركوده، والشاشة تنزل عليه */
+   try{
+    var ix2=(U3.rows||[]).length-1;
+    setTimeout(function(){
+     try{
+      var el=document.getElementById('u3_bc_'+ix2)||document.getElementById('u3_n_'+ix2);
+      if(el){try{el.scrollIntoView({block:'center',behavior:'smooth'})}catch(e){try{el.scrollIntoView()}catch(x){}};try{el.focus()}catch(e){}}
+     }catch(e){}
+    },60);
+   }catch(e){}
   };
   U3.rm=function(i){
    readDom();stash();
@@ -3382,7 +3452,7 @@
     try{(window.ST.prods||[]).forEach(function(pp){if(String(pp.id)===String(pid)){if(body.per)pp.per=body.per;if(body.carton_price!=null)pp.carton_price=body.carton_price;if(body.piece_price!=null)pp.piece_price=body.piece_price}})}catch(e){}
     U3.busy=false;U3.msg='اتحفظت وحدات الصنف';U3.pid=pid;try{verify89(pid,out).then(function(miss){if(!miss)return;U3.msg='الوحدات اتحفظت ما عدا: '+miss.map(function(r){return nm(r.unit)}).join('، ')+' — جرّب تحفظ تاني';try{render()}catch(e){}})}catch(e){}try{window.__PU95&&(window.__PU95.map={})}catch(e){};
    }).catch(function(e){U3.busy=false;U3.err=String(e&&e.message||e)})
-   .then(function(){try{render()}catch(x){}});
+   .then(function(){try{u3repaint(p)}catch(x){}});
   };
   function verify89(pid,rows){
    try{
