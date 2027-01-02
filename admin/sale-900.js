@@ -65,6 +65,30 @@
   }
   var UNAMES900 = { c: 'كرتونة', b: 'علبة', p: 'قطعة', dz: 'دستة', d: 'دستة' };
   function unitName(u) { var k = String(u || ''); return UNAMES900[k] || k; }
+  function brk(p, pcs) {
+    var us = null;
+    try { if (window.__U4 && window.__U4.unitsOf) us = window.__U4.unitsOf(p); } catch (e) {}
+    if (!us || !us.length) us = unitsOf(p);
+    us = (us || []).slice().sort(function (a, b) { return (Number(b.pieces) || 0) - (Number(a.pieces) || 0); });
+    if (!us.length) us = [{ unit: 'p', pieces: 1 }];
+    var left = Math.max(0, Math.round(Number(pcs) || 0)), parts = [];
+    for (var i = 0; i < us.length; i++) {
+      var sz = Number(us[i].pieces) || 1;
+      var q = Math.floor(left / sz);
+      left -= q * sz;
+      if (q > 0) {
+        var nm = unitName(us[i].unit);
+        try { if (typeof window.__UL === 'function') nm = window.__UL(us[i].unit); } catch (e) {}
+        parts.push(q + ' ' + nm);
+      }
+    }
+    if (!parts.length) {
+      var last = unitName(us[us.length - 1].unit);
+      try { if (typeof window.__UL === 'function') last = window.__UL(us[us.length - 1].unit); } catch (e) {}
+      parts.push('0 ' + last);
+    }
+    return parts.join(' + ');
+  }
   function unitsRaw(p) {
     var raw = null;
     try { if (window.__U4 && window.__U4.unitsOf) raw = window.__U4.unitsOf(p); } catch (e) {}
@@ -447,11 +471,31 @@
   }
 
   /* ---------- suggestions ---------- */
+  var UBC95 = {};
+  function loadUBC95() {
+    try {
+      if (window.__UBC95L) return;
+      window.__UBC95L = 1;
+      var R = rpc();
+      if (!R) return;
+      R('pos_unit_barcodes', {}).then(function (rows) {
+        (rows || []).forEach(function (x) { if (x && x.b) UBC95[String(x.b)] = { pid: x.p, unit: x.u }; });
+        try { window.__UBC95 = UBC95; } catch (e) {}
+      }, function () {});
+    } catch (e) {}
+  }
   function matchProds(q) {
     var st = STx(); if (!st || !st.prods) return [];
     q = String(q || '').trim();
     if (!q) return [];
     var out = [], i, p;
+    var _ub = UBC95[q];
+    if (_ub) {
+      for (i = 0; i < st.prods.length; i++) {
+        if (String(st.prods[i].id) === String(_ub.pid)) { S.bcUnit = _ub.unit; out.unshift(st.prods[i]); break; }
+      }
+      if (out.length) return out.slice(0, 8);
+    }
     for (i = 0; i < st.prods.length; i++) {
       p = st.prods[i];
       if (p.active === false) continue;
@@ -475,10 +519,8 @@
       for (var k = 0; k < us.length && k < 3; k++) {
         if (k) sub += ' · ';
         sub += unitName(us[k].unit) + ' ' + num(priceOf(p, us[k].unit)) + ' ج';
-        var per = Number(us[k].pieces || 1) || 1;
-        var qv = per > 1 ? Math.floor(_pcs / per) : _pcs;
-        avail += '<div>' + esc(unitName(us[k].unit)) + ' ' + (_pcs > 0 ? num(qv) : 'غير متوفر') + '</div>';
       }
+      avail = '<div>' + (_pcs > 0 ? esc(brk(p, _pcs)) : 'غير متوفر') + '</div>';
       h += '<div class="s9it' + (i === S.suggIx ? ' on' : '') + '" data-s9="pick" data-i="' + i + '">' +
         '<div class="s9in"><div class="s9inm">' + esc(p.name) + '</div><div class="s9isub">' + esc(sub) + '</div></div>' +
         '<div class="s9ist" style="line-height:1.5">' + avail + '</div></div>';
@@ -502,6 +544,7 @@
     try { S.stockAsked = S.stockAsked || {}; if (p.id != null && !S.stockAsked[String(p.id)]) { S.stockAsked[String(p.id)] = 1; if (window.whuRows) window.whuRows(p.id); } } catch (e) {}
     var us = unitsOf(p);
     var u = us.length ? us[0].unit : 'p';
+    if (S.bcUnit) { for (var _z = 0; _z < us.length; _z++) { if (String(us[_z].unit) === String(S.bcUnit)) { u = S.bcUnit; break; } } S.bcUnit = null; }
     try { var x = Xx(); if (x && x.nv && x.nv.level === 'r') u = 'p'; } catch (e) {}
     S.entry = { p: p, u: u, q: 1 };
     S.q.value = '';
@@ -840,6 +883,7 @@
       document.body.appendChild(chip);
     }
 
+    try { loadUBC95(); } catch (e) {}
     var q = root.querySelector('#s9q');
     q.addEventListener('input', doSearch);
     q.addEventListener('keydown', function (ev) {
