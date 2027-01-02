@@ -617,6 +617,12 @@
     } catch (e) {}
   }
   window.__CNTRESTORE315 = restoreCnt315;
-  setInterval(restoreCnt315, 200);
+  setInterval(function () {
+    try {
+      var st = (window.__MK && window.__MK.ST) || window.ST || {};
+      if (String(st.tab || '') !== 'count') return;
+      restoreCnt315();
+    } catch (e) {}
+  }, 200);
   document.addEventListener('click', function () { setTimeout(restoreCnt315, 80); setTimeout(restoreCnt315, 600); }, false);
 })();
