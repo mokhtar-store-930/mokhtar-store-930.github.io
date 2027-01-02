@@ -43,7 +43,8 @@
     out.sort(function (a, b) { return Number(b.pieces) - Number(a.pieces); });
     return out;
   }
-  function unitName(u) { return u === 'c' ? 'كرتونة' : (u === 'p' ? 'قطعة' : String(u || '')); }
+  var UNAMES = { c: 'كرتونة', b: 'علبة', p: 'قطعة', dz: 'دستة', d: 'دستة' };
+  function unitName(u) { var k = String(u || ''); return UNAMES[k] || k; }
   function num(x) {
     var v = Number(x || 0);
     if (!isFinite(v)) v = 0;
@@ -82,6 +83,8 @@
 
   var CSS = [
     'html body .page .cnt9old{display:none!important}',
+    'html body .app .cnt9old{display:none!important}',
+    'html body .cnt9old{display:none!important}',
     'html body .cnt9bar{display:flex!important;align-items:center;gap:6px;margin:0 0 7px;flex-wrap:nowrap}',
     'html body .cnt9wh{flex:1 1 auto;min-width:0;background:#fff;border:1px solid #d7dcee;border-radius:999px;padding:6px 11px;',
     'font-size:11.5px;font-family:inherit;color:#1e2a78;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:right}',
@@ -96,14 +99,27 @@
     'html body .cnt9sys b{color:#0b1020!important;font-size:10.5px!important;font-weight:700!important}',
     'html body .cnt9r2{display:flex!important;align-items:center!important;gap:10px!important;height:30px!important;min-height:30px!important;overflow:hidden!important}',
     'html body .cnt9u{display:flex!important;align-items:center!important;gap:5px!important}',
-    'html body .cnt9u .lb{font-size:9.5px!important;color:#8a92ab!important}',
-    'html body .cnt9u input{width:56px!important;height:28px!important;min-height:0!important;border:1px solid #1e2a78!important;border-radius:9px!important;',
+    'html body .cnt9u .lb{font-size:11.5px!important;color:#4b5563!important;font-weight:700!important;white-space:nowrap!important}',
+    'html body .cnt9r1 .cnt9nm b{font-size:12.5px!important;line-height:18px!important;height:18px!important}',
+    'html body .cnt9sys{font-size:10.5px!important;line-height:18px!important;height:18px!important;white-space:nowrap!important;max-width:none!important}',
+    'html body .cnt9u{gap:4px!important}',
+    'html body .cnt9u input{width:58px!important;height:30px!important;min-height:0!important;border:1.5px solid #1e2a78!important;border-radius:9px!important;font-size:13px!important;font-weight:700!important;text-align:center!important;background:#fbfcff!important}',
     'text-align:center!important;font-size:12.5px!important;font-weight:700!important;font-family:inherit!important;color:#0b1020!important;background:#fff!important;padding:0 2px!important;margin:0!important}',
     'html body .cnt9u input::placeholder{color:#b8bfd4!important;font-weight:600!important}',
     'html body .cnt9dif{flex:1 1 auto!important;min-width:0!important;text-align:left!important;font-size:10.5px!important;line-height:14px!important;color:#98a0b8!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}',
     'html body .cnt9dif.neg{color:#b91c1c!important;font-weight:700!important}',
     'html body .cnt9empty{padding:16px!important;text-align:center!important;color:#98a0b8!important;font-size:12px!important}',
-    'html body #cnt9host{padding-bottom:210px}',
+    'html body #cnt9host{padding-bottom:250px}',
+    /* شاشة الجرد: نشيل العنوان الكبير وزرار الطباعة القديم عشان ٨ كروت يظهروا في الشاشة */
+    'html body .page.cnt9on h2{display:none!important}',
+    'html body .page.cnt9on>button{display:none!important}',
+    'html body .page.cnt9on [data-a="stprint"]{display:none!important}',
+    'html body .page.cnt9on>.row>button{min-height:0!important;height:34px!important;padding:0 10px!important;font-size:12px!important}',
+    'html body .page.cnt9on .cnt9bar{margin:2px 0 5px!important}',
+    'html body .cnt9card{margin:0 0 4px!important;padding:4px 8px!important;height:64px!important;min-height:64px!important;max-height:64px!important;overflow:hidden!important}',
+    'html body .cnt9r1{height:24px!important;min-height:24px!important}',
+    'html body .cnt9r2{height:32px!important;min-height:32px!important}',
+    'html body .cnt9u input{height:26px!important}',
     'html body #cnt9bar900{position:fixed!important;z-index:960!important;left:10px!important;right:10px!important;background:#fff!important;border:1px solid #dfe3f0!important;',
     'border-radius:12px!important;box-shadow:0 14px 34px rgba(11,16,32,.2)!important;overflow:hidden!important;display:none}'
   ].join('');
@@ -125,6 +141,7 @@
 
   /* hide the tall app blocks: warehouse box, print box, caption, long hint */
   function hideOld(page) {
+    try { page.classList.add('cnt9on'); } catch (e) {}
     var boxes = page.querySelectorAll('.box');
     for (var i = 0; i < boxes.length; i++) {
       var bx = boxes[i];
@@ -134,6 +151,16 @@
       var isPrint = (t.indexOf('طباعة') >= 0 && !hasInp && t.length < 30);
       if (hasInp || t.indexOf('بالسيستم') >= 0 || t.indexOf('مخزن الجرد') >= 0 || isPrint) {
         if (!bx.classList.contains('cnt9old')) bx.classList.add('cnt9old');
+      }
+    }
+    var bts = page.querySelectorAll('button,[data-a]');
+    for (var q = 0; q < bts.length; q++) {
+      var bt = bts[q];
+      if (bt.closest('#cnt9bar')) continue;
+      var btx = bt.innerText || '';
+      if (btx.indexOf('طباعة') >= 0 && btx.length < 20) {
+        if (!bt.classList.contains('cnt9old')) bt.classList.add('cnt9old');
+        try { bt.style.setProperty('display', 'none', 'important'); } catch (e) {}
       }
     }
     var ms = page.querySelectorAll('.mut');
@@ -216,7 +243,7 @@
         '<input inputmode="numeric" data-cnt9u="' + us[i].unit + '" data-pid="' + p.id + '" placeholder="—"></div>';
     }
     return '<div class="cnt9card" data-cnt9card="' + p.id + '">' +
-      '<div class="cnt9r1"><div class="cnt9nm"><b>' + String(p.name || '') + '</b><small>' + String(p.cat || 'عام') + '</small></div>' +
+      '<div class="cnt9r1"><div class="cnt9nm"><b>' + String(p.name || '') + '</b></div>' +
         '<div class="cnt9sys">بالسيستم <b>' + inUnits(p, pcs) + '</b></div></div>' +
       '<div class="cnt9r2">' + h + '<div class="cnt9dif" data-cnt9dif="' + p.id + '">الفرق —</div></div>' +
     '</div>';
