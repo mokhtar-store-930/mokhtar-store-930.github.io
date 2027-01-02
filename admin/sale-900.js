@@ -1,0 +1,781 @@
+/* sale-900 — شاشة فاتورة المبيعات، مبنية من الأول.
+   قواعد:
+   - الشاشة بتترسم مرة واحدة (innerHTML مرة واحدة بس عند أول فتح).
+   - بعد كده كل حاجة بتتغير في مكانها: textContent / className / value فقط.
+   - مفيش setInterval ولا MutationObserver.
+   - منطق البيع نفسه من التطبيق (A.xsave / A.xpay / A.xu / A.xrm) — الشاشة شكل بس.
+*/
+(function () {
+  if (window.__SALE900) return;
+  window.__SALE900 = 1;
+
+  var MK = window.__MK || {};
+  function STx() { return (window.__MK && window.__MK.ST) || window.ST || null; }
+  function Xx() { return (window.__MK && window.__MK.X) || window.X || null; }
+  function Ax() { return (window.__MK && window.__MK.A) || window.A || (window.__MK_A || null); }
+
+  /* ---------- helpers ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function num(x) {
+    var v = Number(x || 0);
+    if (!isFinite(v)) v = 0;
+    var s = v.toFixed(2);
+    if (s.slice(-3) === '.00') s = s.slice(0, -3);
+    var p = s.split('.');
+    p[0] = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    return p.join('.');
+  }
+  function prod(id) {
+    var st = STx(); if (!st || !st.prods) return null;
+    for (var i = 0; i < st.prods.length; i++) if (String(st.prods[i].id) === String(id)) return st.prods[i];
+    return null;
+  }
+  function unitName(u) {
+    return u === 'c' ? 'كرتونة' : (u === 'p' ? 'قطعة' : String(u || ''));
+  }
+  function unitsOf(p) {
+    if (!p) return [];
+    var raw = null;
+    try { if (window.__U4 && window.__U4.unitsOf) raw = window.__U4.unitsOf(p); } catch (e) {}
+    var out = [], seen = {};
+    if (raw && raw.length) {
+      for (var i = 0; i < raw.length; i++) {
+        var u = raw[i] && raw[i].unit;
+        if (!u || seen[u]) continue;
+        seen[u] = 1;
+        out.push({ unit: u, pieces: Number(raw[i].pieces) || 1 });
+      }
+    }
+    if (!out.length) {
+      var per = Number(p.per || 1);
+      if (per > 1) out.push({ unit: 'c', pieces: per });
+      out.push({ unit: 'p', pieces: 1 });
+    }
+    out.sort(function (a, b) { return Number(b.pieces) - Number(a.pieces); });
+    return out;
+  }
+  function priceOf(p, u) {
+    if (!p) return 0;
+    try { if (typeof window.posPrice95 === 'function') { var v = window.posPrice95(p, u); if (v != null && isFinite(Number(v))) return Number(v); } } catch (e) {}
+    try { if (typeof window.WP === 'function') { var w = window.WP(p, u); if (w != null && isFinite(Number(w))) return Number(w); } } catch (e) {}
+    return Number(u === 'c' ? p.carton_price : p.piece_price) || 0;
+  }
+  function stockOf(p) {
+    try { if (typeof window.__WH201 === 'function') return window.__WH201(p, p.stock); } catch (e) {}
+    return p ? p.stock : '';
+  }
+  function whName() {
+    try {
+      var W = window.__WH;
+      if (W && W.list && W.list.length) {
+        for (var i = 0; i < W.list.length; i++) if (String(W.list[i].id) === String(W.id)) return W.list[i].name;
+        return W.list[0].name;
+      }
+    } catch (e) {}
+    return 'المخزن الرئيسي';
+  }
+  function nowLabel() {
+    var d = new Date();
+    function z(n) { return (n < 10 ? '0' : '') + n; }
+    return z(d.getHours()) + ':' + z(d.getMinutes()) + ' ' + z(d.getDate()) + '/' + z(d.getMonth() + 1);
+  }
+  function nv() { var x = Xx(); return x ? x.nv : null; }
+  function sumTotal(b) {
+    var t = 0, l = (b && b.items) || [];
+    for (var i = 0; i < l.length; i++) t += Number(l[i].q || 0) * Number(l[i].price || 0);
+    return t;
+  }
+  function normalizeQty(v) {
+    var n = Number(String(v == null ? '' : v).replace(/[^\d.\-]/g, ''));
+    if (!isFinite(n) || n < 0) n = 0;
+    return Math.round(n * 1000) / 1000;
+  }
+
+  /* the app's global sheets repaint buttons at runtime, so the colours are set inline with !important */
+  var TONE = {
+    navy: ['#1e2a78', '#fff', '#1e2a78'],
+    white: ['#ffffff', '#0b1020', '#d7dcee'],
+    gold: ['linear-gradient(180deg,#f7cf63,#e0a11a)', '#3a2600', '#e0a11a'],
+    ok: ['#0f7a4d', '#ffffff', '#0f7a4d']
+  };
+  function setTone(el, tone) {
+    if (!el || !TONE[tone]) return;
+    var t = TONE[tone];
+    try {
+      if (el.style.getPropertyValue('background') !== t[0] || el.style.getPropertyPriority('background') !== 'important') el.style.setProperty('background', t[0], 'important');
+      if (el.style.getPropertyValue('color') !== t[1] || el.style.getPropertyPriority('color') !== 'important') el.style.setProperty('color', t[1], 'important');
+      if (el.style.getPropertyValue('border-color') !== t[2] || el.style.getPropertyPriority('border-color') !== 'important') el.style.setProperty('border-color', t[2], 'important');
+      if (tone === 'navy' || tone === 'gold' || tone === 'ok') { if (el.style.getPropertyValue('font-weight') !== '800') el.style.setProperty('font-weight', '800'); }
+    } catch (e) {}
+  }
+
+  /* ---------- state that belongs to the screen only ---------- */
+  var S = {
+    mounted: 0,
+    root: null,
+    cards: {},        // pid -> node
+    order: [],        // pids in display order
+    entry: null,      // {p, u, q}
+    sugg: [],
+    suggIx: 0,
+    min: 0
+  };
+
+  var CSS = [
+    '#sale900{position:fixed!important;inset:0!important;z-index:940!important;background:#fff!important;display:flex!important;flex-direction:column!important;direction:rtl!important;',
+    'font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;color:#0b1020;box-sizing:border-box!important;overflow:hidden!important;margin:0!important;padding:0!important}',
+    '#sale900 *{box-sizing:border-box!important}',
+    '#sale900 input:focus,#sale900 button:focus{outline:none!important;box-shadow:none!important}',
+    '#sale900 input{outline:none!important}',
+    '#sale900 .s9head{flex:0 0 auto!important;display:flex!important;align-items:center!important;gap:6px!important;padding:6px 8px!important;border-bottom:1px solid #e6e9f4!important;background:#fff!important;height:46px!important}',
+    '#sale900 .s9title{font-weight:800!important;font-size:15px!important;color:#0b1020!important;background:none!important;border:0!important;padding:0!important}',
+    '#sale900 .s9sp{flex:1 1 auto!important}',
+    '#sale900 .s9hbtn{width:34px!important;height:30px!important;min-height:0!important;border-radius:9px!important;border:1px solid #d7dcee!important;background:#fff!important;font-size:15px!important;line-height:1!important;',
+    'color:#0b1020!important;padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;font-weight:700!important}',
+    '#sale900 .s9hbtn.ok{background:#0f7a4d!important;border-color:#0f7a4d!important;color:#fff!important;font-weight:800!important}',
+    '#sale900 .s9body{flex:0 0 auto!important;padding:6px 8px 0!important;display:flex!important;flex-direction:column!important;gap:6px!important;background:#fff!important}',
+    '#sale900 .s9row{display:flex!important;gap:6px!important}',
+    '#sale900 .s9b{flex:1 1 0!important;min-width:0!important;width:auto!important;height:40px!important;min-height:0!important;border-radius:11px!important;border:1px solid #d7dcee!important;background:#fff!important;color:#0b1020!important;',
+    'font-size:13.5px!important;font-weight:700!important;font-family:inherit!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;padding:0 6px!important;margin:0!important}',
+    '#sale900 .s9b.navy{background:#1e2a78!important;border-color:#1e2a78!important;color:#fff!important}',
+    '#sale900 .s9b.gold{background:linear-gradient(180deg,#f7cf63,#e0a11a)!important;border-color:#e0a11a!important;color:#3a2600!important}',
+    '#sale900 .s9b.sm{height:34px!important;font-size:12.5px!important;font-weight:600!important}',
+    '#sale900 .s9cust{width:100%!important;height:38px!important;min-height:0!important;border-radius:11px!important;border:1px solid #d7dcee!important;background:#fff!important;padding:0 10px!important;',
+    'font-size:13px!important;font-family:inherit!important;color:#0b1020!important;margin:0!important}',
+    '#sale900 .s9meta{display:flex!important;align-items:center!important;gap:8px!important;font-size:11.5px!important;color:#5b6480!important;padding:0 2px!important;height:18px!important;background:#fff!important}',
+    '#sale900 .s9wh{border:0!important;background:transparent!important;font-family:inherit!important;font-size:11.5px!important;color:#1e2a78!important;font-weight:700!important;padding:0!important;height:auto!important;min-height:0!important}',
+    '#sale900 .s9pay{display:flex!important;gap:6px!important}',
+    '#sale900 .s9pay .s9b{height:34px!important;font-size:13px!important}',
+    '#sale900 .s9search{display:flex!important;gap:6px!important;align-items:center!important}',
+    '#sale900 .s9cam{width:42px!important;height:40px!important;min-height:0!important;flex:0 0 42px!important;border-radius:11px!important;border:1px solid #d7dcee!important;background:#fff!important;font-size:17px!important;padding:0!important}',
+    '#sale900 .s9q{flex:1 1 auto!important;width:auto!important;min-width:0!important;height:40px!important;min-height:0!important;border-radius:11px!important;border:1px solid #d7dcee!important;background:#fff!important;padding:0 10px!important;',
+    'font-size:13.5px!important;font-family:inherit!important;color:#0b1020!important;margin:0!important}',
+    '#sale900 .s9entry{flex:0 0 auto!important;height:78px!important;margin:6px 8px 0!important;border:1px dashed #dfe3f0!important;border-radius:12px!important;padding:5px 7px!important;',
+    'display:flex!important;flex-direction:column!important;justify-content:center!important;gap:4px!important;overflow:hidden!important;background:#fbfcff!important}',
+    '#sale900 .s9en{display:flex!important;align-items:center!important;gap:6px!important;height:20px!important}',
+    '#sale900 .s9enname{flex:1 1 auto!important;min-width:0!important;font-size:12.5px!important;font-weight:700!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}',
+    '#sale900 .s9enx{width:22px!important;height:20px!important;min-height:0!important;border-radius:7px!important;border:0!important;background:#fde1df!important;color:#a12622!important;font-size:11px!important;padding:0!important;line-height:1!important}',
+    '#sale900 .s9en2{display:flex!important;align-items:center!important;gap:6px!important;height:36px!important}',
+    '#sale900 .s9uslot{flex:0 0 120px!important;display:flex!important;gap:4px!important;overflow:hidden!important;min-width:0!important}',
+    '#sale900 .s9u{flex:1 1 0!important;min-width:0!important;width:auto!important;height:34px!important;min-height:0!important;border-radius:9px!important;border:1px solid #d7dcee!important;background:#fff!important;color:#4a5270!important;',
+    'font-size:11px!important;font-family:inherit!important;padding:0 2px!important;white-space:nowrap!important;overflow:hidden!important;margin:0!important}',
+    '#sale900 .s9u.on{background:#1e2a78!important;border-color:#1e2a78!important;color:#fff!important;font-weight:800!important}',
+    '#sale900 .s9ugap{flex:0 0 30px!important}',
+    '#sale900 .s9eq{flex:0 0 44px!important;width:44px!important;height:34px!important;min-height:0!important;border-radius:9px!important;border:1px solid #1e2a78!important;background:#fff!important;text-align:center!important;',
+    'font-size:13px!important;font-family:inherit!important;font-weight:700!important;color:#0b1020!important;padding:0 2px!important;margin:0!important}',
+    '#sale900 .s9cols{flex:0 0 auto!important;display:flex!important;align-items:center!important;gap:6px!important;margin:6px 8px 0!important;padding:0 9px!important;height:20px!important;',
+    'font-size:10.5px!important;color:#8a92ab!important;font-weight:600!important;background:#fff!important}',
+    '#sale900 .s9cols .c1{flex:0 0 120px!important;text-align:center!important}',
+    '#sale900 .s9cols .c2{flex:0 0 30px!important}',
+    '#sale900 .s9cols .c3{flex:0 0 44px!important;text-align:center!important}',
+    '#sale900 .s9cols .c4{flex:0 0 52px!important;text-align:center!important}',
+    '#sale900 .s9cols .c5{flex:1 1 auto!important;text-align:left!important}',
+    '#sale900 .s9list{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;padding:4px 8px 6px!important;border-top:1px solid #eef1f8!important;background:#fff!important}',
+    '#sale900 .s9card{display:flex!important;flex-direction:column!important;gap:4px!important;border:1px solid #e3e7f3!important;border-radius:12px!important;padding:6px 8px!important;margin:0 0 6px!important;background:#fff!important}',
+    '#sale900 .s9c1{display:flex!important;align-items:center!important;gap:6px!important;height:20px!important}',
+    '#sale900 .s9cname{flex:1 1 auto!important;min-width:0!important;font-size:12.5px!important;font-weight:700!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}',
+    '#sale900 .s9cx{width:22px!important;height:20px!important;min-height:0!important;border-radius:7px!important;border:0!important;background:#fde1df!important;color:#a12622!important;font-size:11px!important;padding:0!important;line-height:1!important;flex:0 0 22px!important}',
+    '#sale900 .s9c2{display:flex!important;align-items:center!important;gap:6px!important;height:34px!important}',
+    '#sale900 .s9cq{flex:0 0 44px!important;width:44px!important;height:32px!important;min-height:0!important;border-radius:9px!important;border:1px solid #d7dcee!important;background:#fff!important;text-align:center!important;font-size:13px!important;',
+    'font-family:inherit!important;font-weight:700!important;color:#0b1020!important;padding:0 2px!important;margin:0!important}',
+    '#sale900 .s9cp{flex:0 0 52px!important;width:52px!important;height:32px!important;min-height:0!important;border-radius:9px!important;border:1px solid #d7dcee!important;background:#fff!important;text-align:center!important;font-size:12.5px!important;',
+    'font-family:inherit!important;color:#0b1020!important;padding:0 2px!important;margin:0!important}',
+    '#sale900 .s9ct{flex:1 1 auto!important;min-width:0!important;text-align:left!important;font-size:14px!important;font-weight:800!important;color:#0b1020!important;white-space:nowrap!important;overflow:hidden!important}',
+    '#sale900 .s9empty{color:#98a0b8!important;font-size:12px!important;text-align:center!important;padding:18px 0!important}',
+    '#sale900 .s9foot{flex:0 0 auto!important;border-top:1px solid #e6e9f4!important;background:#fff!important;padding:5px 8px 7px!important}',
+    '#sale900 .s9frow{display:flex!important;align-items:center!important;gap:6px!important;margin-bottom:5px!important}',
+    '#sale900 .s9disc{border:1px solid #d7dcee!important;background:#fff!important;border-radius:9px!important;height:26px!important;min-height:0!important;font-size:11.5px!important;font-family:inherit!important;color:#1e2a78!important;padding:0 9px!important;width:auto!important}',
+    '#sale900 .s9bar{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:nowrap!important}',
+    '#sale900 .s9save{flex:0 0 auto!important;height:40px!important;min-height:0!important;padding:0 14px!important;border-radius:11px!important;border:1px solid #e0a11a!important;',
+    'background:linear-gradient(180deg,#f7cf63,#e0a11a)!important;color:#3a2600!important;font-weight:800!important;font-size:13.5px!important;font-family:inherit!important;width:auto!important}',
+    '#sale900 .s9cnt{flex:0 0 auto!important;font-size:11.5px!important;color:#5b6480!important}',
+    '#sale900 .s9tot{flex:1 1 auto!important;text-align:left!important;font-size:15px!important;font-weight:800!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;color:#0b1020!important}',
+    '#sale900 .s9drop{position:absolute!important;z-index:960!important;left:8px!important;right:8px!important;top:0!important;background:#fff!important;border:1px solid #dfe3f0!important;border-radius:12px!important;',
+    'box-shadow:0 14px 34px rgba(11,16,32,.18)!important;overflow:hidden!important;display:none;margin:0!important;padding:0!important}',
+    '#sale900 .s9it{display:flex!important;align-items:center!important;gap:8px!important;padding:7px 10px!important;border-bottom:1px solid #f1f3fa!important;cursor:pointer!important;background:#fff!important}',
+    '#sale900 .s9it.on{background:#eef1fd!important}',
+    '#sale900 .s9it:last-child{border-bottom:0!important}',
+    '#sale900 .s9in{flex:1 1 auto!important;min-width:0!important}',
+    '#sale900 .s9inm{font-size:12.5px!important;font-weight:700!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;color:#0b1020!important}',
+    '#sale900 .s9isub{font-size:10.5px!important;color:#8a92ab!important;margin-top:1px!important}',
+    '#sale900 .s9ist{font-size:10.5px!important;color:#0f7a4d!important;white-space:nowrap!important}',
+    '#sale900 .s9dn{position:absolute!important;z-index:970!important;left:8px!important;right:8px!important;background:#fff!important;border:1px solid #dfe3f0!important;border-radius:12px!important;',
+    'box-shadow:0 14px 34px rgba(11,16,32,.2)!important;padding:10px!important;display:none;margin:0!important}',
+    '#sale900 .s9dn label{display:block!important;font-size:11px!important;color:#5b6480!important;margin:6px 0 3px!important}',
+    '#sale900 .s9dn input{width:100%!important;height:34px!important;min-height:0!important;border-radius:9px!important;border:1px solid #d7dcee!important;padding:0 8px!important;font-family:inherit!important;font-size:13px!important;margin:0!important;background:#fff!important;color:#0b1020!important}',
+    '#sale900 .s9chip{position:fixed!important;left:8px!important;right:8px!important;bottom:8px!important;z-index:939!important;height:46px!important;border-radius:14px!important;border:0!important;background:#1e2a78!important;',
+    'color:#fff!important;font-family:inherit!important;font-size:13px!important;font-weight:700!important;display:none;align-items:center!important;justify-content:center!important;width:auto!important}',
+    '#sale900.s9min{display:none!important}',
+    'html.s9open #lbl443fab,html.s9open #alAdmFab,html.s9open #mkscale_host,html.s9open .ovbn,html.s9open #mkwinchip{display:none!important}'
+  ].join('');
+
+  function styleOnce() {
+    if (document.getElementById('sale900css')) return;
+    var s = document.createElement('style');
+    s.id = 'sale900css';
+    s.textContent = CSS;
+    document.head.appendChild(s);
+  }
+
+  /* ---------- markup: built ONCE ---------- */
+  function markup() {
+    return '' +
+      '<div class="s9head">' +
+        '<span class="s9title">فاتورة مبيعات</span><span class="s9sp"></span>' +
+        '<button type="button" class="s9hbtn ok" data-s9="ok" title="حفظ وإغلاق">✓</button>' +
+        '<button type="button" class="s9hbtn" data-s9="min" title="تصغير">−</button>' +
+        '<button type="button" class="s9hbtn" data-s9="close" title="إغلاق">✕</button>' +
+      '</div>' +
+      '<div class="s9body">' +
+        '<div class="s9row">' +
+          '<button type="button" class="s9b navy" data-s9="save">حفظ F4</button>' +
+          '<button type="button" class="s9b gold" data-s9="print">حفظ وطباعة F5</button>' +
+        '</div>' +
+        '<div class="s9row">' +
+          '<button type="button" class="s9b sm" data-s9="find">استعلام F1</button>' +
+          '<button type="button" class="s9b sm" data-s9="new">جديدة</button>' +
+        '</div>' +
+        '<input id="s9cust" class="s9cust" placeholder="العميل: اسم او موبايل (فاضي = نقدي)" autocomplete="off">' +
+        '<div class="s9meta"><button type="button" class="s9wh" data-s9="wh" id="s9wh">المخزن الرئيسي ⌄</button>' +
+          '<span class="s9sp" style="flex:1"></span><span id="s9date" dir="ltr"></span></div>' +
+        '<div class="s9pay">' +
+          '<button type="button" class="s9b" data-s9="pay" data-v="cash">كاش</button>' +
+          '<button type="button" class="s9b" data-s9="pay" data-v="credit">آجل</button>' +
+        '</div>' +
+        '<div class="s9search">' +
+          '<input id="s9q" class="s9q" placeholder="اسم الصنف أو الباركود" autocomplete="off">' +
+          '<button type="button" class="s9cam" data-s9="cam" title="كاميرا">📷</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="s9entry" id="s9entry">' +
+        '<div class="s9en"><span class="s9enname" id="s9enname">اختار صنف من البحث</span>' +
+          '<button type="button" class="s9enx" data-s9="enx" style="display:none">✕</button></div>' +
+        '<div class="s9en2">' +
+          '<div class="s9uslot" id="s9uslot" tabindex="0"></div>' +
+          '<div class="s9ugap"></div>' +
+          '<input id="s9eq" class="s9eq" inputmode="numeric" value="" placeholder="كمية" tabindex="0">' +
+        '</div>' +
+      '</div>' +
+      '<div class="s9cols"><span class="c1">الوحدات</span><span class="c2"></span><span class="c3">الكمية</span>' +
+        '<span class="c4">السعر</span><span class="c5">الإجمالي</span></div>' +
+      '<div class="s9list" id="s9list"><div class="s9empty" id="s9empty">مفيش أصناف في الفاتورة</div></div>' +
+      '<div class="s9foot">' +
+        '<div class="s9frow"><button type="button" class="s9disc" data-s9="disc">+ خصم / ملاحظة</button></div>' +
+        '<div class="s9bar"><button type="button" class="s9save" data-s9="print">حفظ وطباعة</button>' +
+          '<span class="s9cnt" id="s9cnt">0 صنف</span>' +
+          '<span class="s9tot" id="s9tot">الإجمالي 0 ج</span></div>' +
+      '</div>' +
+      '<div class="s9drop" id="s9drop"></div>' +
+      '<div class="s9dn" id="s9dn">' +
+        '<label>خصم على الفاتورة</label><input id="s9disc" inputmode="decimal" value="0">' +
+        '<label>ملاحظة</label><input id="s9note" value="">' +
+        '<div style="display:flex;gap:6px;margin-top:9px"><button type="button" class="s9b navy sm" data-s9="dnok">تم</button></div>' +
+      '</div>';
+  }
+
+  function build() {
+    styleOnce();
+    var old = document.getElementById('sale900');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var w = document.createElement('div');
+    w.id = 'sale900';
+    w.setAttribute('dir', 'rtl');
+    w.innerHTML = markup();
+    document.body.appendChild(w);
+    S.root = w;
+    S.cards = {}; S.order = []; S.entry = null; S.sugg = []; S.suggIx = 0;
+    S.mounted = 1;
+    try { document.documentElement.classList.add('s9open'); } catch (e) {}
+    wire(w);
+    S.list = w.querySelector('#s9list');
+    S.empty = w.querySelector('#s9empty');
+    S.drop = w.querySelector('#s9drop');
+    S.dn = w.querySelector('#s9dn');
+    S.q = w.querySelector('#s9q');
+    S.cust = w.querySelector('#s9cust');
+    S.enname = w.querySelector('#s9enname');
+    S.uslot = w.querySelector('#s9uslot');
+    S.eq = w.querySelector('#s9eq');
+    S.enx = w.querySelector('[data-s9="enx"]');
+    S.tot = w.querySelector('#s9tot');
+    S.cnt = w.querySelector('#s9cnt');
+    S.whBtn = w.querySelector('#s9wh');
+    S.date = w.querySelector('#s9date');
+    S.date.textContent = nowLabel();
+    S.whBtn.textContent = whName() + ' ⌄';
+    S.entryBtns = [];
+    var w2 = S.root;
+    [].forEach.call(w2.querySelectorAll('.s9b.gold,.s9save'), function (e) { setTone(e, 'gold'); });
+    [].forEach.call(w2.querySelectorAll('.s9b.navy'), function (e) { setTone(e, 'navy'); });
+    var okb = w2.querySelector('.s9hbtn.ok'); if (okb) setTone(okb, 'ok');
+    [].forEach.call(w2.querySelectorAll('[data-s9="pay"]'), function (e) { setTone(e, 'white'); });
+  }
+
+  function destroy() {
+    var w = document.getElementById('sale900');
+    if (w && w.parentNode) w.parentNode.removeChild(w);
+    try { document.documentElement.classList.remove('s9open'); } catch (e) {}
+    S.mounted = 0; S.root = null; S.cards = {}; S.order = [];
+    S.entry = null; S.sugg = [];
+  }
+
+  /* ---------- entry area ---------- */
+  function paintEntry() {
+    var e = S.entry;
+    if (!e) {
+      S.enname.textContent = 'اختار صنف من البحث';
+      S.enname.style.color = '#98a0b8';
+      S.enx.style.display = 'none';
+      S.uslot.innerHTML = '';
+      S.entryBtns = [];
+      S.eq.value = '';
+      S.eq.disabled = true;
+      S.eq.style.setProperty('visibility','hidden','important');
+      return;
+    }
+    S.enname.textContent = e.p.name;
+    S.enname.style.color = '#0b1020';
+    S.enx.style.display = '';
+    S.eq.disabled = false;
+    S.eq.style.setProperty('visibility','visible','important');
+    var list = unitsOf(e.p);
+    var html = '';
+    for (var i = 0; i < list.length && i < 3; i++) {
+      var u = list[i].unit;
+      html += '<button type="button" class="s9u' + (u === e.u ? ' on' : '') + '" data-s9="u" data-u="' + esc(u) + '" tabindex="' + (u === e.u ? '0' : '-1') + '">' + esc(unitName(u)) + '</button>';
+    }
+    S.uslot.innerHTML = html;
+    S.entryBtns = [].slice.call(S.uslot.querySelectorAll('[data-s9="u"]'));
+    S.entryBtns.forEach(function (b) { setTone(b, b.classList.contains('on') ? 'navy' : 'white'); });
+    S.eq.value = e.q == null ? '' : String(e.q);
+  }
+
+  function setEntryUnit(u) {
+    if (!S.entry) return;
+    S.entry.u = u;
+    var bs = S.entryBtns || [];
+    for (var i = 0; i < bs.length; i++) {
+      var on = bs[i].getAttribute('data-u') === u;
+      if (on) { if (!bs[i].classList.contains('on')) bs[i].classList.add('on'); bs[i].setAttribute('tabindex', '0'); }
+      else { if (bs[i].classList.contains('on')) bs[i].classList.remove('on'); bs[i].setAttribute('tabindex', '-1'); }
+      setTone(bs[i], on ? 'navy' : 'white');
+    }
+  }
+
+  /* ---------- suggestions ---------- */
+  function matchProds(q) {
+    var st = STx(); if (!st || !st.prods) return [];
+    q = String(q || '').trim();
+    if (!q) return [];
+    var out = [], i, p;
+    for (i = 0; i < st.prods.length; i++) {
+      p = st.prods[i];
+      if (p.active === false) continue;
+      if (String(p.id) === q) { out.unshift(p); continue; }
+      if (p.barcode && String(p.barcode) === q) { out.unshift(p); continue; }
+      if (p.name && String(p.name).indexOf(q) >= 0) { out.push(p); continue; }
+      if (p.barcode && String(p.barcode).indexOf(q) >= 0) { out.push(p); continue; }
+    }
+    return out.slice(0, 8);
+  }
+
+  function paintSugg() {
+    var l = S.sugg;
+    if (!l.length) { S.drop.style.display = 'none'; S.drop.innerHTML = ''; return; }
+    var h = '';
+    for (var i = 0; i < l.length; i++) {
+      var p = l[i], us = unitsOf(p), sub = '';
+      for (var k = 0; k < us.length && k < 2; k++) {
+        if (k) sub += ' · ';
+        sub += unitName(us[k].unit) + ' ' + num(priceOf(p, us[k].unit)) + ' ج';
+      }
+      h += '<div class="s9it' + (i === S.suggIx ? ' on' : '') + '" data-s9="pick" data-i="' + i + '">' +
+        '<div class="s9in"><div class="s9inm">' + esc(p.name) + '</div><div class="s9isub">' + esc(sub) + '</div></div>' +
+        '<div class="s9ist">مخزون ' + esc(stockOf(p)) + '</div></div>';
+    }
+    S.drop.innerHTML = h;
+    S.drop.style.display = 'block';
+    var q = S.q.getBoundingClientRect(), r = S.root.getBoundingClientRect();
+    S.drop.style.top = Math.round(q.bottom - r.top + 3) + 'px';
+  }
+
+  function pickProduct(p) {
+    if (!p) return;
+    var us = unitsOf(p);
+    var u = us.length ? us[0].unit : 'p';
+    try { var x = Xx(); if (x && x.nv && x.nv.level === 'r') u = 'p'; } catch (e) {}
+    S.entry = { p: p, u: u, q: 1 };
+    S.q.value = '';
+    S.sugg = []; paintSugg();
+    paintEntry();
+    var b = (S.entryBtns || []).filter(function (x) { return x.getAttribute('data-u') === u; })[0] || S.entryBtns[0];
+    if (b) { try { b.focus(); } catch (e) {} }
+  }
+
+  /* ---------- lines ---------- */
+  function cardHtml(l, i) {
+    var p = prod(l.pid) || { id: l.pid, name: l.name, per: 1 };
+    var us = unitsOf(p), h = '';
+    for (var k = 0; k < us.length && k < 3; k++) {
+      h += '<button type="button" class="s9u' + (us[k].unit === l.u ? ' on' : '') + '" data-s9="lu" data-i="' + i + '" data-u="' + esc(us[k].unit) + '">' + esc(unitName(us[k].unit)) + '</button>';
+    }
+    return '<div class="s9card" data-pid="' + esc(l.pid) + '">' +
+      '<div class="s9c1"><button type="button" class="s9cx" data-s9="del" data-i="' + i + '">✕</button>' +
+        '<span class="s9cname">' + esc(l.name) + '</span></div>' +
+      '<div class="s9c2"><div class="s9uslot">' + h + '</div><div class="s9ugap"></div>' +
+        '<input class="s9cq" inputmode="numeric" data-s9="lq" data-i="' + i + '" value="' + esc(l.q) + '">' +
+        '<input class="s9cp" inputmode="decimal" data-s9="lp" data-i="' + i + '" value="' + esc(num(l.price)) + '">' +
+        '<span class="s9ct">' + num(Number(l.q || 0) * Number(l.price || 0)) + ' ج</span></div>' +
+    '</div>';
+  }
+
+  function syncList() {
+    var b = nv(); if (!b) return;
+    var items = b.items || [];
+    var seen = {};
+    for (var i = 0; i < items.length; i++) {
+      var l = items[i], key = String(l.pid);
+      seen[key] = 1;
+      var node = S.cards[key];
+      if (!node) {
+        var tmp = document.createElement('div');
+        tmp.innerHTML = cardHtml(l, i);
+        node = tmp.firstChild;
+        S.cards[key] = node;
+        [].forEach.call(node.querySelectorAll('[data-s9="lu"]'), function (b) { setTone(b, b.classList.contains('on') ? 'navy' : 'white'); });
+        S.list.appendChild(node);
+      } else {
+        var q = node.querySelector('[data-s9="lq"]');
+        if (q && q !== document.activeElement && String(q.value) !== String(l.q)) q.value = l.q;
+        var pr = node.querySelector('[data-s9="lp"]');
+        if (pr && pr !== document.activeElement && String(pr.value) !== String(num(l.price))) pr.value = num(l.price);
+        var t = node.querySelector('.s9ct');
+        if (t) t.textContent = num(Number(l.q || 0) * Number(l.price || 0)) + ' ج';
+        var bs = node.querySelectorAll('[data-s9="lu"]');
+        for (var k = 0; k < bs.length; k++) {
+          var on = bs[k].getAttribute('data-u') === l.u;
+          if (on && !bs[k].classList.contains('on')) bs[k].classList.add('on');
+          if (!on && bs[k].classList.contains('on')) bs[k].classList.remove('on');
+          setTone(bs[k], on ? 'navy' : 'white');
+        }
+        node.querySelectorAll('[data-s9="del"],[data-s9="lq"],[data-s9="lp"],[data-s9="lu"]').forEach(function (e) { e.setAttribute('data-i', String(i)); });
+      }
+      if (S.list.lastChild !== node) S.list.appendChild(node);
+    }
+    Object.keys(S.cards).forEach(function (k) {
+      if (!seen[k]) { var n = S.cards[k]; if (n && n.parentNode) n.parentNode.removeChild(n); delete S.cards[k]; }
+    });
+    if (S.empty) S.empty.style.display = items.length ? 'none' : '';
+    if (S.empty && items.length && S.empty.parentNode === S.list) S.list.appendChild(S.empty);
+  }
+
+  function syncTotals() {
+    var b = nv(); if (!b) return;
+    var t = sumTotal(b) - Number(b.disc || 0);
+    if (t < 0) t = 0;
+    S.tot.textContent = 'الإجمالي ' + num(t) + ' ج';
+    S.cnt.textContent = (b.items || []).length + ' صنف';
+    var cash = S.root.querySelector('[data-s9="pay"][data-v="cash"]');
+    var cred = S.root.querySelector('[data-s9="pay"][data-v="credit"]');
+    if (cash && cred) {
+      var isCash = b.pay !== 'credit';
+      cash.classList.toggle('navy', isCash);
+      cred.classList.toggle('navy', !isCash);
+      setTone(cash, isCash ? 'navy' : 'white');
+      setTone(cred, isCash ? 'white' : 'navy');
+    }
+    if (S.cust && S.cust !== document.activeElement) {
+      var want = b.cust ? b.cust.name : '';
+      if (S.cust.value !== want) S.cust.value = want;
+    }
+  }
+
+  function update() {
+    if (!S.mounted || !nv()) return;
+    syncList();
+    syncTotals();
+    if (S.whBtn) { var wn = whName() + ' ⌄'; if (S.whBtn.textContent !== wn) S.whBtn.textContent = wn; }
+  }
+
+  /* ---------- actions ---------- */
+  function addEntry() {
+    var e = S.entry, b = nv(), A = Ax();
+    if (!e || !b || !A) return;
+    var q = normalizeQty(S.eq.value);
+    if (!(q > 0)) { try { S.eq.focus(); S.eq.select(); } catch (x) {} return; }
+    var price = priceOf(e.p, e.u);
+    var line = null, i;
+    for (i = 0; i < b.items.length; i++) {
+      if (String(b.items[i].pid) === String(e.p.id) && b.items[i].u === e.u) { line = b.items[i]; break; }
+    }
+    if (line) line.q = Number(line.q || 0) + q;
+    else b.items.push({ pid: e.p.id, name: e.p.name, u: e.u, q: q, price: price });
+    S.entry = null; paintEntry();
+    update();
+    try { S.q.value = ''; S.q.focus(); } catch (x) {}
+  }
+
+  function doSave(mode) {
+    var A = Ax(); if (!A || !A.xsave) return;
+    var b = nv(); if (!b) return;
+    if (S.entry && normalizeQty(S.eq.value) > 0) addEntry();
+    try { A.xsave({ a: 'xsave', m: mode }); } catch (e) { try { window.toast(String(e.message || e)); } catch (x) {} }
+  }
+
+  function setDiscNote() {
+    var b = nv(); if (!b) return;
+    var d = document.getElementById('s9disc'), n = document.getElementById('s9note');
+    b.disc = normalizeQty(d.value);
+    b.note = n.value;
+    S.dn.style.display = 'none';
+    update();
+  }
+
+  function openDisc() {
+    var b = nv(); if (!b) return;
+    document.getElementById('s9disc').value = b.disc == null ? '0' : String(b.disc);
+    document.getElementById('s9note').value = b.note || '';
+    S.dn.style.top = Math.round(S.root.getBoundingClientRect().bottom - 210) + 'px';
+    S.dn.style.display = 'block';
+  }
+
+  function openWh() {
+    var W = window.__WH;
+    if (!W || !W.list || !W.list.length) { try { window.toast('مفيش مخازن متاحة'); } catch (e) {} return; }
+    var h = '';
+    for (var i = 0; i < W.list.length; i++) {
+      h += '<div class="s9it" data-s9="whpick" data-id="' + esc(W.list[i].id) + '"><div class="s9in"><div class="s9inm">' +
+        esc(W.list[i].name) + '</div></div>' + (String(W.list[i].id) === String(W.id) ? '<div class="s9ist">الحالي</div>' : '') + '</div>';
+    }
+    S.drop.innerHTML = h; S.drop.style.display = 'block';
+    var r = S.whBtn.getBoundingClientRect(), rr = S.root.getBoundingClientRect();
+    S.drop.style.top = Math.round(r.bottom - rr.top + 3) + 'px';
+    S.drop.dataset.mode = 'wh';
+  }
+
+  function pickWh(id) {
+    var W = window.__WH;
+    if (W) {
+      W.id = id;
+      try { if (W.paint) W.paint(); } catch (e) {}
+      try { localStorage.setItem('mk_wh_id', String(id)); } catch (e) {}
+    }
+    S.drop.style.display = 'none'; S.drop.dataset.mode = '';
+    S.whBtn.textContent = whName() + ' ⌄';
+    update();
+  }
+
+  function camera() {
+    try {
+      if (window.MKScan && window.MKScan.open) { window.MKScan.open(function (code) { S.q.value = code; doSearch(); }); return; }
+    } catch (e) {}
+    try { var A = Ax(); if (A && A.scan) A.scan({ t: 'is:nv' }); } catch (e) {}
+  }
+
+  /* ---------- wiring ---------- */
+  function wire(root) {
+    root.addEventListener('click', function (ev) {
+      var t = ev.target;
+      var b = t && t.closest ? t.closest('[data-s9]') : null;
+      if (!b) {
+        if (!t.closest || !t.closest('#s9dn')) { if (S.dn) S.dn.style.display = 'none'; }
+        if (!t.closest || !t.closest('#s9drop')) { if (S.drop && S.drop.dataset.mode !== 'wh') { S.drop.style.display = 'none'; } }
+        return;
+      }
+      var act = b.getAttribute('data-s9');
+      ev.preventDefault(); ev.stopPropagation();
+      if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+      var A = Ax(), b2 = nv();
+      switch (act) {
+        case 'ok': doSave('save'); break;
+        case 'close': if (A && A.xback) A.xback(); break;
+        case 'min':
+          S.min = 1;
+          root.classList.add('s9min');
+          var chip = document.getElementById('s9chip');
+          if (!chip) { chip = document.createElement('button'); chip.id = 's9chip'; chip.className = 's9chip'; chip.type = 'button'; document.body.appendChild(chip); }
+          chip.textContent = 'فاتورة مفتوحة • ' + (b2 ? num(sumTotal(b2) - Number(b2.disc || 0)) : '0') + ' ج — اضغط للتكبير';
+          chip.style.display = 'flex';
+          break;
+        case 'save': doSave('save'); break;
+        case 'print': doSave('print'); break;
+        case 'new': if (A && A.xnew) A.xnew(); break;
+        case 'find': if (A && A.possearch) A.possearch(); else { S.q.focus(); } break;
+        case 'pay': if (A && A.xpay) A.xpay({ a: 'xpay', v: b.getAttribute('data-v') }); syncTotals(); break;
+        case 'pick': pickProduct(S.sugg[Number(b.getAttribute('data-i'))]); break;
+        case 'u': setEntryUnit(b.getAttribute('data-u')); try { b.focus(); } catch (e) {} break;
+        case 'enx': S.entry = null; paintEntry(); S.q.focus(); break;
+        case 'del': if (A && A.xrm) A.xrm({ a: 'xrm', k: 'nv', i: Number(b.getAttribute('data-i')) }); else if (b2) { b2.items.splice(Number(b.getAttribute('data-i')), 1); update(); } break;
+        case 'lu': if (A && A.xu) A.xu({ a: 'xu', k: 'nv', i: Number(b.getAttribute('data-i')), u: b.getAttribute('data-u') }); update(); break;
+        case 'disc': openDisc(); break;
+        case 'dnok': setDiscNote(); break;
+        case 'wh': openWh(); break;
+        case 'whpick': pickWh(b.getAttribute('data-id')); break;
+        case 'cam': camera(); break;
+      }
+    }, true);
+
+    var chip = document.getElementById('s9chip');
+    if (!chip) {
+      chip = document.createElement('button');
+      chip.id = 's9chip'; chip.className = 's9chip'; chip.type = 'button';
+      chip.addEventListener('click', function () {
+        S.min = 0;
+        var r = document.getElementById('sale900');
+        if (r) r.classList.remove('s9min');
+        chip.style.display = 'none';
+      });
+      document.body.appendChild(chip);
+    }
+
+    var q = root.querySelector('#s9q');
+    q.addEventListener('input', doSearch);
+    q.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault(); ev.stopPropagation();
+        var p = S.sugg[S.suggIx];
+        if (!p) { var l = matchProds(q.value); if (l.length === 1) p = l[0]; }
+        if (p) pickProduct(p);
+        return;
+      }
+      if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') {
+        if (!S.sugg.length) return;
+        ev.preventDefault(); ev.stopPropagation();
+        S.suggIx = Math.max(0, Math.min(S.sugg.length - 1, S.suggIx + (ev.key === 'ArrowDown' ? 1 : -1)));
+        paintSugg();
+      }
+    }, true);
+
+    var slot = root.querySelector('#s9uslot');
+    slot.addEventListener('keydown', function (ev) {
+      if (!S.entry) return;
+      var bs = S.entryBtns || [];
+      var ix = -1, i;
+      for (i = 0; i < bs.length; i++) if (bs[i].getAttribute('data-u') === S.entry.u) ix = i;
+      if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
+        ev.preventDefault(); ev.stopPropagation();
+        if (!bs.length) return;
+        var step = ev.key === 'ArrowRight' ? -1 : 1;   // RTL: right = previous
+        var ni = Math.max(0, Math.min(bs.length - 1, ix + step));
+        setEntryUnit(bs[ni].getAttribute('data-u'));
+        try { bs[ni].focus(); } catch (e) {}
+        return;
+      }
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault(); ev.stopPropagation();
+        var e = S.eq; if (e) { try { e.focus(); e.select(); } catch (x) {} }
+      }
+    }, true);
+
+    var eq = root.querySelector('#s9eq');
+    eq.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); addEntry(); }
+    }, true);
+    eq.addEventListener('input', function () {
+      var v = String(eq.value || '').replace(/[^\d.]/g, '');
+      if (v !== eq.value) eq.value = v;
+    });
+
+    var cust = root.querySelector('#s9cust');
+    cust.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); ev.stopPropagation(); cust.blur(); }
+    }, true);
+    cust.addEventListener('change', function () {
+      var b = nv(); if (!b) return;
+      var v = String(cust.value || '').trim();
+      if (!v) { b.cust = null; update(); return; }
+      var st = STx(), list = (st && st.custs) || [];
+      for (var i = 0; i < list.length; i++) {
+        if (String(list[i].name).trim() === v || String(list[i].phone || '').trim() === v) { b.cust = list[i]; update(); return; }
+      }
+      for (i = 0; i < list.length; i++) {
+        if (String(list[i].name).indexOf(v) >= 0 || String(list[i].phone || '').indexOf(v) >= 0) { b.cust = list[i]; update(); return; }
+      }
+    });
+
+    // qty / price inside a line card
+    root.addEventListener('change', function (ev) {
+      var t = ev.target;
+      if (!t || !t.getAttribute) return;
+      var a = t.getAttribute('data-s9');
+      var b = nv(); if (!b) return;
+      var i = Number(t.getAttribute('data-i'));
+      if (a === 'lq') {
+        var qv = normalizeQty(t.value);
+        if (qv <= 0) qv = 1;
+        b.items[i].q = qv; t.value = String(qv); update();
+      } else if (a === 'lp') {
+        var pv = Number(String(t.value).replace(/[^\d.]/g, ''));
+        if (!isFinite(pv) || pv < 0) pv = 0;
+        b.items[i].price = pv; t.value = num(pv); update();
+      }
+    }, true);
+    root.addEventListener('keydown', function (ev) {
+      var t = ev.target;
+      if (!t || !t.getAttribute) return;
+      var a = t.getAttribute('data-s9');
+      if ((a === 'lq' || a === 'lp') && ev.key === 'Enter') {
+        ev.preventDefault(); ev.stopPropagation();
+        try { t.blur(); } catch (e) {}
+        try { S.q.focus(); } catch (e) {}
+      }
+    }, true);
+  }
+
+  function doSearch() {
+    S.sugg = matchProds(S.q.value);
+    S.suggIx = 0;
+    paintSugg();
+  }
+
+  /* ---------- sync with the app (no timers, no observers) ---------- */
+  function isOpen() {
+    var st = STx(), x = Xx();
+    return !!(st && x && st.tab === 'sale' && x.sub === 'new' && x.nv);
+  }
+
+  function sync() {
+    try {
+      if (isOpen()) {
+        if (!S.mounted) { build(); }
+        update();
+        return;
+      }
+      if (S.mounted) destroy();
+      var chip = document.getElementById('s9chip');
+      if (chip) chip.style.display = 'none';
+      S.min = 0;
+    } catch (e) {
+      try { window.__SALE900ERR = String(e && e.message || e); } catch (x) {}
+    }
+  }
+
+  /* the app's own click/keyboard handlers run first, then we look at the state */
+  document.addEventListener('click', function () { setTimeout(sync, 0); }, false);
+  document.addEventListener('keydown', function () { setTimeout(sync, 0); }, false);
+  document.addEventListener('change', function () { setTimeout(sync, 0); }, false);
+
+  /* and wrap the sale actions so the screen follows them at once */
+  function wrapA() {
+    var A = Ax();
+    if (!A || A.__s9wrapped) return;
+    var names = ['xnew', 'xback', 'xsave', 'xpay', 'xu', 'xrm', 'xadd', 'xlvl', 'xcs', 'xcc', 'xnc'];
+    names.forEach(function (k) {
+      var f = A[k];
+      if (typeof f !== 'function') return;
+      A[k] = function () {
+        var r = f.apply(this, arguments);
+        try { sync(); } catch (e) {}
+        return r;
+      };
+    });
+    A.__s9wrapped = 1;
+  }
+  wrapA();
+  setTimeout(wrapA, 800);
+  setTimeout(wrapA, 2500);
+
+  window.__SALE900API = { update: update, build: build, destroy: destroy, sync: sync, state: S };
+})();
