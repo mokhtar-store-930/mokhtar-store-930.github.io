@@ -593,7 +593,7 @@ for(var i=0;i<B.length;i++){
   if(plain&&!rs&&role)w('mk_role_'+role+'_'+B[i],plain);
   else if(rs&&!plain)w(B[i],rs);
 }
-}catch(e){}})();</script><script src="/admin/app-586.js?v=310"></script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=70;
+}catch(e){}})();</script><script src="/admin/app-586.js?v=311"></script><script>(function(){var APP='admin';var PWA=window.MK_ROLE_PWA,PWAKEY=PWA?'role-'+PWA.role:APP;var APP_VER=70;
 /* v585: تحديث غير معطّل + الجلسة محفوظة */
 window.mkUpdApply=function(w){
   var snap={u:location.href,k:{}};
@@ -1868,7 +1868,7 @@ A.lblprint=function(){var w=inlineWindow69();if(w){w.document.write(lblPrintHtml
  function tot(it){return (Number(it.c)||0)*it.per+(Number(it.p)||0)}
  function avail(it){if(!T.stk)return null;var v=T.stk[it.pid];return v==null?0:Number(v)}
  function fmtq(q,per){q=Number(q)||0;if(per>1){var c=Math.floor(q/per),r=q-c*per;return (c?c+' كرتونة':'')+(c&&r?' + ':'')+((r||!c)?r+' قطعة':'')}return q+' قطعة'}
- function loadStk(w){api('/rest/v1/product_stock?warehouse_id=eq.'+w+'&select=product_id,qty').then(function(rows){if(T.stkFrom!==w)return;var m={};(rows||[]).forEach(function(r){m[r.product_id]=r.qty});T.stk=m;paint()}).catch(function(e){if(T.stkFrom!==w)return;T.stk=null;T.err='مخزون المصدر مش متاح — التحويل مقفول دلوقتي ('+String((e&&e.message)||e||'')+')';T.tried=1;paint()})}
+ function loadStk(w){if(!(window.ST&&window.ST.sess))return; /* v310 */api('/rest/v1/product_stock?warehouse_id=eq.'+w+'&select=product_id,qty').then(function(rows){if(T.stkFrom!==w)return;var m={};(rows||[]).forEach(function(r){m[r.product_id]=r.qty});T.stk=m;paint()}).catch(function(e){if(T.stkFrom!==w)return;T.stk=null;T.err='مخزون المصدر مش متاح — التحويل مقفول دلوقتي ('+String((e&&e.message)||e||'')+')';T.tried=1;paint()})}
  window.__WHT=T;
  function e2(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
  function box(){var el=document.getElementById('whtr');
@@ -1977,6 +1977,7 @@ window.__WHT.search=function(v){T.q=v;paint();var i=document.getElementById('tr_
  var C={wh:null,map:null,loading:false};
  window.__CNT=C;
  function load(){
+  if(!(window.ST&&window.ST.sess))return; /* v310: مفيش طلبات بيانات قبل تسجيل الدخول */
   var wh=(window.__WH||{}).id;
   if(!wh||typeof api!=='function')return;
   if(C.wh===wh&&C.map)return;
@@ -2030,6 +2031,7 @@ window.__WHT.search=function(v){T.q=v;paint();var i=document.getElementById('tr_
    return parts.join(' • ');
   };
   P.loadAll=function(){
+   if(!(window.ST&&window.ST.sess))return; /* v310 */
    if(P.busy||P.rows)return;
    P.busy=true;P.err='';
    api('/rest/v1/warehouses?select=id,name,code,active,is_default&order=name').then(function(ws){
@@ -3092,7 +3094,7 @@ window.A.bgreset=function(){X.bgt=null;ST.err='';render()};
 })();
 </script>
 
-<script src="/admin/app-157.js?v=305"></script>
+<script src="/admin/app-157.js?v=311"></script>
 
 <script>/* patch148: الطباعة كلها جوه الصفحة عبر iframe مخفي — مفيش نوافذ منبثقة */
 (function(){try{
@@ -11694,6 +11696,7 @@ html.ovx-phone .page.mkwin [data-exp-line]>:nth-child(2) .seg button.on{display:
     var p=((S&&S.prods)||[]).filter(function(x){return String(x.id)===String(l.pid);})[0];
     if(p&&Number(p.per||1)>1){h='<button class="'+(l.u==='c'?'on':'')+'" data-a="xu" data-k="'+kind+'" data-i="'+i+'" data-u="c">كرتونة</button>'+h;}}}catch(e){}
    return h;};window.unitsChips95.__q23=1;}
+ function dataOk(){try{var W=window.__WH;if(W&&(W.list||[]).length)return true;var S=(window.__MK&&window.__MK.ST)||window.ST;return !!(S&&(S.prods||[]).length)}catch(e){return false}}
  function start(){bridge();ensureWh();
   try{var mo2=new MutationObserver(function(){ if(D.getElementById('loaderr239')&&dataOk())clearBanner(); });mo2.observe(D.body,{childList:true,subtree:true});}catch(e){}
   try{(window.__MKFIXQ=window.__MKFIXQ||[]).push(fix);}catch(e){}
@@ -11707,6 +11710,6 @@ html.ovx-phone .page.mkwin [data-exp-line]>:nth-child(2) .seg button.on{display:
 <script src="/admin/sale-900.js?v=310"></script>
 <script src="/admin/buy-900.js?v=310"></script>
 <script src="/admin/count-900.js?v=310"></script>
-<script src="/admin/pwh-900.js?v=310"></script>
+<script src="/admin/pwh-900.js?v=311"></script>
 <script src="/admin/neg-900.js?v=310"></script>
-<script src="/admin/wpr-900.js?v=310"></script>
+<script src="/admin/wpr-900.js?v=311"></script>
