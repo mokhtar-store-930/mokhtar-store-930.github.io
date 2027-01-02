@@ -185,6 +185,7 @@
     '#sale900 .s9ct{flex:1 1 auto!important;min-width:0!important;text-align:left!important;font-size:14px!important;font-weight:800!important;color:#0b1020!important;white-space:nowrap!important;overflow:hidden!important}',
     '#sale900 .s9empty{color:#98a0b8!important;font-size:12px!important;text-align:center!important;padding:18px 0!important}',
     '#sale900 .s9foot{flex:0 0 auto!important;border-top:1px solid #e6e9f4!important;background:#fff!important;padding:5px 8px 7px!important}',
+    '#sale900 .s9err{height:16px!important;line-height:16px!important;font-size:11px!important;color:#b91c1c!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;margin:0 0 3px!important}',
     '#sale900 .s9frow{display:flex!important;align-items:center!important;gap:6px!important;margin-bottom:5px!important}',
     '#sale900 .s9disc{border:1px solid #d7dcee!important;background:#fff!important;border-radius:9px!important;height:26px!important;min-height:0!important;font-size:11.5px!important;font-family:inherit!important;color:#1e2a78!important;padding:0 9px!important;width:auto!important}',
     '#sale900 .s9bar{display:flex!important;align-items:center!important;gap:8px!important;flex-wrap:nowrap!important}',
@@ -263,6 +264,7 @@
       '<div class="s9list" id="s9list"><div class="s9empty" id="s9empty">مفيش أصناف في الفاتورة</div></div>' +
       '<div class="s9foot">' +
         '<div class="s9frow"><button type="button" class="s9disc" data-s9="disc">+ خصم / ملاحظة</button></div>' +
+        '<div class="s9err" id="s9err"></div>' +
         '<div class="s9bar"><button type="button" class="s9save" data-s9="print">حفظ وطباعة</button>' +
           '<span class="s9cnt" id="s9cnt">0 صنف</span>' +
           '<span class="s9tot" id="s9tot">الإجمالي 0 ج</span></div>' +
@@ -497,6 +499,12 @@
     syncList();
     syncTotals();
     if (S.whBtn) { var wn = whName() + ' ⌄'; if (S.whBtn.textContent !== wn) S.whBtn.textContent = wn; }
+    var er = document.getElementById('s9err');
+    if (er) {
+      var msg = '';
+      try { var st = STx(); msg = (st && st.err) ? String(st.err) : ''; } catch (e) {}
+      if (er.textContent !== msg) er.textContent = msg;
+    }
   }
 
   /* ---------- actions ---------- */
