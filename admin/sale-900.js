@@ -66,9 +66,7 @@
   var UNAMES900 = { c: 'كرتونة', b: 'علبة', p: 'قطعة', dz: 'دستة', d: 'دستة' };
   function unitName(u) { var k = String(u || ''); return UNAMES900[k] || k; }
   function brk(p, pcs) {
-    var us = null;
-    try { if (window.__U4 && window.__U4.unitsOf) us = window.__U4.unitsOf(p); } catch (e) {}
-    if (!us || !us.length) us = unitsOf(p);
+    var us = unitsOf(p);
     us = (us || []).slice().sort(function (a, b) { return (Number(b.pieces) || 0) - (Number(a.pieces) || 0); });
     if (!us.length) us = [{ unit: 'p', pieces: 1 }];
     var left = Math.max(0, Math.round(Number(pcs) || 0)), parts = [];
