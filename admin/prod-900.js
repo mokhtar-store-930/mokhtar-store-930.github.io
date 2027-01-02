@@ -285,8 +285,9 @@
       (r || []).forEach(function (x) {
         var row = m.filter(function (y) { return String(y.warehouse_id) === String(x.warehouse_id); })[0];
         if (!row) { row = { warehouse_id: x.warehouse_id }; m.push(row); }
-        var v = x.carton_price;
-        if (v == null) v = x.piece_price;
+        var v;
+        if (String(x.unit) === 'c') { v = x.carton_price; if (v == null) v = x.piece_price; }
+        else { v = x.piece_price; if (v == null) v = x.carton_price; }
         if (v == null) v = x.wholesale_price;
         row[x.unit] = v;
       });
@@ -763,8 +764,22 @@
         var pv = nm(raw);
         if (!(pv >= 0)) return;
         _sent.push({ wh: String(w.id), unit: r.unit, price: pv });
+        var _patchRow = function () {
+          var body = {};
+          if (String(r.unit) === 'c') body.carton_price = pv; else body.piece_price = pv;
+          var q = '/rest/v1/warehouse_prices?product_id=eq.' + encodeURIComponent(pid) + '&warehouse_id=eq.' + encodeURIComponent(w.id) + '&unit=eq.' + encodeURIComponent(r.unit);
+          return f(q, { method: 'PATCH', body: body, prefer: 'return=representation' }).then(function (got) {
+            if (got && got.length) return got;
+            var ins = { product_id: Number(pid), warehouse_id: w.id, unit: String(r.unit) };
+            if (String(r.unit) === 'c') ins.carton_price = pv; else ins.piece_price = pv;
+            return f('/rest/v1/warehouse_prices', { method: 'POST', body: ins, prefer: 'return=representation' });
+          });
+        };
         jobs.push(Promise.resolve(R('admin_save_unit_price', { p_pid: Number(pid), p_wh: String(w.id), p_unit: r.unit, p_price: pv }))
-          .catch(function (e) { _errs.push(r.unit + '@' + w.id + ': ' + String((e && (e.message || e.hint)) || e || '').slice(0, 60)); }));
+          .then(function () { return _patchRow(); })
+          .catch(function (e) {
+            return _patchRow().catch(function (e2) { _errs.push(r.unit + '@' + w.id + ': ' + String((e && (e.message || e.hint)) || e || '').slice(0, 60)); });
+          }));
       });
     });
     Promise.all(jobs).then(function () {
